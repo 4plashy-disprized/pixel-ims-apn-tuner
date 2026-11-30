@@ -54,7 +54,7 @@ Google Pixel phones only enable VoLTE, VoWiFi, and 5G out of the box for carrier
 
 #### Status indicators on each SIM card
 
-- **`CARRIER_DB: ...`** — your SIM carrier matched the built-in 461-carrier database (`LTE_WIFI` = carrier supports both VoLTE and VoWiFi; `LTE_ONLY` = carrier supports VoLTE only).
+- **`CARRIER_DB: ...`** — your SIM carrier matched the built-in 461-carrier database (`LTE_WIFI` = carrier supports both VoLTE and VoWiFi; `LTE_ONLY` = carrier supports VoLTE only; `, EVS` = carrier supports 3GPP EVS HD+ Voice in Samsung S26 firmware).
 - **`Not in CARRIER_DB (factory Pixel APN kept)`** — carrier is not in the database (or is already stock-certified by Google). Existing APNs are untouched, while all IMS / 5G switches remain available.
 - **`IMS: registered` / `not registered`** — live confirmation from the telephony stack. **Registered** means your phone is actively connected to your carrier's voice server for 4G/5G/Wi‑Fi calls.
 - **`Active in system: ...`** — reads back the actual effective flags from Android's `CarrierConfigLoader` so you can see exactly what is active.
@@ -68,13 +68,14 @@ Google Pixel phones only enable VoLTE, VoWiFi, and 5G out of the box for carrier
 | **VoWiFi (Wi‑Fi Calling + status bar icon)** | Lets you make and receive regular phone calls and SMS over any Wi‑Fi network when cellular coverage is weak or absent (indoors, basements, rural areas, or abroad). *Enable if your carrier supports Wi‑Fi Calling (pre-selected automatically for database carriers).* |
 | **VoNR (5G calling)** | Keeps voice calls directly on 5G networks without falling back to 4G LTE during a call. |
 | **5G SA + NR signal thresholds** | Enables both **5G NSA and 5G SA** in Android (`carrier_nr_availabilities_int_array = [1, 2]`), prevents the IMS stack from disabling 5G SA when VoNR is inactive (`ims.sa_disable_policy_int = 0`), and aligns the **status-bar 5G signal bars (`SS-RSRP`)** with the standard 4G LTE scale (`[-128, -118, -108, -98]` dBm instead of Google's steep `[-110, -90, -80, -65]` dBm where `-111` dBm shows 0 bars). *Does not alter physical RF modem sensitivity.* |
-| **APN profiles (Internet, IMS, MMS, XCAP) from CARRIER_DB** | Writes verified Samsung S26 carrier APNs (`Internet`, `MMS`, `IMS` with 4G/5G/IWLAN bearer masks to prevent 30-minute 3G P-CSCF lockouts, and `XCAP` for call settings). **Persists across reboots.** |
+| **APN profiles (Internet, IMS, MMS, XCAP) from CARRIER_DB** | Writes verified Samsung S26 carrier APNs (`Internet`, `MMS`, `IMS` with 4G/5G/IWLAN bearer masks to prevent 30-minute 3G P-CSCF lockouts, and `XCAP` for call settings), including synchronized L3 **`MTU` (`mtu`, `mtu_v4`, and `mtu_v6` for Android 13–17 IPv4/IPv6 dual-stack PDNs)**. **Persists across reboots.** |
 
 #### Collapsible "Advanced ▸" options
 
 | Advanced Option | Purpose |
 | :--- | :--- |
 | **Samsung S26 (Shannon) IMS User-Agent** | Sets the SIP `User-Agent` header to match a certified **Samsung Galaxy S26** running the Shannon modem (using carrier-specific strings for 74 strict carriers and S26's default string for others). Fixes IMS registration rejections on carriers that block uncertified Pixel models. *Enabled by default for uncertified carriers.* |
+| **EVS codec (HD+ Voice)** | Enables `ShannonImsService`'s AOSP IMS codec pipeline (`vendor.ims.carrier_config_use_aosp_ims_config_bool`), configures per-carrier **3GPP EVS (`nb-swb` up to 32 kHz, `5.9–24.4 kbps`, exact SDP `payload` / bandwidth / bitrate / `ch-aw-recv` from Samsung Galaxy S26 `imsprofile.json`)** with automatic fallback to `AMR-WB` (`23.85 kbps`) and `AMR-NB` (`AIMS_PREF_AUDIO_CODEC_VAL = 5`), and applies per-carrier **SIP `UDP → TCP` MTU thresholds (`mss_size` across 120 custom operator profiles, capped at `1200` bytes when VoWiFi is enabled so large EVS SDP packets never fragment over Pixel's `1280`-MTU IPsec tunnel)**. *Automatically pre-checked for the 218 EVS-capable carriers in `CARRIER_DB`; unchecked by default for non-EVS and stock-certified carriers.* |
 | **ViLTE (4G/5G video calling)** | Enables native carrier video calling directly in the stock Phone dialer (when supported by your carrier). |
 | **VoWiFi in roaming** | Allows Wi‑Fi Calling to work while roaming abroad and unlocks roaming mode preferences in SIM settings. |
 | **Supplementary services (UT / XCAP)** | Enables managing Call Forwarding, Call Waiting, and Call Barring directly over 4G/Wi‑Fi (`XCAP`) without falling back to 2G/3G. |

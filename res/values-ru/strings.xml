@@ -82,6 +82,7 @@
     <string name="opt_allow_apn">"Разрешить добавление APN в настройках"</string>
     <string name="opt_vt">"ViLTE (видеозвонки 4G/5G)"</string>
     <string name="opt_s26_ua">"IMS User-Agent от Samsung S26 (Shannon)"</string>
+    <string name="opt_evs">"Кодек EVS (HD+ Voice)"</string>
     <string name="btn_sim_settings">"Открыть настройки SIM"</string>
     <string name="btn_apply_all">"Применить ко всем SIM"</string>
     <string name="applying_all">"Применение настроек ко всем SIM …"</string>

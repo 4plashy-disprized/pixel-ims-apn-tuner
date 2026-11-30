@@ -54,7 +54,7 @@ Les smartphones Google Pixel n'activent par défaut la VoLTE, les appels Wi‑Fi
 
 #### Indicateurs de la carte SIM
 
-- **`CARRIER_DB: ...`** — votre SIM est reconnue dans la base de 461 opérateurs (`LTE_WIFI` = VoLTE + VoWiFi ; `LTE_ONLY` = VoLTE uniquement).
+- **`CARRIER_DB: ...`** — votre SIM est reconnue dans la base de 461 opérateurs (`LTE_WIFI` = VoLTE + VoWiFi ; `LTE_ONLY` = VoLTE uniquement ; `, EVS` = compatible 3GPP EVS HD+ Voice).
 - **`IMS : enregistré` / `non enregistré`** — confirme en direct que le téléphone est connecté au serveur vocal de l'opérateur.
 - **`Actif dans le système : ...`** — affiche les drapeaux réellement actifs dans Android.
 - **Cases grisées `(profil système)`** — protègent les fonctions déjà prises en charge d'origine par Google tout en permettant d'activer celles qui manquent.
@@ -67,13 +67,14 @@ Les smartphones Google Pixel n'activent par défaut la VoLTE, les appels Wi‑Fi
 | **VoWiFi (appels Wi‑Fi + icône)** | Permet d'appeler et d'envoyer des SMS via n'importe quel Wi‑Fi même sans réseau mobile (sous-sols, zones blanches ou à l'étranger au tarif local). *À activer si votre opérateur propose les Appels Wi‑Fi.* |
 | **VoNR (appels 5G)** | Maintient les appels vocaux directement en 5G sans retomber en 4G. |
 | **5G SA + seuils de signal NR** | Active dans Android la **5G NSA et 5G SA** (`[1, 2]`), empêche la pile IMS de couper la 5G SA en l'absence de VoNR (`ims.sa_disable_policy_int = 0`) et aligne l'**échelle des barres de réception 5G (`SS-RSRP`)** de la barre d'état sur celle de la 4G LTE (`[-128, -118, -108, -98]` dBm au lieu des seuils stricts `[-110, -90, -80, -65]` dBm affichant 0 barre dès `-111` dBm). *Ne modifie pas la sensibilité radio physique du modem.* |
-| **Profils APN (Internet, IMS, MMS, XCAP) depuis CARRIER_DB** | Enregistre les APN vérifiés du Samsung S26 (`Internet`, `MMS`, `IMS` protégé contre les blocages 3G de 30 min et `XCAP`). **Conservés de façon permanente après redémarrage.** |
+| **Profils APN (Internet, IMS, MMS, XCAP) depuis CARRIER_DB** | Enregistre les APN vérifiés du Samsung S26 (`Internet`, `MMS`, `IMS` protégé contre les blocages 3G de 30 min et `XCAP`), y compris le **`MTU` L3 synchronisé (`mtu`, `mtu_v4` et `mtu_v6` pour IPv4/IPv6 sous Android 13–17)**. **Conservés de façon permanente après redémarrage.** |
 
 #### Section « Avancé ▸ »
 
 | Option avancée | Utilité |
 | :--- | :--- |
 | **User-Agent IMS Samsung S26 (Shannon)** | Présente le modem au réseau opérateur comme un **Samsung Galaxy S26** certifié (avec 74 profils spécifiques). Résout les rejets VoLTE/VoWiFi sur les Pixel non certifiés. |
+| **Codec EVS (HD+ Voice)** | Active dans `ShannonImsService` le profil opérateur du codec **3GPP EVS (jusqu'à 32 kHz `nb-swb`, `5.9–24.4 kbit/s`, extrait de `imsprofile.json` du Samsung Galaxy S26)** avec repli automatique vers `AMR-WB` / `AMR-NB` et applique le seuil **MTU SIP `UDP → TCP` (`mss_size`, plafonné à `≤ 1200` octets en VoWiFi pour le tunnel IPsec `1280` MTU du Pixel)**. *Coché automatiquement pour les 218 opérateurs compatibles EVS de `CARRIER_DB`.* |
 | **ViLTE (appels vidéo 4G/5G)** | Active les appels vidéo natifs via l'application Téléphone sur le réseau mobile. |
 | **VoWiFi en itinérance** | Autorise les Appels Wi‑Fi à l'étranger et débloque le choix du mode d'itinérance. |
 | **Services supplémentaires (UT / XCAP)** | Permet de gérer le renvoi d'appel et le double appel directement en 4G/Wi‑Fi sans repasser en 2G/3G. |

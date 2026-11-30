@@ -54,7 +54,7 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 
 #### SIM 卡卡片上的状态说明
 
-- **`CARRIER_DB: ...`** —— 已在内置的 461 家运营商数据库中匹配到你的 SIM 卡（`LTE_WIFI` 表示该运营商同时支持 VoLTE 与 VoWiFi；`LTE_ONLY` 表示仅支持 VoLTE）。
+- **`CARRIER_DB: ...`** —— 已在内置的 461 家运营商数据库中匹配到你的 SIM 卡（`LTE_WIFI` 表示该运营商同时支持 VoLTE 与 VoWiFi；`LTE_ONLY` 表示仅支持 VoLTE；`, EVS` 表示支持 3GPP EVS HD+ 超清通话）。
 - **`不在 CARRIER_DB 中（保留 Pixel 默认 APN）`** —— 数据库未收录或该卡已获 Google 原生认证；原有 APN 不会被改动，你依然可以自由勾选开启各项 IMS / 5G 功能。
 - **`IMS：已注册` / `未注册`** —— 最核心的成功标志。显示 **「已注册」** 代表手机已连上运营商语音核心网，可正常进行 4G/5G/Wi‑Fi 高清通话。
 - **`系统当前生效：...`** —— 直接从 Android 系统 `CarrierConfigLoader` 读取当前真实生效的功能项。
@@ -68,13 +68,14 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 | **VoWiFi（Wi‑Fi 通话 + 状态栏图标）** | 在地下室、室内弱信号区或境外漫游时，只要连上 Wi‑Fi 就能按普通电话拨打/接听语音和收发短信。*仅在运营商支持 VoWiFi 时开启（数据库内运营商已自动按需勾选）。* |
 | **VoNR（5G 通话）** | 通话时直接驻留在 5G 网络，无需回落到 4G。 |
 | **5G SA + NR 信号阈值** | 在 Android 侧同时启用 **5G NSA 与 5G SA**（`[1, 2]`），防止未开启 VoNR 时 IMS 协议栈自动关闭 5G SA（`ims.sa_disable_policy_int = 0`），并将状态栏 **5G 信号格数显示门限（`SS-RSRP`）** 对齐到标准 4G LTE 刻度（由 `-111` dBm 即显示 0 格的原厂 `[-110, -90, -80, -65]` dBm 调整为 `[-128, -118, -108, -98]` dBm）。*不会改变基带硬件的物理接收灵敏度。* |
-| **来自 CARRIER_DB 的 APN 配置文件（Internet、IMS、MMS、XCAP）** | 自动写入源自三星 S26 的权威运营商 APN（含移动上网 `Internet`、彩信 `MMS`、防止 3G 下锁死 30 分钟的 `IMS` 以及补充业务 `XCAP`）。**永久保存在系统中，重启手机也不会丢失。** |
+| **来自 CARRIER_DB 的 APN 配置文件（Internet、IMS、MMS、XCAP）** | 自动写入源自三星 S26 的权威运营商 APN（含移动上网 `Internet`、彩信 `MMS`、防止 3G 下锁死 30 分钟的 `IMS`、补充业务 `XCAP`，以及 Android 13–17 IPv4/IPv6 同步 L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）。**永久保存在系统中，重启手机也不会丢失。** |
 
 #### 「高级选项 ▸」（点击展开）
 
 | 高级选项 | 作用说明 |
 | :--- | :--- |
 | **Samsung S26 (Shannon) IMS User-Agent** | 将基带向运营商上报的 SIP `User-Agent` 伪装为经过认证的 **三星 Galaxy S26**（含 74 家严格运营商的专属格式）。可解决部分运营商拦截非认证 Pixel 手机注册 IMS 的问题。*非 Google 原生认证运营商默认开启。* |
+| **EVS 语音编解码器 (HD+ 超清通话)** | 启用 `ShannonImsService` 的 AOSP 语音编解码管线，按 Samsung Galaxy S26 `imsprofile.json` 中的运营商专属参数协商 **3GPP EVS 超宽带语音（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）** 并应用运营商专属 **SIP `UDP → TCP` MTU 门限（`mss_size`，开启 VoWiFi 时自动限制 `≤ 1200` 字节以适配 Pixel 的 `1280` MTU IPsec 隧道）**，不支持时自动回退至 `AMR-WB` / `AMR-NB`。*对 `CARRIER_DB` 中支持 EVS 的 218 家运营商自动默认勾选。* |
 | **ViLTE（4G/5G 视频通话）** | 开启系统自带拨号盘的运营商原生视频通话功能（需运营商支持）。 |
 | **漫游时启用 VoWiFi** | 允许在境外漫游时使用 Wi‑Fi 通话，并解锁漫游网络偏好选项。 |
 | **补充业务 (UT / XCAP)** | 允许在手机通话设置里直接通过 4G/Wi‑Fi 设置**呼叫转移、呼叫等待、呼叫限制**，避免因回落 2G/3G 失败而报错。 |

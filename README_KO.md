@@ -54,7 +54,7 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 
 #### SIM 카드 상태 표시
 
-- **`CARRIER_DB: ...`** — 내장된 461개 통신사 DB에서 유심을 인식했음을 뜻합니다(`LTE_WIFI` = VoLTE·VoWiFi 모두 지원, `LTE_ONLY` = VoLTE만 지원).
+- **`CARRIER_DB: ...`** — 내장된 461개 통신사 DB에서 유심을 인식했음을 뜻합니다(`LTE_WIFI` = VoLTE·VoWiFi 모두 지원, `LTE_ONLY` = VoLTE만 지원, `, EVS` = 3GPP EVS HD+ 음성 통화 지원).
 - **`IMS: 등록됨` / `미등록`** — 통신사 음성 서버(IMS)에 정상 연결되었는지 실시간으로 보여줍니다.
 - **`시스템 활성 항목: ...`** — Android 시스템(`CarrierConfigLoader`)에 실제로 적용된 항목을 직접 읽어 표시합니다.
 - **회색으로 잠긴 `(시스템 프로필)` 항목** — 순정 프로필에서 이미 지원되는 기능이 실수로 꺼지지 않도록 보호하면서 부족한 기능만 켤 수 있게 해줍니다.
@@ -67,13 +67,14 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 | **VoWiFi (Wi‑Fi 통화 + 상태 표시줄 아이콘)** | 지하실, 실내 음영지역, 해외 여행 중에도 Wi‑Fi만 있으면 일반 전화 및 문자를 주고받을 수 있습니다. *통신사가 Wi‑Fi 통화를 지원할 때 켜세요.* |
 | **VoNR (5G 통화)** | 통화할 때 4G로 전환하지 않고 5G 망에서 직접 음성 통화를 유지합니다. |
 | **5G SA + NR 신호 임계값** | Android에서 **5G NSA 및 5G SA**를 활성화하고(`[1, 2]`), VoNR 미사용 시 IMS 스택이 5G SA를 강제로 끄지 못하게 막으며(`ims.sa_disable_policy_int = 0`), 상단바의 **5G 안테나 막대 표시 기준(`SS-RSRP`)**을 표준 4G LTE 눈금(`-111`dBm에서 0칸이 뜨는 기본 `[-110, -90, -80, -65]`dBm 대신 `[-128, -118, -108, -98]`dBm)에 맞춥니다. *모뎀의 물리적 전파 수신 감도를 바꾸지는 않습니다.* |
-| **CARRIER_DB의 APN 프로필 (Internet, IMS, MMS, XCAP)** | 검증된 Samsung S26 통신사 APN(`Internet`, `MMS`, 3G 전환 시 30분 먹통을 막아주는 `IMS`, 부가서비스용 `XCAP`)을 기록합니다. **재부팅해도 지워지지 않고 영구 유지됩니다.** |
+| **CARRIER_DB의 APN 프로필 (Internet, IMS, MMS, XCAP)** | 검증된 Samsung S26 통신사 APN(`Internet`, `MMS`, 3G 전환 시 30분 먹통을 막아주는 `IMS`, 부가서비스용 `XCAP` 및 Android 13–17 IPv4/IPv6 동기화 L3 `MTU`: `mtu` / `mtu_v4` / `mtu_v6`)을 기록합니다. **재부팅해도 지워지지 않고 영구 유지됩니다.** |
 
 #### 「고급 설정 ▸」 옵션
 
 | 고급 옵션 | 용도 |
 | :--- | :--- |
 | **Samsung S26 (Shannon) IMS User-Agent** | 통신사 서버에 모뎀을 인증된 **Samsung Galaxy S26**으로 인식시킵니다(한국 3사 `TTA-VoLTE/3.0` 규격 포함 74개 통신사 전용 문자열 자동 적용). 미인증 Pixel 기기 차단을 우회할 때 핵심적인 옵션입니다. |
+| **EVS 코덱 (HD+ 음성 통화)** | `ShannonImsService`의 AOSP 음성 코덱 파이프라인을 활성화하고 Samsung Galaxy S26 `imsprofile.json`에서 추출한 통신사별 파라미터로 **3GPP EVS (최대 32 kHz `nb-swb`, `5.9–24.4 kbps`)** 코덱 및 통신사별 **SIP `UDP → TCP` MTU 임계값(`mss_size`, VoWiFi 사용 시 Pixel의 `1280` MTU IPsec 터널에 맞춰 `≤ 1200` 바이트로 자동 제한)**을 설정하며, 미지원 시 `AMR-WB` / `AMR-NB`로 자동 전환합니다. *`CARRIER_DB` 내 EVS 지원 218개 통신사에서 자동으로 기본 선택됩니다.* |
 | **ViLTE (4G/5G 영상 통화)** | 기본 전화 앱을 통한 통신사 직통 영상 통화를 활성화합니다. |
 | **로밍 시 VoWiFi** | 해외 로밍 중에도 Wi‑Fi 통화를 사용할 수 있게 해줍니다. |
 | **부가 서비스 (UT / XCAP)** | 착신전환, 통화중 대기 등의 설정을 2G/3G 전환 없이 4G/Wi‑Fi로 바로 변경할 수 있게 합니다. |

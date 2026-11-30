@@ -54,7 +54,7 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 
 #### SIM 卡卡片狀態說明
 
-- **`CARRIER_DB: ...`** —— 已在內建 461 家電信業者資料庫中找到你的 SIM 卡（`LTE_WIFI` = 同時支援 VoLTE 與 VoWiFi；`LTE_ONLY` = 僅支援 VoLTE）。
+- **`CARRIER_DB: ...`** —— 已在內建 461 家電信業者資料庫中找到你的 SIM 卡（`LTE_WIFI` = 同時支援 VoLTE 與 VoWiFi；`LTE_ONLY` = 僅支援 VoLTE；`, EVS` = 支援 3GPP EVS HD+ 超清通話）。
 - **`不在 CARRIER_DB 中（保留 Pixel 預設 APN）`** —— 資料庫未收錄或該業者已受 Google 原生支援；既有 APN 保持不變，仍可自由開啟各項 IMS / 5G 選項。
 - **`IMS：已註冊` / `未註冊`** —— 最重要的成功指標。顯示 **「已註冊」** 代表手機已連上電信業者的語音伺服器，可進行 4G/5G/Wi‑Fi 通話。
 - **`系統目前生效：...`** —— 直接從 Android `CarrierConfigLoader` 讀取目前實際生效的系統旗標。
@@ -68,13 +68,14 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 | **VoWiFi（Wi‑Fi 通話 + 狀態列圖示）** | 在室內死角、地下室或出國旅遊時，只要連上 Wi‑Fi 就能撥接一般電話與收發簡訊。*電信業者支援 Wi‑Fi 通話時建議開啟。* |
 | **VoNR（5G 通話）** | 通話時直接維持在 5G 網路，不降回 4G。 |
 | **5G SA + NR 訊號閾值** | 在 Android 端同時啟用 **5G NSA 與 5G SA**（`[1, 2]`），防止未啟用 VoNR 時 IMS 協定堆疊自動關閉 5G SA（`ims.sa_disable_policy_int = 0`），並將狀態列 **5G 訊號格數顯示門檻（`SS-RSRP`）** 對齊至標準 4G LTE 刻度（由 `-111` dBm 就顯示 0 格的原廠 `[-110, -90, -80, -65]` dBm 調整為 `[-128, -118, -108, -98]` dBm）。*不會改變數據機硬體的物理接收靈敏度。* |
-| **來自 CARRIER_DB 的 APN 設定檔（Internet、IMS、MMS、XCAP）** | 自動寫入來自三星 S26 的驗證 APN（含上網 `Internet`、`MMS`、防止 3G 鎖死 30 分鐘的 `IMS` 與通話設定用的 `XCAP`）。**永久儲存於系統，重新開機也不會消失。** |
+| **來自 CARRIER_DB 的 APN 設定檔（Internet、IMS、MMS、XCAP）** | 自動寫入來自三星 S26 的驗證 APN（含上網 `Internet`、`MMS`、防止 3G 鎖死 30 分鐘的 `IMS`、通話設定用的 `XCAP`，以及 Android 13–17 IPv4/IPv6 同步 L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）。**永久儲存於系統，重新開機也不會消失。** |
 
 #### 「進階選項 ▸」（點擊展開）
 
 | 進階選項 | 用途說明 |
 | :--- | :--- |
 | **Samsung S26 (Shannon) IMS User-Agent** | 將數據機回報給電信業者的 SIP `User-Agent` 改為認證過的 **Samsung Galaxy S26**（含 74 家業者的專屬格式）。解決電信業者阻擋未認證 Pixel 註冊的問題。*非 Google 原廠認證業者預設開啟。* |
+| **EVS 語音編解碼器 (HD+ 超清通話)** | 啟用 `ShannonImsService` 的 AOSP 語音編解碼管線，依 Samsung Galaxy S26 `imsprofile.json` 中的電信商專屬參數協商 **3GPP EVS 超寬頻語音（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）** 並套用電信商專屬 **SIP `UDP → TCP` MTU 門檻（`mss_size`，開啟 VoWiFi 時自動限制 `≤ 1200` 位元組以適配 Pixel 的 `1280` MTU IPsec 通道）**，不支援時自動回退至 `AMR-WB` / `AMR-NB`。*針對 `CARRIER_DB` 中支援 EVS 的 218 家電信商自動預設勾選。* |
 | **ViLTE（4G/5G 視訊通話）** | 啟用內建「電話」撥號程式的電信原生視訊通話（需業者支援）。 |
 | **漫遊時啟用 VoWiFi** | 允許在國外漫遊時使用 Wi‑Fi 通話，並開放漫遊偏好設定。 |
 | **補充服務 (UT / XCAP)** | 可直接透過 4G/Wi‑Fi 在手機選單設定**來電轉接、插播（通話等待）與通話限制**，不必降回 2G/3G。 |

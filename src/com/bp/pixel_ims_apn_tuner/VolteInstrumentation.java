@@ -62,6 +62,7 @@ public class VolteInstrumentation extends Instrumentation {
         final boolean allowApn = "true".equals(arg(args, "allow_apn", "true"));
         final boolean ltePlus = "true".equals(arg(args, "lte_plus", "true"));
         final String s26UaArg = arg(args, "s26_ua", "");
+        final String evsArg = arg(args, "evs", "");
         final boolean baseVolte = "true".equals(arg(args, "base_volte", "false"));
         final boolean baseVowifi = "true".equals(arg(args, "base_vowifi", "false"));
         final boolean waitIms = "true".equals(arg(args, "wait", "true"));
@@ -80,7 +81,7 @@ public class VolteInstrumentation extends Instrumentation {
                         out.putString("result", "ok:" + msg);
                     } else {
                         WorkResult wr = work(action, subId, slot, volte, vonr, sa, vowifi, apn,
-                                wfcRoaming, vt, ut, crossSim, allowApn, ltePlus, s26UaArg,
+                                wfcRoaming, vt, ut, crossSim, allowApn, ltePlus, s26UaArg, evsArg,
                                 baseVolte, baseVowifi, waitIms, plmnArg);
                         msg = wr.msg;
                         ok = true;
@@ -169,12 +170,14 @@ public class VolteInstrumentation extends Instrumentation {
             boolean ltePlus = p.getBoolean(Config.keyLtePlus(sub), true);
             String s26UaArg = p.contains(Config.keyS26Ua(sub))
                     ? String.valueOf(p.getBoolean(Config.keyS26Ua(sub), true)) : "";
+            String evsArg = p.contains(Config.keyEvs(sub))
+                    ? String.valueOf(p.getBoolean(Config.keyEvs(sub), false)) : "";
             boolean baseVolte = p.getBoolean(Config.keyBaseVolte(sub), false);
             boolean baseVowifi = p.getBoolean(Config.keyBaseVowifi(sub), false);
 
             try {
                 WorkResult wr = work("on", sub, resolvedSlot, volte, vonr, sa, vowifi, apn,
-                        wfcRoaming, vt, ut, crossSim, allowApn, ltePlus, s26UaArg,
+                        wfcRoaming, vt, ut, crossSim, allowApn, ltePlus, s26UaArg, evsArg,
                         baseVolte, baseVowifi, true, "");
                 if (summary.length() > 0) summary.append('\n');
                 summary.append(label).append(": ").append(wr.msg);
@@ -203,7 +206,7 @@ public class VolteInstrumentation extends Instrumentation {
     private WorkResult work(String action, int subId, int slot,
                             boolean volte, boolean vonr, boolean sa, boolean vowifi, boolean apn,
                             boolean wfcRoaming, boolean vt, boolean ut, boolean crossSim,
-                            boolean allowApn, boolean ltePlus, String s26UaArg,
+                            boolean allowApn, boolean ltePlus, String s26UaArg, String evsArg,
                             boolean baseVolte, boolean baseVowifi, boolean waitIms, String plmnArg) throws Exception {
         try {
             HiddenApiBypass.addHiddenApiExemptions("L");
@@ -266,14 +269,27 @@ public class VolteInstrumentation extends Instrumentation {
             }
 
             // 4. CarrierConfig override (try persistent=true first, fall back to persistent=false)
-            boolean useS26Ua = s26UaArg.isEmpty() ? (entry != null) : "true".equals(s26UaArg);
+            boolean inGoogle = (entry == null) && (baseVolte || baseVowifi);
+            boolean useS26Ua = s26UaArg.isEmpty() ? !inGoogle : "true".equals(s26UaArg);
+            boolean defaultEvs = (entry != null) && entry.evsEnabled;
+            boolean useEvs = evsArg.isEmpty() ? defaultEvs : "true".equals(evsArg);
+            CarrierDb.EvsSpec evsSpec = entry != null ? entry.evsSpec : CarrierDb.DEFAULT_EVS_SPEC;
+            int sipMtu = entry != null ? entry.sipMtu : CarrierDb.DEFAULT_SIP_MTU;
             String imsUserAgent = (want && useS26Ua)
                     ? (entry != null ? entry.imsUserAgent : CarrierDb.SAMSUNG_S26_IMS_UA)
                     : null;
             CarrierConfigManager ccm = ctx.getSystemService(CarrierConfigManager.class);
+            if (!inGoogle && (!want || !useEvs)) {
+                // Revert persisted AIMS_PREF_AUDIO_CODEC_VAL in ShannonImsService SQLite DB back to AMR-WB/NB
+                try {
+                    invokeOverrideConfig(ccm, subId, null);
+                    invokeOverrideConfig(ccm, subId, Config.buildEvsCleanup(plmn, vowifi, sipMtu));
+                    Thread.sleep(350L);
+                } catch (Throwable ignored) {}
+            }
             PersistableBundle values = want
                     ? Config.build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, crossSim,
-                            allowApn, ltePlus, imsUserAgent)
+                            allowApn, ltePlus, imsUserAgent, useEvs, evsSpec, sipMtu, plmn)
                     : null;
             boolean persistent = applyCarrierConfig(ccm, subId, values);
 

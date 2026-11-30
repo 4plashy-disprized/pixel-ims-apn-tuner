@@ -88,6 +88,8 @@ public final class ApnProvisioner {
     private static final class SchemaFlags {
         boolean hasLingeringBitmask;
         boolean hasInfrastructureBitmask;
+        boolean hasMtuV4;
+        boolean hasMtuV6;
     }
 
     private static SchemaFlags probeSchema(ContentResolver cr) {
@@ -97,6 +99,8 @@ public final class ApnProvisioner {
                 for (String col : c.getColumnNames()) {
                     if ("lingering_network_type_bitmask".equals(col)) flags.hasLingeringBitmask = true;
                     if ("infrastructure_bitmask".equals(col)) flags.hasInfrastructureBitmask = true;
+                    if ("mtu_v4".equals(col)) flags.hasMtuV4 = true;
+                    if ("mtu_v6".equals(col)) flags.hasMtuV6 = true;
                 }
             }
         } catch (Throwable t) {
@@ -117,7 +121,7 @@ public final class ApnProvisioner {
         return ids;
     }
 
-    private static void putOptionalFields(ContentValues cv, CarrierDb.ApnSpec spec) {
+    private static void putOptionalFields(ContentValues cv, CarrierDb.ApnSpec spec, SchemaFlags flags) {
         cv.put("user", spec.user);
         cv.put("password", spec.password);
         cv.put("proxy", spec.proxy);
@@ -125,9 +129,23 @@ public final class ApnProvisioner {
         cv.put("mmsc", spec.mmsc);
         cv.put("mmsproxy", spec.mmsproxy);
         cv.put("mmsport", spec.mmsport);
-        if (spec.mtu > 0) {
-            cv.put("mtu", spec.mtu);
+        int mtu = spec.mtu > 0 ? spec.mtu : 0;
+        cv.put("mtu", mtu);
+        if (flags.hasMtuV4) {
+            boolean hasV4 = !"IPV6".equalsIgnoreCase(spec.protocol)
+                    || !"IPV6".equalsIgnoreCase(spec.roamingProtocol);
+            cv.put("mtu_v4", (mtu > 0 && hasV4) ? mtu : 0);
         }
+        if (flags.hasMtuV6) {
+            boolean hasV6 = containsIpv6(spec.protocol) || containsIpv6(spec.roamingProtocol);
+            cv.put("mtu_v6", (mtu > 0 && hasV6) ? mtu : 0);
+        }
+    }
+
+    private static boolean containsIpv6(String proto) {
+        if (proto == null) return false;
+        String u = proto.toUpperCase(java.util.Locale.ROOT);
+        return u.contains("V6");
     }
 
     private static long upsertInternetApn(ContentResolver cr, int subId, CarrierDb.Entry e,
@@ -148,7 +166,7 @@ public final class ApnProvisioner {
         cv.put("mcc", e.mcc);
         cv.put("mnc", e.mnc);
         cv.put("apn", spec.apn);
-        putOptionalFields(cv, spec);
+        putOptionalFields(cv, spec, flags);
         cv.put("authtype", spec.authtype);
         cv.put("type", spec.type);
         cv.put("protocol", spec.protocol);
@@ -208,7 +226,7 @@ public final class ApnProvisioner {
         cv.put("mcc", e.mcc);
         cv.put("mnc", e.mnc);
         cv.put("apn", spec.apn);
-        putOptionalFields(cv, spec);
+        putOptionalFields(cv, spec, flags);
         cv.put("type", "ims");
         cv.put("protocol", spec.protocol);
         cv.put("roaming_protocol", spec.roamingProtocol);
@@ -264,7 +282,7 @@ public final class ApnProvisioner {
         cv.put("mcc", e.mcc);
         cv.put("mnc", e.mnc);
         cv.put("apn", spec.apn);
-        putOptionalFields(cv, spec);
+        putOptionalFields(cv, spec, flags);
         cv.put("authtype", spec.authtype);
         cv.put("type", spec.type);
         cv.put("protocol", spec.protocol);

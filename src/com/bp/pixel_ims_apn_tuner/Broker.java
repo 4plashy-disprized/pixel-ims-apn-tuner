@@ -62,6 +62,8 @@ public final class Broker {
         boolean ltePlus = p.getBoolean(Config.keyLtePlus(subId), true);
         String s26Ua = p.contains(Config.keyS26Ua(subId))
                 ? String.valueOf(p.getBoolean(Config.keyS26Ua(subId), true)) : "";
+        String evs = p.contains(Config.keyEvs(subId))
+                ? String.valueOf(p.getBoolean(Config.keyEvs(subId), false)) : "";
         boolean baseVolte = p.getBoolean(Config.keyBaseVolte(subId), false);
         boolean baseVowifi = p.getBoolean(Config.keyBaseVowifi(subId), false);
 
@@ -86,6 +88,9 @@ public final class Broker {
             .append(" -e lte_plus ").append(ltePlus);
         if (!s26Ua.isEmpty()) {
             args.append(" -e s26_ua ").append(s26Ua);
+        }
+        if (!evs.isEmpty()) {
+            args.append(" -e evs ").append(evs);
         }
         args.append(" -e base_volte ").append(baseVolte)
             .append(" -e base_vowifi ").append(baseVowifi)

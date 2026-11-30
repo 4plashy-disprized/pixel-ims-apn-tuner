@@ -82,6 +82,7 @@
     <string name="opt_allow_apn">"Дазволіць даданне APN у наладах"</string>
     <string name="opt_vt">"ViLTE (відэазванкі 4G/5G)"</string>
     <string name="opt_s26_ua">"IMS User-Agent ад Samsung S26 (Shannon)"</string>
+    <string name="opt_evs">"Кодэк EVS (HD+ Voice)"</string>
     <string name="btn_sim_settings">"Адкрыць налады SIM"</string>
     <string name="btn_apply_all">"Ужыць да ўсіх SIM"</string>
     <string name="applying_all">"Ужыванне налад да ўсіх SIM …"</string>

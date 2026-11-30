@@ -4,7 +4,8 @@ generate-carrier-db.py
 ======================
 Cross-references Samsung One UI (Exynos / Shannon modem) IMS & APN configuration
 files against Google Pixel CarrierSettings protobufs to generate
-`res/raw/carrier_db.json` for Pixel IMS & APN Tuner.
+`res/raw/carrier_db.json` for Pixel IMS & APN Tuner (APNs + L3 MTU, `rat_mode`,
+custom SIP `User-Agent`, 3GPP EVS availability & SDP parameters, and SIP `mss_size` MTU).
 
 Required input files
 --------------------
@@ -56,6 +57,43 @@ SAMSUNG_OMC_CODES = {
     "LGU+_KR": "LUC",
     "KT_KR": "KTC",
     "Orange_MA": "MWD",
+}
+
+# Mapping of Samsung `evs_bandwidth_send` / `evs_limited_codec` to AOSP
+# `CarrierConfigManager.ImsVoice.EVS_ENCODED_BW_TYPE_*`
+EVS_BW_MAP = {
+    "nb": 0,
+    "wb": 1,
+    "swb": 2,
+    "fb": 3,
+    "nb-wb": 4,
+    "nb-swb": 5,
+    "nb-fb": 6,
+    "wb-swb": 7,
+    "wb-fb": 8,
+}
+
+# Mapping of Samsung `evs_bit_rate_send` endpoints to AOSP
+# `CarrierConfigManager.ImsVoice.EVS_PRIMARY_MODE_BITRATE_*`
+EVS_BR_MAP = {
+    "5.9": 0,
+    "7.2": 1,
+    "8": 2,
+    "8.0": 2,
+    "9.6": 3,
+    "13.2": 4,
+    "16.4": 5,
+    "24.4": 6,
+    "32": 7,
+    "32.0": 7,
+    "48": 8,
+    "48.0": 8,
+    "64": 9,
+    "64.0": 9,
+    "96": 10,
+    "96.0": 10,
+    "128": 11,
+    "128.0": 11,
 }
 
 # Live-network verified overrides where an operator's production core or brand differs
@@ -348,6 +386,169 @@ def resolve_operator_ims_ua(
     return ""
 
 
+def resolve_operator_evs(exact_ims_profiles: list, all_ims_profiles: list, default_prof: dict):
+    """
+    Resolve per-carrier 3GPP EVS (HD+ Voice) availability and SDP parameters from Samsung
+    `imsprofile.json`, mapped to AOSP `CarrierConfigManager.ImsVoice` constants.
+    Returns `(False, None)` when EVS is disabled for the carrier, or `(True, sparse_cfg_dict)`
+    where `sparse_cfg_dict` omits values matching canonical S26/Pixel defaults:
+      payload=112, bw=5 (nb-swb), br=[0, 6] (5.9-24.4 kbps), ch_aw_recv=255 (-1),
+      cmr=0 (default), hf_only=-1 (omit), mode_sw=-1 (omit), dtx=True, dtx_recv=True.
+    """
+    candidates = exact_ims_profiles if exact_ims_profiles else all_ims_profiles
+    evs_prof = None
+    for p in candidates:
+        has_mmtel = (not p.get("network")) or any(
+            "mmtel" in net.get("services", [])
+            for net in p.get("network", [])
+            if net.get("enabled") is not False
+        )
+        if not has_mmtel:
+            continue
+        if bool(p.get("enable_evs_codec", False)):
+            evs_prof = p
+            break
+
+    if evs_prof is None:
+        return False, None
+
+    try:
+        payload = int(evs_prof.get("evs_payload", default_prof.get("evs_payload", 112)))
+    except (TypeError, ValueError):
+        payload = 112
+    if payload < 96 or payload > 127 or payload in (96, 97, 98, 100, 103, 105):
+        payload = 112
+
+    raw_bw = (
+        str(
+            evs_prof.get("evs_limited_codec")
+            or evs_prof.get("evs_bandwidth_send")
+            or default_prof.get("evs_bandwidth_send", "nb-swb")
+        )
+        .strip()
+        .lower()
+    )
+    bw = EVS_BW_MAP.get(raw_bw, 5)
+
+    raw_br = str(
+        evs_prof.get("evs_bit_rate_send")
+        or default_prof.get("evs_bit_rate_send", "5.9-24.4")
+    ).strip()
+    br_parts = [x.strip() for x in raw_br.split("-") if x.strip()]
+    br_min = EVS_BR_MAP.get(br_parts[0], 0) if br_parts else 0
+    br_max = EVS_BR_MAP.get(br_parts[-1], 6) if br_parts else 6
+    if br_min > br_max:
+        br_min, br_max = 0, 6
+
+    raw_ch = str(
+        evs_prof.get(
+            "evs_channel_aware_receive",
+            default_prof.get("evs_channel_aware_receive", "-1"),
+        )
+    ).strip()
+    if raw_ch == "-1":
+        ch_aw_recv = 255
+    elif raw_ch in ("0", "1", "2", "3", "5", "7"):
+        ch_aw_recv = int(raw_ch)
+    else:
+        ch_aw_recv = 255
+
+    raw_cmr = str(
+        evs_prof.get(
+            "evs_codec_mode_request",
+            default_prof.get("evs_codec_mode_request", "0"),
+        )
+    ).strip()
+    if raw_cmr == "-1":
+        cmr = 2
+    elif raw_cmr == "1":
+        cmr = 3
+    else:
+        cmr = 0
+
+    raw_hf = str(
+        evs_prof.get("evs_header_full", default_prof.get("evs_header_full", "0"))
+    ).strip()
+    hf_only = 1 if raw_hf == "1" else -1
+
+    raw_ms = str(
+        evs_prof.get("evs_mode_switch", default_prof.get("evs_mode_switch", "0"))
+    ).strip()
+    mode_sw = 1 if raw_ms == "1" else -1
+
+    raw_dtx = str(
+        evs_prof.get(
+            "evs_discontinuous_transmission",
+            default_prof.get("evs_discontinuous_transmission", "1"),
+        )
+    ).strip()
+    raw_dtx_r = str(
+        evs_prof.get("evs_dtx_recv", default_prof.get("evs_dtx_recv", "1"))
+    ).strip()
+    dtx = raw_dtx != "0"
+    dtx_recv = raw_dtx_r != "0"
+
+    cfg = {}
+    if payload != 112:
+        cfg["payload"] = payload
+    if bw != 5:
+        cfg["bw"] = bw
+    if (br_min, br_max) != (0, 6):
+        cfg["br"] = [br_min, br_max]
+    if ch_aw_recv != 255:
+        cfg["ch_aw_recv"] = ch_aw_recv
+    if cmr != 0:
+        cfg["cmr"] = cmr
+    if hf_only == 1:
+        cfg["hf_only"] = 1
+    if mode_sw == 1:
+        cfg["mode_sw"] = 1
+    if not dtx:
+        cfg["dtx"] = False
+    if not dtx_recv:
+        cfg["dtx_recv"] = False
+
+    return True, cfg
+
+
+def resolve_operator_sip_mtu(
+    exact_ims_profiles: list,
+    all_ims_profiles: list,
+    default_prof: dict,
+    ims_apn_mtu: str = "",
+) -> int:
+    """
+    Resolve per-carrier SIP UDP->TCP switchover MTU / MSS threshold (`mss_size` in Samsung
+    `imsprofile.json`, mapped to `ims.ipv4/ipv6_sip_mtu_size_cellular_int`, canonical default 1300).
+    Outlier sentinel values (< 576 or > 1500, e.g. 6000/10000) normalize to 1300, and if the
+    carrier's IMS APN defines an explicit L3 `mtu` in [576..1500], caps `sip_mtu` to `min(mss, mtu)`.
+    """
+    candidates = exact_ims_profiles if exact_ims_profiles else all_ims_profiles
+    sip_mtu = 1300
+    for p in candidates:
+        has_mmtel = (not p.get("network")) or any(
+            "mmtel" in net.get("services", [])
+            for net in p.get("network", [])
+            if net.get("enabled") is not False
+        )
+        if not has_mmtel:
+            continue
+        try:
+            val = int(p.get("mss_size", default_prof.get("mss_size", 1300)))
+            if 576 <= val <= 1500:
+                sip_mtu = val
+        except (TypeError, ValueError):
+            pass
+        break
+
+    if ims_apn_mtu and str(ims_apn_mtu).strip().isdigit():
+        apn_mtu_int = int(str(ims_apn_mtu).strip())
+        if 576 <= apn_mtu_int <= 1500 and apn_mtu_int < sip_mtu:
+            sip_mtu = apn_mtu_int
+
+    return sip_mtu
+
+
 def validate_inputs(samsung_dir: str, pixel_dir: str):
     """Verify all required input files are present and print actionable guidance if missing."""
     missing = []
@@ -390,9 +591,14 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
         switches[item["mnoname"].split(":")[0]] = item
         switches[item["mnoname"]] = item
 
+    all_prof_list = imsprofile_raw.get("profile", [])
+    default_prof = next(
+        (p for p in all_prof_list if p.get("name") == "DEFAULT"),
+        all_prof_list[0] if all_prof_list else {},
+    )
     profiles = {}
     exact_profiles = {}
-    for p in imsprofile_raw.get("profile", []):
+    for p in all_prof_list:
         for m in p.get("mnoname", "").split(","):
             m_clean = m.strip()
             profiles.setdefault(m_clean.split(":")[0].strip(), []).append(p)
@@ -686,6 +892,14 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
 
         included = len(reasons) > 0
         ims_ua = resolve_operator_ims_ua(mccmnc, base_mno, exact_ims_p, s_model, s_build, s_os)
+        s_evs, evs_cfg = resolve_operator_evs(exact_ims_p, ims_p, default_prof)
+        sip_mtu = resolve_operator_sip_mtu(exact_ims_p, ims_p, default_prof, ims_mtu)
+        if ovr:
+            if "evs" in ovr:
+                s_evs = bool(ovr["evs"])
+                evs_cfg = ovr.get("evs_cfg", evs_cfg if s_evs else None)
+            if "sip_mtu" in ovr:
+                sip_mtu = int(ovr["sip_mtu"])
 
         audit_rows.append(
             {
@@ -693,6 +907,8 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 "mno": mno,
                 "s_volte": s_volte,
                 "s_vowifi": s_vowifi,
+                "s_evs": s_evs,
+                "sip_mtu": sip_mtu,
                 "rat_mode": rat_mode,
                 "ims_ua": ims_ua,
                 "px_source": px["source"],
@@ -708,6 +924,12 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 "mno_name": mno,
                 "rat_mode": rat_mode,
             }
+            if s_evs:
+                record["evs"] = True
+                if evs_cfg:
+                    record["evs_cfg"] = evs_cfg
+            if sip_mtu != 1300:
+                record["sip_mtu"] = sip_mtu
             if ims_ua:
                 record["ims_ua"] = ims_ua
             record["apns"] = apns_list_json
@@ -725,8 +947,13 @@ def write_carrier_db(db_dict: dict, output_path: str):
     with open(output_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(db_dict, f, ensure_ascii=False, indent=2)
         f.write("\n")
+    evs_count = sum(1 for v in db_dict.values() if v.get("evs"))
+    mtu_count = sum(1 for v in db_dict.values() if "sip_mtu" in v)
     ua_count = sum(1 for v in db_dict.values() if "ims_ua" in v)
-    print(f"Updated {output_path} ({len(db_dict)} carriers, {ua_count} custom IMS User-Agents)")
+    print(
+        f"Updated {output_path} ({len(db_dict)} carriers, {evs_count} EVS-enabled, "
+        f"{mtu_count} custom SIP MTUs, {ua_count} custom IMS User-Agents)"
+    )
 
 
 def main():
@@ -785,17 +1012,17 @@ def main():
         print(json.dumps(db_dict, ensure_ascii=False, indent=2))
         return
 
-    print("=" * 118)
+    print("=" * 124)
     print(
-        f"{'MCCMNC':6s} | {'Samsung MNO':16s} | {'Samsung IMS':18s} | {'Pixel CarrierSettings':28s} | {'Decision & Reason'}"
+        f"{'MCCMNC':6s} | {'Samsung MNO':16s} | {'Samsung IMS':24s} | {'Pixel CarrierSettings':28s} | {'Decision & Reason'}"
     )
-    print("-" * 118)
+    print("-" * 124)
     for r in audit_rows:
-        s_str = f"VoLTE={'Y' if r['s_volte'] else 'N'} VoWiFi={'Y' if r['s_vowifi'] else 'N'}"
+        s_str = f"VoLTE={'Y' if r['s_volte'] else 'N'} VoWiFi={'Y' if r['s_vowifi'] else 'N'} EVS={'Y' if r['s_evs'] else 'N'}"
         p_str = f"{r['px_source']} (ims={'Y' if r['px_ims'] else 'N'},{r['px_bearers'] or '-'})"
         dec = f"INCLUDE {r['reasons']}" if r["included"] else "SKIP (Already complete in Pixel)"
-        print(f"{r['mccmnc']:6s} | {r['mno']:16s} | {s_str:18s} | {p_str:28s} | {dec}")
-    print("=" * 118)
+        print(f"{r['mccmnc']:6s} | {r['mno']:16s} | {s_str:24s} | {p_str:28s} | {dec}")
+    print("=" * 124)
     print(
         f"Total audited: {len(audit_rows)} | Included (problematic in Pixel): {len(db_dict)} | "
         f"Skipped (already complete in Pixel): {len(audit_rows) - len(db_dict)}\n"

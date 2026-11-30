@@ -31,7 +31,9 @@ public final class ImsQueryTool {
             "carrier_supports_ss_over_ut_bool",
             "carrier_cross_sim_ims_available_bool",
             "hide_lte_plus_data_icon_bool",
-            "ims.ims_user_agent_string"
+            "ims.ims_user_agent_string",
+            "vendor.ims.carrier_config_use_aosp_ims_config_bool",
+            "imsvoice.audio_codec_capability_payload_types_bundle"
     };
 
     /** Live IMS registration and effective CarrierConfig flags read from ICarrierConfigLoader. */
@@ -48,11 +50,12 @@ public final class ImsQueryTool {
         public final boolean crossSim;
         public final boolean ltePlus;
         public final boolean s26Ua;
+        public final boolean evs;
 
         public SlotStatus(boolean imsRegistered, boolean hasConfig,
                           boolean volte, boolean vowifi, boolean vonr, boolean sa,
                           boolean vt, boolean wfcRoaming, boolean ut,
-                          boolean crossSim, boolean ltePlus, boolean s26Ua) {
+                          boolean crossSim, boolean ltePlus, boolean s26Ua, boolean evs) {
             this.imsRegistered = imsRegistered;
             this.hasConfig = hasConfig;
             this.volte = volte;
@@ -65,11 +68,12 @@ public final class ImsQueryTool {
             this.crossSim = crossSim;
             this.ltePlus = ltePlus;
             this.s26Ua = s26Ua;
+            this.evs = evs;
         }
 
         public static SlotStatus fromImsOnly(boolean imsRegistered) {
             return new SlotStatus(imsRegistered, false,
-                    false, false, false, false, false, false, false, false, false, false);
+                    false, false, false, false, false, false, false, false, false, false, false);
         }
 
         public static SlotStatus parse(boolean imsRegistered, String cfgSpec) {
@@ -77,7 +81,7 @@ public final class ImsQueryTool {
                 return fromImsOnly(imsRegistered);
             }
             boolean volte = false, vowifi = false, vonr = false, sa = false;
-            boolean vt = false, wfcRoaming = false, ut = false, crossSim = false, ltePlus = false, s26Ua = false;
+            boolean vt = false, wfcRoaming = false, ut = false, crossSim = false, ltePlus = false, s26Ua = false, evs = false;
             for (String item : cfgSpec.split(",")) {
                 int eq = item.indexOf('=');
                 if (eq <= 0) continue;
@@ -94,10 +98,11 @@ public final class ImsQueryTool {
                     case "cross_sim": crossSim = v; break;
                     case "lte_plus":  ltePlus = v; break;
                     case "s26_ua":    s26Ua = v; break;
+                    case "evs":       evs = v; break;
                 }
             }
             return new SlotStatus(imsRegistered, true,
-                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, crossSim, ltePlus, s26Ua);
+                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, crossSim, ltePlus, s26Ua, evs);
         }
 
         /** Formats compact summary of features currently active in effective CarrierConfig. */
@@ -113,6 +118,7 @@ public final class ImsQueryTool {
             if (crossSim) tags.add("Cross-SIM");
             if (ltePlus) tags.add("LTE+");
             if (s26Ua) tags.add("S26 UA");
+            if (evs) tags.add("EVS");
             if (tags.isEmpty()) return noneLabel;
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < tags.size(); i++) {
@@ -243,6 +249,8 @@ public final class ImsQueryTool {
         boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
         String ua = b.getString("ims.ims_user_agent_string", "");
         boolean s26Ua = ua != null && (ua.contains("Samsung") || ua.contains("SM-S942B"));
+        boolean evs = b.getBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", false)
+                && hasEvsPayload(b);
         return "volte=" + (volte ? 1 : 0)
                 + ",vowifi=" + (vowifi ? 1 : 0)
                 + ",vonr=" + (vonr ? 1 : 0)
@@ -252,7 +260,15 @@ public final class ImsQueryTool {
                 + ",ut=" + (ut ? 1 : 0)
                 + ",cross_sim=" + (crossSim ? 1 : 0)
                 + ",lte_plus=" + (ltePlus ? 1 : 0)
-                + ",s26_ua=" + (s26Ua ? 1 : 0);
+                + ",s26_ua=" + (s26Ua ? 1 : 0)
+                + ",evs=" + (evs ? 1 : 0);
+    }
+
+    private static boolean hasEvsPayload(PersistableBundle b) {
+        PersistableBundle pt = b.getPersistableBundle("imsvoice.audio_codec_capability_payload_types_bundle");
+        if (pt == null) return false;
+        int[] evsArr = pt.getIntArray("imsvoice.evs_payload_type_int_array");
+        return evsArr != null && evsArr.length > 0;
     }
 
     private static boolean hasNrSa(int[] arr) {

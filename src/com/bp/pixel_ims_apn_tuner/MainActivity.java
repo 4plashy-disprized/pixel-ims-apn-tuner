@@ -359,7 +359,7 @@ public class MainActivity extends Activity {
 
         if (dbEntry != null) {
             c.addView(text(getString(R.string.sim_carrier_db_match,
-                    dbEntry.mnoName, dbEntry.ratMode, dbEntry.inetName, dbEntry.remainingApnNames()),
+                    dbEntry.mnoName, dbEntry.capabilityTag(), dbEntry.inetName, dbEntry.remainingApnNames()),
                     12, false, muted()));
         } else if (!plmn.isEmpty()) {
             c.addView(text(getString(R.string.sim_carrier_db_none), 12, false, muted()));
@@ -411,7 +411,9 @@ public class MainActivity extends Activity {
         final boolean valApn    = lockApn    ? false : p.getBoolean(Config.keyApn(subId), defApn);
 
         final boolean defS26Ua      = !inGoogle;
+        final boolean defEvs        = inDb && dbEntry.evsEnabled;
         final boolean valS26Ua      = p.getBoolean(Config.keyS26Ua(subId), defS26Ua);
+        final boolean valEvs        = p.getBoolean(Config.keyEvs(subId), defEvs);
         final boolean valVt         = p.getBoolean(Config.keyVt(subId), true);
         final boolean valWfcRoaming = p.getBoolean(Config.keyWfcRoaming(subId), true);
         final boolean valUt         = p.getBoolean(Config.keyUt(subId), true);
@@ -427,6 +429,7 @@ public class MainActivity extends Activity {
                 valApn, false, lockApn, Config.keyApn(subId));
 
         final CheckBox cbS26Ua      = simCheck(getString(R.string.opt_s26_ua),      valS26Ua,      false, false, Config.keyS26Ua(subId));
+        final CheckBox cbEvs        = simCheck(getString(R.string.opt_evs),         valEvs,        false, false, Config.keyEvs(subId));
         final CheckBox cbVt         = simCheck(getString(R.string.opt_vt),          valVt,         false, false, Config.keyVt(subId));
         final CheckBox cbWfcRoaming = simCheck(getString(R.string.opt_wfc_roaming), valWfcRoaming, false, false, Config.keyWfcRoaming(subId));
         final CheckBox cbUt         = simCheck(getString(R.string.opt_ut),          valUt,         false, false, Config.keyUt(subId));
@@ -453,6 +456,7 @@ public class MainActivity extends Activity {
         advBody.setPadding(dp(8), 0, 0, dp(4));
         advBody.setVisibility(advOpen ? View.VISIBLE : View.GONE);
         advBody.addView(cbS26Ua);
+        advBody.addView(cbEvs);
         advBody.addView(cbVt);
         advBody.addView(cbWfcRoaming);
         advBody.addView(cbUt);
@@ -491,6 +495,7 @@ public class MainActivity extends Activity {
         cbSa.setOnCheckedChangeListener(onOptionChanged);
         cbApn.setOnCheckedChangeListener(onOptionChanged);
         cbS26Ua.setOnCheckedChangeListener(onOptionChanged);
+        cbEvs.setOnCheckedChangeListener(onOptionChanged);
         cbVt.setOnCheckedChangeListener(onOptionChanged);
         cbWfcRoaming.setOnCheckedChangeListener(onOptionChanged);
         cbUt.setOnCheckedChangeListener(onOptionChanged);
@@ -514,6 +519,7 @@ public class MainActivity extends Activity {
                         .putBoolean(Config.keySa(subId),         cbSa.isChecked())
                         .putBoolean(Config.keyApn(subId),        cbApn.isChecked())
                         .putBoolean(Config.keyS26Ua(subId),      cbS26Ua.isChecked())
+                        .putBoolean(Config.keyEvs(subId),        cbEvs.isChecked())
                         .putBoolean(Config.keyVt(subId),         cbVt.isChecked())
                         .putBoolean(Config.keyWfcRoaming(subId), cbWfcRoaming.isChecked())
                         .putBoolean(Config.keyUt(subId),         cbUt.isChecked())
@@ -780,6 +786,7 @@ public class MainActivity extends Activity {
         boolean lockVowifi = inGoogle && base.vowifi;
         boolean lockVonr   = inGoogle && base.vonr;
         boolean lockSa     = inGoogle && base.sa;
+        boolean defEvs     = inDb && dbEntry.evsEnabled;
 
         p.edit()
                 .putBoolean(Config.keyVolte(subId),      lockVolte  ? true  : p.getBoolean(Config.keyVolte(subId), defVolte))
@@ -788,6 +795,7 @@ public class MainActivity extends Activity {
                 .putBoolean(Config.keySa(subId),         lockSa     ? true  : p.getBoolean(Config.keySa(subId), defSa))
                 .putBoolean(Config.keyApn(subId),        lockApn    ? false : p.getBoolean(Config.keyApn(subId), defApn))
                 .putBoolean(Config.keyS26Ua(subId),      p.getBoolean(Config.keyS26Ua(subId), !inGoogle))
+                .putBoolean(Config.keyEvs(subId),        p.getBoolean(Config.keyEvs(subId), defEvs))
                 .putBoolean(Config.keyVt(subId),         p.getBoolean(Config.keyVt(subId), true))
                 .putBoolean(Config.keyWfcRoaming(subId), p.getBoolean(Config.keyWfcRoaming(subId), true))
                 .putBoolean(Config.keyUt(subId),         p.getBoolean(Config.keyUt(subId), true))

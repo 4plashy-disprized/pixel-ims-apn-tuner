@@ -34,6 +34,7 @@ public final class Config {
     public static String keyAllowApn(int subId)   { return "opt_allow_apn_" + subId; }
     public static String keyLtePlus(int subId)    { return "opt_lte_plus_" + subId; }
     public static String keyS26Ua(int subId)      { return "opt_s26_ua_" + subId; }
+    public static String keyEvs(int subId)        { return "opt_evs_" + subId; }
 
     // Per-SIM cached stock Google CarrierConfig snapshot (captured when our override is absent)
     public static String keyBaseSaved(int subId)   { return "base_saved_" + subId; }
@@ -113,6 +114,7 @@ public final class Config {
                 .remove(keyAllowApn(subId))
                 .remove(keyLtePlus(subId))
                 .remove(keyS26Ua(subId))
+                .remove(keyEvs(subId))
                 .remove(keyBaseSaved(subId))
                 .remove(keyBaseVersion(subId))
                 .remove(keyBaseVolte(subId))
@@ -215,16 +217,141 @@ public final class Config {
     }
 
     /**
+     * Non-codec AOSP IMS keys ignored by ShannonImsService when enabling the AOSP audio codec
+     * pipeline (`vendor.ims.carrier_config_use_aosp_ims_config_bool`), so non-codec SIP/IPsec/XCAP
+     * settings stay on Shannon's native carrier/modem defaults.
+     */
+    private static final String[] SHANNON_IGNORED_AOSP_KEYS = new String[] {
+            "ims.registration_event_package_supported_bool",
+            "ims.geolocation_pidf_in_sip_register_support_int_array",
+            "ims.geolocation_pidf_in_sip_invite_support_int_array",
+            "imsemergency.emergency_callback_mode_supported_bool",
+            "imsemergency.emergency_over_ims_supported_rats_int_array",
+            "imsvt.video_codec_capability_payload_types_bundle",
+            "imsvt.h264_payload_description_bundle",
+            "imsvoice.session_refresh_method_int",
+            "ims.sip_over_ipsec_enabled_bool",
+            "imsvoice.conference_factory_uri_string",
+            "imsvoice.conference_subscribe_type_int",
+            "imsvoice.dedicated_bearer_wait_timer_millis_int",
+            "imsss.ut_as_server_fqdn_string",
+            "imsss.ut_as_server_port_int",
+            "bsf.bsf_server_fqdn_string",
+            "bsf.bsf_server_port_int",
+            "ims.sip_server_port_number_int",
+            "ims.gruu_enabled_bool",
+            "ims.ipsec_authentication_algorithms_int_array",
+            "ims.ipsec_encryption_algorithms_int_array",
+            "ims.sip_preferred_transport_int",
+            "imsrtt.text_codec_capability_payload_types_bundle"
+    };
+
+    /** Computes standard 3GPP Home Network Domain `ims.mnc<MNC3>.mcc<MCC>.3gppnetwork.org` from PLMN. */
+    public static String buildImsDomain(String plmn) {
+        if (plmn == null) return "";
+        String digits = plmn.trim();
+        if (digits.length() < 5 || digits.length() > 6) return "";
+        for (int i = 0; i < digits.length(); i++) {
+            if (!Character.isDigit(digits.charAt(i))) return "";
+        }
+        String mcc = digits.substring(0, 3);
+        String mnc = digits.substring(3);
+        if (mnc.length() == 2) mnc = "0" + mnc;
+        return "ims.mnc" + mnc + ".mcc" + mcc + ".3gppnetwork.org";
+    }
+
+    public static int resolveSipMtu(int carrierSipMtu, boolean vowifi) {
+        int base = (carrierSipMtu >= 576 && carrierSipMtu <= 1500)
+                ? carrierSipMtu : CarrierDb.DEFAULT_SIP_MTU;
+        return vowifi ? Math.min(base, CarrierDb.VOWIFI_SAFE_SIP_MTU) : base;
+    }
+
+    /**
      * Build merged CarrierConfig overrides (volte-toggle + vvb2060/Ims v3.1 + ImsForPixel keys).
      */
     public static PersistableBundle build(boolean volte, boolean vonr, boolean sa, boolean vowifi,
                                           boolean wfcRoaming, boolean vt, boolean ut, boolean crossSim,
-                                          boolean allowApn, boolean ltePlus, String imsUserAgent) {
+                                          boolean allowApn, boolean ltePlus, String imsUserAgent,
+                                          boolean evs, CarrierDb.EvsSpec evsSpec,
+                                          int carrierSipMtu, String plmn) {
         PersistableBundle b = new PersistableBundle();
         b.putInt(CONFIG_VERSION_KEY, CONFIG_VERSION);
 
         if (imsUserAgent != null && !imsUserAgent.isEmpty()) {
             b.putString("ims.ims_user_agent_string", imsUserAgent);
+        }
+
+        if ((volte || vowifi || vonr) && evs) {
+            CarrierDb.EvsSpec spec = evsSpec != null ? evsSpec : CarrierDb.DEFAULT_EVS_SPEC;
+            int sipMtu = resolveSipMtu(carrierSipMtu, vowifi);
+            // Enable AOSP IMS / CpIms codec pipeline in ShannonImsService and offer per-carrier 3GPP EVS (HD+ Voice)
+            b.putBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", true);
+            b.putStringArray("vendor.ims.carrier_ignored_aosp_ims_carrierconfig_key_list_string_array",
+                    SHANNON_IGNORED_AOSP_KEYS);
+            // Prevent AOSP sDefaults from enabling mandatory RFC 3312 QoS Preconditions (which stall SIP
+            // INVITE in CST:NEGOTIATING on VoWiFi / European IMS cores like A1) or a 5s MO call timeout
+            b.putBoolean("imsvoice.voice_qos_precondition_supported_bool", false);
+            b.putBoolean("imsvt.video_qos_precondition_supported_bool", false);
+            b.putBoolean("imsrtt.text_qos_precondition_supported_bool", false);
+            b.putBoolean("imsemergency.emergency_qos_precondition_supported_bool", false);
+            b.putBoolean("imsvoice.prack_supported_for_18x_bool", true);
+            b.putInt("imsvoice.mo_call_request_timeout_millis_int", 0);
+            // 1 = REQUEST_URI_FORMAT_SIP (sip:...@ims.mnc...;user=phone) + valid 3GPP phone-context
+            // so short/service numbers (e.g. 150 / 411) do not fail with an empty phone-context,
+            // and per-carrier S26 SIP MTU (`mss_size`, capped at 1200 when VoWiFi 1280-MTU IPsec is enabled)
+            b.putInt("ims.request_uri_type_int", 1);
+            String imsDomain = buildImsDomain(plmn);
+            if (!imsDomain.isEmpty()) {
+                b.putString("ims.phone_context_domain_name_string", imsDomain);
+            }
+            b.putInt("ims.ipv4_sip_mtu_size_cellular_int", sipMtu);
+            b.putInt("ims.ipv6_sip_mtu_size_cellular_int", sipMtu);
+
+            PersistableBundle payloadTypes = new PersistableBundle();
+            payloadTypes.putIntArray("imsvoice.evs_payload_type_int_array", new int[] { spec.payload });
+            payloadTypes.putIntArray("imsvoice.amrwb_payload_type_int_array", new int[] { 100, 105 });
+            payloadTypes.putIntArray("imsvoice.amrnb_payload_type_int_array", new int[] { 98, 103 });
+            payloadTypes.putIntArray("imsvoice.dtmfwb_payload_type_int_array", new int[] { 96 });
+            payloadTypes.putIntArray("imsvoice.dtmfnb_payload_type_int_array", new int[] { 97 });
+            b.putPersistableBundle("imsvoice.audio_codec_capability_payload_types_bundle", payloadTypes);
+
+            PersistableBundle evsPt = new PersistableBundle();
+            evsPt.putInt("imsvoice.evs_codec_attribute_bandwidth_int", spec.bw);
+            evsPt.putIntArray("imsvoice.evs_codec_attribute_bitrate_int_array",
+                    new int[] { spec.brMin, spec.brMax });
+            evsPt.putInt("imsvoice.evs_codec_attribute_ch_aw_recv_int", spec.chAwRecv);
+            if (spec.cmr > 0) {
+                evsPt.putInt("imsvoice.codec_attribute_cmr_int", spec.cmr);
+            }
+            if (spec.hfOnly >= 0) {
+                evsPt.putInt("imsvoice.evs_codec_attribute_hf_only_int", spec.hfOnly);
+            }
+            if (spec.modeSwitch >= 0) {
+                evsPt.putInt("imsvoice.evs_codec_attribute_mode_switch_int", spec.modeSwitch);
+            }
+            if (!spec.dtx) {
+                evsPt.putBoolean("imsvoice.evs_codec_attribute_dtx_bool", false);
+            }
+            if (!spec.dtxRecv) {
+                evsPt.putBoolean("imsvoice.evs_codec_attribute_dtx_recv_bool", false);
+            }
+            PersistableBundle evsDesc = new PersistableBundle();
+            evsDesc.putPersistableBundle(String.valueOf(spec.payload), evsPt);
+            b.putPersistableBundle("imsvoice.evs_payload_description_bundle", evsDesc);
+
+            PersistableBundle amrWb105 = new PersistableBundle();
+            amrWb105.putInt("imsvoice.amr_codec_attribute_payload_format_int", 1);
+            PersistableBundle amrWbDesc = new PersistableBundle();
+            amrWbDesc.putPersistableBundle("105", amrWb105);
+            amrWbDesc.putPersistableBundle("100", new PersistableBundle());
+            b.putPersistableBundle("imsvoice.amrwb_payload_description_bundle", amrWbDesc);
+
+            PersistableBundle amrNb103 = new PersistableBundle();
+            amrNb103.putInt("imsvoice.amr_codec_attribute_payload_format_int", 1);
+            PersistableBundle amrNbDesc = new PersistableBundle();
+            amrNbDesc.putPersistableBundle("103", amrNb103);
+            amrNbDesc.putPersistableBundle("98", new PersistableBundle());
+            b.putPersistableBundle("imsvoice.amrnb_payload_description_bundle", amrNbDesc);
         }
 
         if (volte || vowifi) {
@@ -296,6 +423,42 @@ public final class Config {
             b.putBoolean("show_wifi_calling_icon_in_status_bar_bool", true);
             b.putInt("wfc_spn_format_idx_int", 6);
         }
+        return b;
+    }
+
+    /**
+     * Builds a transient CarrierConfig bundle that instructs ShannonImsService to revert
+     * persisted CpIms codec policy back to AMR-WB/AMR-NB (AIMS_PREF_AUDIO_CODEC_VAL = 1)
+     * and clear AIMS_EVS_PAYLOAD_DESCRIPTION_BASE64 before AOSP IMS config mode is turned off.
+     */
+    public static PersistableBundle buildEvsCleanup(String plmn, boolean vowifi, int carrierSipMtu) {
+        int sipMtu = resolveSipMtu(carrierSipMtu, vowifi);
+        PersistableBundle b = new PersistableBundle();
+        b.putBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", true);
+        b.putStringArray("vendor.ims.carrier_ignored_aosp_ims_carrierconfig_key_list_string_array",
+                SHANNON_IGNORED_AOSP_KEYS);
+        b.putBoolean("imsvoice.voice_qos_precondition_supported_bool", false);
+        b.putBoolean("imsvt.video_qos_precondition_supported_bool", false);
+        b.putBoolean("imsrtt.text_qos_precondition_supported_bool", false);
+        b.putBoolean("imsemergency.emergency_qos_precondition_supported_bool", false);
+        b.putBoolean("imsvoice.prack_supported_for_18x_bool", true);
+        b.putInt("imsvoice.mo_call_request_timeout_millis_int", 0);
+        b.putInt("ims.request_uri_type_int", 1);
+        String imsDomain = buildImsDomain(plmn);
+        if (!imsDomain.isEmpty()) {
+            b.putString("ims.phone_context_domain_name_string", imsDomain);
+        }
+        b.putInt("ims.ipv4_sip_mtu_size_cellular_int", sipMtu);
+        b.putInt("ims.ipv6_sip_mtu_size_cellular_int", sipMtu);
+
+        PersistableBundle payloadTypes = new PersistableBundle();
+        payloadTypes.putIntArray("imsvoice.evs_payload_type_int_array", new int[0]);
+        payloadTypes.putIntArray("imsvoice.amrwb_payload_type_int_array", new int[] { 100, 105 });
+        payloadTypes.putIntArray("imsvoice.amrnb_payload_type_int_array", new int[] { 98, 103 });
+        payloadTypes.putIntArray("imsvoice.dtmfwb_payload_type_int_array", new int[] { 96 });
+        payloadTypes.putIntArray("imsvoice.dtmfnb_payload_type_int_array", new int[] { 97 });
+        b.putPersistableBundle("imsvoice.audio_codec_capability_payload_types_bundle", payloadTypes);
+        b.putPersistableBundle("imsvoice.evs_payload_description_bundle", new PersistableBundle());
         return b;
     }
 

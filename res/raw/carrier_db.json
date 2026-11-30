@@ -2,6 +2,7 @@
   "20209": {
     "mno_name": "Wind_GR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Q Internet",
@@ -61,6 +62,12 @@
   "20410": {
     "mno_name": "KPN_NL",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 3,
+      "cmr": 3,
+      "hf_only": 1
+    },
     "apns": [
       {
         "name": "KPN Internet",
@@ -91,6 +98,7 @@
   "20612": {
     "mno_name": "DIGI_BE",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "DIGI Internet",
@@ -113,6 +121,7 @@
   "20811": {
     "mno_name": "SFR_FR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "SFR webphone",
@@ -138,6 +147,7 @@
   "20816": {
     "mno_name": "Free_FR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Free",
@@ -170,6 +180,7 @@
   "208183": {
     "mno_name": "ACMOSS_FR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "DATA",
@@ -217,6 +228,7 @@
   "208185": {
     "mno_name": "ACMOSS_FR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "DATA",
@@ -264,6 +276,7 @@
   "208187": {
     "mno_name": "ACMOSS_FR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "DATA",
@@ -311,6 +324,7 @@
   "20844": {
     "mno_name": "SFR_FR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Internet HOT mobile",
@@ -399,6 +413,7 @@
   "208506": {
     "mno_name": "ACMOSS_FR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "DATA",
@@ -491,6 +506,16 @@
   "21404": {
     "mno_name": "Yoigo_ES",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 2,
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 0,
+      "cmr": 2
+    },
     "apns": [
       {
         "name": "Internet",
@@ -521,6 +546,7 @@
   "21406": {
     "mno_name": "VodafoneMVNO_ES",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "INTERNET GPRS",
@@ -580,6 +606,8 @@
   "214701": {
     "mno_name": "Enel_ES",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "Enel Internet",
@@ -610,6 +638,8 @@
   "214703": {
     "mno_name": "Enel_ES",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "Enel Internet",
@@ -670,6 +700,7 @@
   "21805": {
     "mno_name": "Mtel_BA",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "mtelgprs",
@@ -711,6 +742,7 @@
   "21890": {
     "mno_name": "Telecom_BA",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "BHMobileInternet",
@@ -752,6 +784,7 @@
   "21902": {
     "mno_name": "Telemach_HR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Telemach Internet",
@@ -818,6 +851,11 @@
   "22206": {
     "mno_name": "Vodafone_IT",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "Accesso a Internet da cellulare",
@@ -863,6 +901,7 @@
   "22235": {
     "mno_name": "Lyca_IT",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "LycaMobile",
@@ -937,6 +976,11 @@
   "22853": {
     "mno_name": "UPC_CH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0,
+      "cmr": 3
+    },
     "apns": [
       {
         "name": "upcnet",
@@ -970,6 +1014,7 @@
   "23007": {
     "mno_name": "Tele2_SE",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Tele2 Services",
@@ -1003,6 +1048,7 @@
   "23219": {
     "mno_name": "3_AT",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Planet3",
@@ -1036,6 +1082,11 @@
   "23223": {
     "mno_name": "TMobile_AT",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0,
+      "cmr": 3
+    },
     "ims_ua": "SM-S942B-BZK1 Samsung IMS 6.0 MAX",
     "apns": [
       {
@@ -1096,6 +1147,12 @@
   "23402": {
     "mno_name": "Telefonica_GB",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 3,
+      "cmr": 3
+    },
+    "sip_mtu": 1000,
     "apns": [
       {
         "name": "O2 Pay Monthly",
@@ -1143,6 +1200,11 @@
   "23407": {
     "mno_name": "Vodafone_GB",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "Vodafone UK Data",
@@ -1178,6 +1240,7 @@
   "23408": {
     "mno_name": "BTOP_GB",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "BT One Phone Internet",
@@ -1219,6 +1282,14 @@
   "23450": {
     "mno_name": "JT_GB",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 2,
+      "br": [
+        6,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "internet",
@@ -1287,6 +1358,13 @@
   "23830": {
     "mno_name": "Telia_DK",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "Orange DE",
@@ -1338,6 +1416,10 @@
   "23877": {
     "mno_name": "Telenor_DK",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 2
+    },
     "apns": [
       {
         "name": "Telenor Internet",
@@ -1401,6 +1483,7 @@
   "24445": {
     "mno_name": "Erillisverkot_FI",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "Erillisverkot Internet",
@@ -1431,6 +1514,7 @@
   "24446": {
     "mno_name": "Erillisverkot_FI",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "Erillisverkot Internet",
@@ -1461,6 +1545,7 @@
   "24447": {
     "mno_name": "Erillisverkot_FI",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "Erillisverkot Internet",
@@ -1491,6 +1576,11 @@
   "25001": {
     "mno_name": "MTS_RU",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
+    "sip_mtu": 1200,
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -1529,6 +1619,7 @@
   "25002": {
     "mno_name": "Megafon_RU",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Megafon Internet",
@@ -1574,6 +1665,7 @@
   "25011": {
     "mno_name": "Megafon_RU",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Yota Internet",
@@ -1607,6 +1699,7 @@
   "25019": {
     "mno_name": "Alfa_RU",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Alfa Internet",
@@ -1637,6 +1730,7 @@
   "25020": {
     "mno_name": "TELE2_RU",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "T2 Internet",
@@ -1745,6 +1839,7 @@
   "25099": {
     "mno_name": "Beeline_RU",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Beeline Internet",
@@ -1790,6 +1885,7 @@
   "25501": {
     "mno_name": "Vodafone_UA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Vodafone Internet",
@@ -1823,6 +1919,7 @@
   "25502": {
     "mno_name": "Kyivstar_UA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Beeline-internet",
@@ -1856,6 +1953,7 @@
   "25503": {
     "mno_name": "Kyivstar_UA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Kyivstar Internet",
@@ -1893,6 +1991,7 @@
   "25701": {
     "mno_name": "A1_BY",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "A1 Internet",
@@ -1932,6 +2031,7 @@
   "25702": {
     "mno_name": "MTS_BY",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "MTS.BY Internet",
@@ -1967,6 +2067,11 @@
   "26098": {
     "mno_name": "Play_PL",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0,
+      "cmr": 3
+    },
     "apns": [
       {
         "name": "PLAY Internet",
@@ -2006,6 +2111,11 @@
   "26211": {
     "mno_name": "Telefonica_DE",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "o2 Internet",
@@ -2031,6 +2141,11 @@
   "26277": {
     "mno_name": "Telefonica_DE",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "o2 Internet",
@@ -2056,6 +2171,10 @@
   "26889": {
     "mno_name": "Vodafone_PT",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
     "apns": [
       {
         "name": "Vodafone Net2",
@@ -2089,6 +2208,7 @@
   "27801": {
     "mno_name": "Epic_MT",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "internet",
@@ -2111,6 +2231,10 @@
   "28001": {
     "mno_name": "Vodafone_CY",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "cmr": 3
+    },
     "apns": [
       {
         "name": "CYTA",
@@ -2143,6 +2267,10 @@
   "28010": {
     "mno_name": "Epic_CY",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
     "apns": [
       {
         "name": "epic internet",
@@ -2178,6 +2306,7 @@
   "28020": {
     "mno_name": "Primetel_CY",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "PrimeTel Internet",
@@ -2209,6 +2338,7 @@
   "28301": {
     "mno_name": "Telecom_AM",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Team Internet",
@@ -2291,6 +2421,7 @@
   "28310": {
     "mno_name": "Ucom_AM",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "UCOM Internet",
@@ -2332,6 +2463,8 @@
   "29364": {
     "mno_name": "T2_SI",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "T-2 Internet",
@@ -2365,6 +2498,7 @@
   "29370": {
     "mno_name": "Telemach_SI",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Telemach internet",
@@ -2397,6 +2531,8 @@
   "29502": {
     "mno_name": "Salt_LI",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "Salt internet",
@@ -2548,6 +2684,14 @@
   "302681": {
     "mno_name": "SaskTelLAB_CA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        0,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
     "apns": [
       {
         "name": "SaskTelLAB_CA Internet",
@@ -2570,6 +2714,13 @@
   "30272": {
     "mno_name": "RWC_CA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "Rogers Internet",
@@ -2626,6 +2777,14 @@
   "302780": {
     "mno_name": "SaskTel_CA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        0,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
     "apns": [
       {
         "name": "Browser",
@@ -2662,6 +2821,14 @@
   "302781": {
     "mno_name": "SaskTel_CA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        0,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
     "apns": [
       {
         "name": "Browser",
@@ -2754,6 +2921,16 @@
   "310000": {
     "mno_name": "Sprint_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 122,
+      "br": [
+        3,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "Verizon CDMA HRPD",
@@ -2805,6 +2982,16 @@
   "310090": {
     "mno_name": "ATT_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 127,
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1230,
     "apns": [
       {
         "name": "ATT Private Network",
@@ -2829,6 +3016,16 @@
   "310120": {
     "mno_name": "Sprint_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 122,
+      "br": [
+        3,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "Sprint_US Internet",
@@ -2851,6 +3048,16 @@
   "310322": {
     "mno_name": "TMobile_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 127,
+      "br": [
+        0,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1000,
     "apns": [
       {
         "name": "T-Mobile US LTE",
@@ -2941,6 +3148,16 @@
   "310886": {
     "mno_name": "TMobile_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 127,
+      "br": [
+        0,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1000,
     "apns": [
       {
         "name": "IOT Test",
@@ -2963,6 +3180,16 @@
   "310999": {
     "mno_name": "ATT_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 127,
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1230,
     "apns": [
       {
         "name": "ATT Nextgenphone",
@@ -3008,6 +3235,17 @@
   "311278": {
     "mno_name": "VZW_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 109,
+      "bw": 2,
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 3
+    },
+    "sip_mtu": 1228,
     "ims_ua": "Samsung---SM-S942B---BZK1",
     "apns": [
       {
@@ -3119,6 +3357,17 @@
   "311279": {
     "mno_name": "VZW_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 109,
+      "bw": 2,
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 3
+    },
+    "sip_mtu": 1228,
     "ims_ua": "Samsung---SM-S942B---BZK1",
     "apns": [
       {
@@ -3230,6 +3479,7 @@
   "311370": {
     "mno_name": "GCI_US",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1000,
     "ims_ua": "Samsung---SM-S942B---BZK1",
     "apns": [
       {
@@ -3264,6 +3514,16 @@
   "311660": {
     "mno_name": "TMobile_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 127,
+      "br": [
+        0,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1000,
     "apns": [
       {
         "name": "T-Mobile US LTE",
@@ -3304,6 +3564,16 @@
   "311870": {
     "mno_name": "Sprint_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 122,
+      "br": [
+        3,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "Sprint_US Internet",
@@ -3326,6 +3596,16 @@
   "312530": {
     "mno_name": "Sprint_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 122,
+      "br": [
+        3,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "Sprint_US Internet",
@@ -3348,6 +3628,17 @@
   "312770": {
     "mno_name": "VZW_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 109,
+      "bw": 2,
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 3
+    },
+    "sip_mtu": 1228,
     "ims_ua": "Samsung---SM-S942B---BZK1",
     "apns": [
       {
@@ -3388,6 +3679,17 @@
   "314200": {
     "mno_name": "VZW_US",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 109,
+      "bw": 2,
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 3
+    },
+    "sip_mtu": 1228,
     "ims_ua": "Samsung---SM-S942B---BZK1",
     "apns": [
       {
@@ -3499,6 +3801,17 @@
   "334020": {
     "mno_name": "Telcel_MX",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 2,
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 0,
+      "mode_sw": 1
+    },
+    "sip_mtu": 1080,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX MEX",
     "apns": [
       {
@@ -3597,6 +3910,7 @@
   "334130": {
     "mno_name": "Airbus_MX",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1080,
     "apns": [
       {
         "name": "Internet",
@@ -3627,6 +3941,7 @@
   "334140": {
     "mno_name": "Altan_MX",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1080,
     "apns": [
       {
         "name": "Internet",
@@ -3687,6 +4002,7 @@
   "34002": {
     "mno_name": "OUTREMER_FR",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "Internet",
@@ -3750,6 +4066,7 @@
   "342600": {
     "mno_name": "Cable_BB",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -3781,6 +4098,7 @@
   "344920": {
     "mno_name": "Flow_AG",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -3812,6 +4130,7 @@
   "346140": {
     "mno_name": "Flow_KY",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -3843,6 +4162,7 @@
   "348170": {
     "mno_name": "Flow_VG",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -3874,6 +4194,13 @@
   "348570": {
     "mno_name": "CCT_VG",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "internet",
@@ -3897,6 +4224,13 @@
   "348770": {
     "mno_name": "Digicel_VG",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "DIGICEL",
@@ -3968,6 +4302,7 @@
   "352110": {
     "mno_name": "Flow_GD",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -3999,6 +4334,7 @@
   "356110": {
     "mno_name": "Flow_KN",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -4030,6 +4366,7 @@
   "358110": {
     "mno_name": "Flow_LC",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -4061,6 +4398,7 @@
   "360110": {
     "mno_name": "Flow_VC",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -4123,6 +4461,13 @@
   "36302": {
     "mno_name": "Digicel_AW",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "DIGICEL",
@@ -4166,6 +4511,7 @@
   "36439": {
     "mno_name": "BTC_BS",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "INTERNET",
@@ -4188,6 +4534,7 @@
   "365840": {
     "mno_name": "Flow_AI",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -4219,6 +4566,7 @@
   "366110": {
     "mno_name": "Flow_DM",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -4281,6 +4629,7 @@
   "37002": {
     "mno_name": "Claro_DO",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1080,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX DOM",
     "apns": [
       {
@@ -4459,6 +4808,13 @@
   "374130": {
     "mno_name": "Digicel_TT",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "DIGICEL",
@@ -4500,6 +4856,7 @@
   "376350": {
     "mno_name": "Flow_TC",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "FLOW Postpaid Internet",
@@ -4531,6 +4888,10 @@
   "40001": {
     "mno_name": "Azercell_AZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "cmr": 3
+    },
     "apns": [
       {
         "name": "Azercell Internet",
@@ -4572,6 +4933,7 @@
   "40002": {
     "mno_name": "Bakcell_AZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Bakcell Internet",
@@ -4612,6 +4974,7 @@
   "40004": {
     "mno_name": "Bakcell_AZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Nar DATA",
@@ -4683,6 +5046,10 @@
   "40102": {
     "mno_name": "Kcell_KZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 1
+    },
     "apns": [
       {
         "name": "Kcell Internet",
@@ -4705,6 +5072,7 @@
   "40107": {
     "mno_name": "Altel_KZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "ALTEL",
@@ -4735,6 +5103,7 @@
   "40177": {
     "mno_name": "Tele2_KZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Tele2 Internet",
@@ -4795,6 +5164,11 @@
   "40277": {
     "mno_name": "TashiCell_BT",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "hf_only": 1,
+      "dtx_recv": false
+    },
     "apns": [
       {
         "name": "TashiCell",
@@ -5932,6 +6306,15 @@
   "41401": {
     "mno_name": "MPT_MM",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 2,
+      "br": [
+        3,
+        6
+      ]
+    },
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "mptnet",
@@ -5956,6 +6339,7 @@
   "41403": {
     "mno_name": "MECTel_MM",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "dos",
@@ -5978,6 +6362,8 @@
   "41405": {
     "mno_name": "Ooredoo_MM",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "U9 Internet",
@@ -6000,6 +6386,7 @@
   "41406": {
     "mno_name": "Telenor_MM",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1460,
     "apns": [
       {
         "name": "ATOM INTERNET",
@@ -6022,6 +6409,7 @@
   "41409": {
     "mno_name": "Mytel_MM",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1460,
     "apns": [
       {
         "name": "mytel",
@@ -6084,6 +6472,7 @@
   "41503": {
     "mno_name": "Touch_LB",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "touch",
@@ -6211,6 +6600,10 @@
   "41805": {
     "mno_name": "Asiacell_IQ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
     "apns": [
       {
         "name": "Asiacell Internet",
@@ -6252,6 +6645,7 @@
   "41820": {
     "mno_name": "Zain_IQ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "Zain IQ Internet",
@@ -6318,6 +6712,10 @@
   "41903": {
     "mno_name": "Ooredoo_KW",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
     "apns": [
       {
         "name": "Ooredoo Internet",
@@ -6351,6 +6749,13 @@
   "41909": {
     "mno_name": "Virgin_KW",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "Virgin Kuwait",
@@ -6373,6 +6778,7 @@
   "42001": {
     "mno_name": "STC_SA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "JAWALNet",
@@ -6459,6 +6865,7 @@
   "42009": {
     "mno_name": "Salam_SA",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "Internet",
@@ -6626,6 +7033,11 @@
   "42403": {
     "mno_name": "DU_AE",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 2,
+      "cmr": 3
+    },
     "apns": [
       {
         "name": "du",
@@ -6649,6 +7061,7 @@
   "42502": {
     "mno_name": "Cellcom_IL",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1080,
     "apns": [
       {
         "name": "Cellcom Internet",
@@ -6736,6 +7149,7 @@
   "42509": {
     "mno_name": "Wecom_IL",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "we",
@@ -6775,6 +7189,7 @@
   "42512": {
     "mno_name": "Telecom_IL",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "Internet free telecom",
@@ -6805,6 +7220,7 @@
   "42519": {
     "mno_name": "Telzar_IL",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "AZI",
@@ -6865,6 +7281,8 @@
   "42524": {
     "mno_name": "PTR_IL",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "Partner Internet",
@@ -6927,6 +7345,10 @@
   "42602": {
     "mno_name": "Zain_BH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
     "apns": [
       {
         "name": "Zain Internet",
@@ -6972,6 +7394,17 @@
   "42604": {
     "mno_name": "Viva_BH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 2,
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 0,
+      "dtx": false,
+      "dtx_recv": false
+    },
     "apns": [
       {
         "name": "stcDATA",
@@ -7005,6 +7438,16 @@
   "42701": {
     "mno_name": "Ooredoo_QA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 2,
+      "br": [
+        3,
+        6
+      ],
+      "dtx_recv": false
+    },
+    "sip_mtu": 1100,
     "apns": [
       {
         "name": "Ooredoo Internet",
@@ -7030,6 +7473,7 @@
   "42702": {
     "mno_name": "Vodafone_QA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "VFQ Mobile Internet",
@@ -7071,6 +7515,7 @@
   "42706": {
     "mno_name": "MOI_QA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Internet",
@@ -7101,6 +7546,7 @@
   "42707": {
     "mno_name": "MOD_QA",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "MOD_QA Internet",
@@ -7194,6 +7640,7 @@
   "42833": {
     "mno_name": "Ondo_MN",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "ONDO Internet",
@@ -7307,6 +7754,13 @@
   "42901": {
     "mno_name": "Namaste_NP",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "NtcHTTP",
@@ -7340,6 +7794,7 @@
   "42902": {
     "mno_name": "Ncell_NP",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Ncellgprs",
@@ -7432,6 +7887,7 @@
   "43404": {
     "mno_name": "Beeline_UZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "BEELINE Internet",
@@ -7477,6 +7933,7 @@
   "43405": {
     "mno_name": "Ucell_UZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "UCELL Internet",
@@ -7510,6 +7967,10 @@
   "43407": {
     "mno_name": "Mobiuz_UZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
     "apns": [
       {
         "name": "Mobiuz Internet",
@@ -7551,6 +8012,7 @@
   "43408": {
     "mno_name": "Uztelecom_UZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "UzMobile Internet",
@@ -7704,6 +8166,11 @@
   "43709": {
     "mno_name": "Nur_KG",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "dtx": false,
+      "dtx_recv": false
+    },
     "apns": [
       {
         "name": "O! Internet",
@@ -7734,6 +8201,15 @@
   "44007": {
     "mno_name": "KDDI_JP",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 2,
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
     "ims_ua": "SM-S942B-BZK1 IMS 6.0",
     "apns": [
       {
@@ -7803,6 +8279,15 @@
   "44008": {
     "mno_name": "KDDI_JP",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 2,
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
     "ims_ua": "SM-S942B-BZK1 IMS 6.0",
     "apns": [
       {
@@ -7872,6 +8357,14 @@
   "45003": {
     "mno_name": "SKT_KR",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 110,
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone SKC",
     "apns": [
       {
@@ -7906,6 +8399,14 @@
   "45005": {
     "mno_name": "SKT_KR",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 110,
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone SKC",
     "apns": [
       {
@@ -7940,6 +8441,14 @@
   "45006": {
     "mno_name": "LGU+_KR",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 110,
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone LUC",
     "apns": [
       {
@@ -7980,6 +8489,14 @@
   "45008": {
     "mno_name": "KT_KR",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 110,
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone KTC",
     "apns": [
       {
@@ -8013,6 +8530,14 @@
   "45030": {
     "mno_name": "KT_KR",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 110,
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone KTC",
     "apns": [
       {
@@ -8046,6 +8571,14 @@
   "45033": {
     "mno_name": "KT_KR",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 110,
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone KTC",
     "apns": [
       {
@@ -8079,6 +8612,7 @@
   "45201": {
     "mno_name": "Mobifone_VN",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "VN MobiFone Email",
@@ -8126,6 +8660,7 @@
   "45202": {
     "mno_name": "Vinaphone_VN",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "VN VINAPHONE Email",
@@ -8172,6 +8707,7 @@
   "45205": {
     "mno_name": "Vietnamobile_VN",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1260,
     "apns": [
       {
         "name": "VN Vietnamobile Email",
@@ -8206,6 +8742,7 @@
   "45206": {
     "mno_name": "Mobifone_VN",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "VNSKY Email",
@@ -8321,6 +8858,14 @@
   "45403": {
     "mno_name": "3_HK",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
+    "sip_mtu": 1020,
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -8374,6 +8919,14 @@
   "45404": {
     "mno_name": "3_HK",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
+    "sip_mtu": 1020,
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -8412,6 +8965,13 @@
   "45406": {
     "mno_name": "Smartone_HK",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -8519,6 +9079,14 @@
   "45414": {
     "mno_name": "3_HK",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
+    "sip_mtu": 1020,
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -8557,6 +9125,13 @@
   "45415": {
     "mno_name": "Smartone_HK",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -8633,6 +9208,13 @@
   "45417": {
     "mno_name": "Smartone_HK",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -8916,6 +9498,7 @@
   "45601": {
     "mno_name": "Cellcard_KH",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1460,
     "apns": [
       {
         "name": "CELLCARD INTERNET",
@@ -8953,6 +9536,7 @@
   "45606": {
     "mno_name": "Smart_KH",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1260,
     "apns": [
       {
         "name": "Smart Web",
@@ -9043,6 +9627,7 @@
   "45701": {
     "mno_name": "Laotel_LA",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "ltcnet",
@@ -9073,6 +9658,11 @@
   "45703": {
     "mno_name": "Unitel_LA",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "unitel3g",
@@ -9095,6 +9685,7 @@
   "45707": {
     "mno_name": "Best_LA",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "Best Telecom",
@@ -9680,6 +10271,7 @@
   "46605": {
     "mno_name": "APT_TW",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1230,
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -9703,6 +10295,13 @@
   "46611": {
     "mno_name": "CHT_TW",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -9745,6 +10344,7 @@
   "46688": {
     "mno_name": "FET_TW",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -9787,6 +10387,10 @@
   "46693": {
     "mno_name": "TWM_TW",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "cmr": 2
+    },
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -9829,6 +10433,10 @@
   "46699": {
     "mno_name": "TWM_TW",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "cmr": 2
+    },
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "apns": [
       {
@@ -9871,6 +10479,7 @@
   "47001": {
     "mno_name": "GRAMEENPHONE_BD",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1100,
     "apns": [
       {
         "name": "GP-INTERNET",
@@ -9904,6 +10513,11 @@
   "47003": {
     "mno_name": "Banglalink_BD",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 4,
+      "dtx_recv": false
+    },
     "apns": [
       {
         "name": "Banglalink-WEB",
@@ -9971,6 +10585,7 @@
   "47201": {
     "mno_name": "Dhiraagu_MV",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Dhiraagu",
@@ -10018,6 +10633,12 @@
   "50208": {
     "mno_name": "UMobile_MY",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "dtx": false,
+      "dtx_recv": false
+    },
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "U Mobile Internet",
@@ -10051,6 +10672,8 @@
   "502152": {
     "mno_name": "YTL_MY",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "yesnet",
@@ -10073,6 +10696,7 @@
   "502153": {
     "mno_name": "P1_MY",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "unifi",
@@ -10095,6 +10719,8 @@
   "50216": {
     "mno_name": "DIGI_MY",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "DiGi Internet",
@@ -10138,6 +10764,12 @@
   "50218": {
     "mno_name": "UMobile_MY",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "dtx": false,
+      "dtx_recv": false
+    },
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "U Mobile Internet",
@@ -10171,6 +10803,14 @@
   "50219": {
     "mno_name": "Celcom_MY",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
+    "sip_mtu": 1260,
     "apns": [
       {
         "name": "Celcom Internet",
@@ -10204,6 +10844,15 @@
   "50506": {
     "mno_name": "Vodafone_AU",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 0
+    },
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "Vodafone AU",
@@ -10237,6 +10886,14 @@
   "50511": {
     "mno_name": "Telstra_AU",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 2
+    },
     "ims_ua": "Telstra Samsung SM-S942B Android_17 BZK1 Samsung IMS 6.0",
     "apns": [
       {
@@ -10272,6 +10929,7 @@
   "51010": {
     "mno_name": "Telkomsel_ID",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1260,
     "apns": [
       {
         "name": "Telkomsel GPRS WEB",
@@ -10317,6 +10975,8 @@
   "51021": {
     "mno_name": "Indosat_ID",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "Indosatgprs",
@@ -10362,6 +11022,7 @@
   "51089": {
     "mno_name": "3_ID",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "3 GPRS",
@@ -10409,6 +11070,7 @@
   "51502": {
     "mno_name": "Globe_PH",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "myGlobe Internet",
@@ -10439,6 +11101,8 @@
   "51503": {
     "mno_name": "Smart_PH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1240,
     "apns": [
       {
         "name": "Smart Internet",
@@ -10461,6 +11125,8 @@
   "51566": {
     "mno_name": "DITO_PH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1460,
     "apns": [
       {
         "name": "DITO Internet",
@@ -10491,6 +11157,11 @@
   "52001": {
     "mno_name": "AIS_TH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 3
+    },
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "AIS Internet",
@@ -10524,6 +11195,7 @@
   "52002": {
     "mno_name": "Mybynt_TH",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "mybynt",
@@ -10546,6 +11218,11 @@
   "52003": {
     "mno_name": "AIS_TH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 3
+    },
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "AIS Internet",
@@ -10587,6 +11264,12 @@
   "52004": {
     "mno_name": "Truemove_TH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "dtx": false,
+      "dtx_recv": false
+    },
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "TRUE-H INTERNET",
@@ -10632,6 +11315,12 @@
   "52005": {
     "mno_name": "DTAC_TH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 1,
+      "cmr": 2,
+      "dtx_recv": false
+    },
     "apns": [
       {
         "name": "dtac internet",
@@ -10665,6 +11354,11 @@
   "52054": {
     "mno_name": "AIS_TH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 3
+    },
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "AIS Internet",
@@ -10706,6 +11400,11 @@
   "52074": {
     "mno_name": "AIS_TH",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 3
+    },
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "AIS Internet",
@@ -10747,6 +11446,7 @@
   "52596": {
     "mno_name": "Singtel_SG",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Singtel_SG Internet",
@@ -10769,6 +11469,11 @@
   "52801": {
     "mno_name": "Imagine_BN",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "Imagine",
@@ -10807,6 +11512,11 @@
   "52802": {
     "mno_name": "Progresif_BN",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "PCSB",
@@ -10829,6 +11539,11 @@
   "52803": {
     "mno_name": "UNN_BN",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "UNN",
@@ -10859,6 +11574,11 @@
   "52811": {
     "mno_name": "DST_BN",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "DSTInternet",
@@ -10889,6 +11609,8 @@
   "53099": {
     "mno_name": "Spark_NZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1460,
     "apns": [
       {
         "name": "Data",
@@ -10922,6 +11644,13 @@
   "53703": {
     "mno_name": "DigicelPNG_NZ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "PNG WAP",
@@ -10976,6 +11705,8 @@
   "53704": {
     "mno_name": "VodafonePNG_NZ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "VF PNG Internet",
@@ -11028,6 +11759,11 @@
   "54101": {
     "mno_name": "VodafoneVanuatu_NZ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "dtx": false,
+      "dtx_recv": false
+    },
     "apns": [
       {
         "name": "Vodafone VU",
@@ -11050,6 +11786,12 @@
   "54201": {
     "mno_name": "VodafoneFiji_NZ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "dtx": false,
+      "dtx_recv": false
+    },
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "VF Fiji Internet",
@@ -11080,6 +11822,7 @@
   "54715": {
     "mno_name": "VodafoneTahiti_NZ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "Vodafone Mobile",
@@ -11110,6 +11853,11 @@
   "60201": {
     "mno_name": "Orange_EG",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 7,
+      "ch_aw_recv": 0
+    },
     "apns": [
       {
         "name": "Orange Egypt Web",
@@ -11144,6 +11892,10 @@
   "60202": {
     "mno_name": "Vodafone_EG",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 2
+    },
     "apns": [
       {
         "name": "Vodafone Internet",
@@ -11190,6 +11942,8 @@
   "60203": {
     "mno_name": "Etisalat_EG",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1280,
     "apns": [
       {
         "name": "Etisalat WEB",
@@ -11216,6 +11970,7 @@
   "60204": {
     "mno_name": "We_EG",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "WE Internet",
@@ -11325,6 +12080,7 @@
   "60402": {
     "mno_name": "INWI_MA",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "Internet",
@@ -11358,6 +12114,7 @@
   "60405": {
     "mno_name": "INWI_MA",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "Internet",
@@ -11391,6 +12148,7 @@
   "60501": {
     "mno_name": "Orange_TN",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1260,
     "apns": [
       {
         "name": "weborange",
@@ -11432,6 +12190,7 @@
   "60502": {
     "mno_name": "TunisieTelecom_TN",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "TUNTEL Internet",
@@ -11506,6 +12265,7 @@
   "60506": {
     "mno_name": "TunisieTelecom_TN",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "TUNTEL Internet",
@@ -11539,6 +12299,7 @@
   "60508": {
     "mno_name": "TunisieTelecom_TN",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "TUNTEL Internet",
@@ -11654,6 +12415,7 @@
   "60603": {
     "mno_name": "LTT_LY",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "LTT4G",
@@ -11684,6 +12446,14 @@
   "60801": {
     "mno_name": "Orange_SN",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 0
+    },
     "ims_ua": "PRD-IR92/13 Samsung/SM-S942B-BZK1 Phone mno-custom/608_01",
     "apns": [
       {
@@ -11717,6 +12487,15 @@
   "61203": {
     "mno_name": "ORANGE_CI",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 2,
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 0
+    },
     "apns": [
       {
         "name": "oweb",
@@ -11899,6 +12678,13 @@
   "62124": {
     "mno_name": "Spectranet_NG",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "Spectranet",
@@ -11952,6 +12738,7 @@
   "63301": {
     "mno_name": "Cable_SC",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1400,
     "apns": [
       {
         "name": "C&W SEY",
@@ -11974,6 +12761,10 @@
   "63401": {
     "mno_name": "Zain_SD",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "hf_only": 1
+    },
     "apns": [
       {
         "name": "zain Sudan",
@@ -11996,6 +12787,10 @@
   "63407": {
     "mno_name": "Sudani_SD",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "hf_only": 1
+    },
     "apns": [
       {
         "name": "sudaninet",
@@ -12096,6 +12891,7 @@
   "63601": {
     "mno_name": "Telecom_ET",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "etc",
@@ -12126,6 +12922,10 @@
   "63720": {
     "mno_name": "Somnet_SO",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 7
+    },
     "apns": [
       {
         "name": "somnetlte",
@@ -12148,6 +12948,10 @@
   "63750": {
     "mno_name": "Hormuud_SO",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 7
+    },
     "apns": [
       {
         "name": "hormuud",
@@ -12170,6 +12974,7 @@
   "63801": {
     "mno_name": "DJT_DJ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "Evatis",
@@ -12200,6 +13005,13 @@
   "63902": {
     "mno_name": "Safaricom_KE",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "Safaricom Browse",
@@ -12300,6 +13112,10 @@
   "64002": {
     "mno_name": "Tigo_TZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "hf_only": 1
+    },
     "apns": [
       {
         "name": "tiGO Internet",
@@ -12322,6 +13138,10 @@
   "64003": {
     "mno_name": "Zantel_TZ",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "hf_only": 1
+    },
     "apns": [
       {
         "name": "Zantel Internet",
@@ -12374,6 +13194,10 @@
   "64005": {
     "mno_name": "Airtel_TZ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "hf_only": 1
+    },
     "apns": [
       {
         "name": "Airtel Internet TZ",
@@ -12419,6 +13243,7 @@
   "64110": {
     "mno_name": "MTN_UG",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "MTN Uganda",
@@ -12463,6 +13288,7 @@
   "64303": {
     "mno_name": "Movitel_MZ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "MOVITEL",
@@ -12485,6 +13311,7 @@
   "64304": {
     "mno_name": "Vodacom_MZ",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "VM Internet",
@@ -12529,6 +13356,11 @@
   "64702": {
     "mno_name": "Telco_FR",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "bw": 6
+    },
+    "sip_mtu": 1220,
     "apns": [
       {
         "name": "OnlyWap",
@@ -12568,6 +13400,7 @@
   "64710": {
     "mno_name": "SFR_RE",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "SFR webphone",
@@ -12611,6 +13444,7 @@
   "64804": {
     "mno_name": "Econet_ZW",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "Econet",
@@ -12842,6 +13676,7 @@
   "65501": {
     "mno_name": "Vodacom_ZA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
     "apns": [
       {
         "name": "LTE.Vodacom",
@@ -12875,6 +13710,8 @@
   "65502": {
     "mno_name": "Telkom_ZA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "sip_mtu": 1200,
     "apns": [
       {
         "name": "TelkomSA internet",
@@ -12984,6 +13821,15 @@
   "65510": {
     "mno_name": "MTN_ZA",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1250,
     "ims_ua": "Samsung SM-S942B-BZK1 IMS 6.0 OS-Android/17",
     "apns": [
       {
@@ -13037,6 +13883,7 @@
   "65538": {
     "mno_name": "Rain_ZA",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "rain internet",
@@ -13067,6 +13914,7 @@
   "65573": {
     "mno_name": "Rain_ZA",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "rain internet",
@@ -13097,6 +13945,7 @@
   "65574": {
     "mno_name": "Rain_ZA",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
     "apns": [
       {
         "name": "rain internet",
@@ -13149,6 +13998,15 @@
   "70401": {
     "mno_name": "Claro_GT",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX GTM",
     "apns": [
       {
@@ -13172,6 +14030,7 @@
   "70402": {
     "mno_name": "Tigo_GT",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1390,
     "apns": [
       {
         "name": "BROADBAND TIGO GT",
@@ -13213,6 +14072,15 @@
   "70601": {
     "mno_name": "Claro_SV",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX SLV",
     "apns": [
       {
@@ -13236,6 +14104,13 @@
   "70602": {
     "mno_name": "Digicel_SV",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "Digicel Internet",
@@ -13269,6 +14144,7 @@
   "70603": {
     "mno_name": "Tigo_SV",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1500,
     "ims_ua": "Samsung IMS 6.0",
     "apns": [
       {
@@ -13313,6 +14189,15 @@
   "708001": {
     "mno_name": "Claro_HN",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX HND",
     "apns": [
       {
@@ -13436,6 +14321,15 @@
   "71021": {
     "mno_name": "Claro_NI",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX NIC",
     "apns": [
       {
@@ -13459,6 +14353,7 @@
   "710300": {
     "mno_name": "Tigo_NI",
     "rat_mode": "LTE_ONLY",
+    "sip_mtu": 1450,
     "ims_ua": "SM-S942B-BZK1 Samsung IMS 6.0 RFC 3261",
     "apns": [
       {
@@ -13573,6 +14468,15 @@
   "71203": {
     "mno_name": "Claro_CR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX CRI",
     "apns": [
       {
@@ -13596,6 +14500,13 @@
   "71204": {
     "mno_name": "LIBERTY_CR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "LibertyCR Internet",
@@ -13686,6 +14597,7 @@
   "71403": {
     "mno_name": "Claro_PA",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX PAN",
     "apns": [
       {
@@ -13735,6 +14647,15 @@
   "71610": {
     "mno_name": "Claro_PE",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "payload": 106,
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 2
+    },
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX PER",
     "apns": [
       {
@@ -13801,6 +14722,13 @@
   "71617": {
     "mno_name": "Entel_PE",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "ims_ua": "entpe_Samsung/SM-S942B/BZK1",
     "apns": [
       {
@@ -13840,6 +14768,13 @@
   "72201": {
     "mno_name": "Tuenti_AR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        0,
+        4
+      ]
+    },
     "apns": [
       {
         "name": "Internet_TUENTI",
@@ -13862,6 +14797,13 @@
   "722010": {
     "mno_name": "Tuenti_AR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        0,
+        4
+      ]
+    },
     "apns": [
       {
         "name": "Internet_TUENTI",
@@ -13884,6 +14826,13 @@
   "72207": {
     "mno_name": "Movistar_AR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        0,
+        4
+      ]
+    },
     "apns": [
       {
         "name": "Movistar INTERNET",
@@ -13929,6 +14878,13 @@
   "722070": {
     "mno_name": "Movistar_AR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        0,
+        4
+      ]
+    },
     "apns": [
       {
         "name": "Movistar INTERNET",
@@ -13966,6 +14922,7 @@
   "72231": {
     "mno_name": "Claro_AR",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1080,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX ARG",
     "apns": [
       {
@@ -13989,6 +14946,7 @@
   "722310": {
     "mno_name": "Claro_AR",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1080,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX ARG",
     "apns": [
       {
@@ -14089,6 +15047,7 @@
   "72400": {
     "mno_name": "Claro_BR",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX BRA",
     "apns": [
       {
@@ -14120,6 +15079,7 @@
   "72405": {
     "mno_name": "Claro_BR",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX BRA",
     "apns": [
       {
@@ -14227,6 +15187,13 @@
   "72429": {
     "mno_name": "Unifique_BR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "Unifique",
@@ -14377,6 +15344,13 @@
   "72477": {
     "mno_name": "Brisanet_BR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "Brisanet",
@@ -14407,6 +15381,15 @@
   "72489": {
     "mno_name": "Vivo_BR",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 3
+    },
+    "sip_mtu": 1240,
     "ims_ua": "Samsung IMS 6.0 (SM-S942B Android 17)",
     "apns": [
       {
@@ -14461,6 +15444,14 @@
   "73001": {
     "mno_name": "Entel_CL",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
+    "sip_mtu": 1390,
     "ims_ua": "SM-S942B-BZK1 Samsung IMS 6.0 ReadyEMGIMS",
     "apns": [
       {
@@ -14534,6 +15525,15 @@
   "73003": {
     "mno_name": "Claro_CL",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX CHL",
     "apns": [
       {
@@ -14622,6 +15622,14 @@
   "73010": {
     "mno_name": "Entel_CL",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
+    "sip_mtu": 1390,
     "ims_ua": "SM-S942B-BZK1 Samsung IMS 6.0 ReadyEMGIMS",
     "apns": [
       {
@@ -14655,6 +15663,15 @@
   "73023": {
     "mno_name": "Claro_CL",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        4,
+        4
+      ],
+      "ch_aw_recv": 2
+    },
+    "sip_mtu": 1280,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX CHL",
     "apns": [
       {
@@ -14680,6 +15697,7 @@
   "732101": {
     "mno_name": "Claro_CO",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1080,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX COL",
     "apns": [
       {
@@ -14726,6 +15744,7 @@
   "732103": {
     "mno_name": "Tigo_CO",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "TIGO WEB",
@@ -14769,6 +15788,7 @@
   "732111": {
     "mno_name": "Tigo_CO",
     "rat_mode": "LTE_WIFI",
+    "sip_mtu": 1440,
     "apns": [
       {
         "name": "TIGO WEB",
@@ -14926,6 +15946,13 @@
   "73404": {
     "mno_name": "MOVISTAR_VE",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "Movistar INTERNET",
@@ -15029,6 +16056,13 @@
   "73801": {
     "mno_name": "Digicel_GY",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "DIGICEL",
@@ -15084,6 +16118,16 @@
   "74001": {
     "mno_name": "Claro_EC",
     "rat_mode": "LTE_WIFI",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ],
+      "ch_aw_recv": 2,
+      "dtx": false
+    },
+    "sip_mtu": 1080,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX ECU",
     "apns": [
       {
@@ -15239,6 +16283,10 @@
   "74405": {
     "mno_name": "Personal_PY",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "ch_aw_recv": 0
+    },
     "apns": [
       {
         "name": "Personal Internet",
@@ -15328,6 +16376,13 @@
   "74603": {
     "mno_name": "Digicel_SR",
     "rat_mode": "LTE_ONLY",
+    "evs": true,
+    "evs_cfg": {
+      "br": [
+        3,
+        6
+      ]
+    },
     "apns": [
       {
         "name": "DIGICEL",

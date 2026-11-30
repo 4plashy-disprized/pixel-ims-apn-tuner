@@ -54,7 +54,7 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 
 #### Indicadores no cartão do SIM
 
-- **`CARRIER_DB: ...`** — sua operadora foi encontrada na base de 461 operadoras (`LTE_WIFI` = suporta VoLTE e VoWiFi; `LTE_ONLY` = apenas VoLTE).
+- **`CARRIER_DB: ...`** — sua operadora foi encontrada na base de 461 operadoras (`LTE_WIFI` = suporta VoLTE e VoWiFi; `LTE_ONLY` = apenas VoLTE; `, EVS` = compatível com 3GPP EVS HD+ Voice).
 - **`IMS: registrado` / `não registrado`** — confirma em tempo real que o aparelho está conectado ao servidor de voz da operadora.
 - **`Ativo no sistema: ...`** — mostra quais recursos estão realmente ativos no Android naquele momento.
 - **Caixas cinzas `(perfil do sistema)`** — protegem funções que já funcionam de fábrica para esse chip, permitindo ativar as demais.
@@ -67,13 +67,14 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 | **VoWiFi (chamadas Wi‑Fi + ícone)** | Permite fazer e receber ligações e SMS por qualquer Wi‑Fi onde não há sinal de celular (subsolos, áreas internas ou viagens internacionais). *Ative se sua operadora oferecer Chamadas Wi‑Fi.* |
 | **VoNR (chamadas 5G)** | Mantém as chamadas de voz diretamente na rede 5G sem voltar para o 4G. |
 | **5G SA + limites de sinal NR** | Habilita no Android **5G NSA e 5G SA** (`[1, 2]`), impede que a pilha IMS desative o 5G SA sem VoNR (`ims.sa_disable_policy_int = 0`) e alinha a **escala de barras de sinal 5G (`SS-RSRP`)** da barra de status com a escala padrão do 4G LTE (`[-128, -118, -108, -98]` dBm em vez de `[-110, -90, -80, -65]` dBm, que exibe 0 barras em `-111` dBm). *Não altera a sensibilidade física do modem.* |
-| **Perfis de APN (Internet, IMS, MMS, XCAP) do CARRIER_DB** | Grava os APNs verificados do Samsung S26 (`Internet`, `MMS`, `IMS` protegido contra travamentos de 30 min no 3G e `XCAP`). **Ficam salvos permanentemente mesmo após reiniciar.** |
+| **Perfis de APN (Internet, IMS, MMS, XCAP) do CARRIER_DB** | Grava os APNs verificados do Samsung S26 (`Internet`, `MMS`, `IMS` protegido contra travamentos de 30 min no 3G e `XCAP`), incluindo L3 **`MTU` sincronizado (`mtu`, `mtu_v4` e `mtu_v6` para IPv4/IPv6 no Android 13–17)**. **Ficam salvos permanentemente mesmo após reiniciar.** |
 
 #### Seção «Avançado ▸»
 
 | Opção avançada | Para que serve |
 | :--- | :--- |
 | **IMS User-Agent do Samsung S26 (Shannon)** | Identifica o modem na rede da operadora como um **Samsung Galaxy S26** homologado (incluindo 74 perfis específicos, como Claro/AMX). Resolve bloqueios de VoLTE/VoWiFi em Pixels não homologados. |
+| **Codec EVS (HD+ Voice)** | Ativa no `ShannonImsService` o perfil por operadora do codec **3GPP EVS (até 32 kHz `nb-swb`, `5.9–24.4 kbps`, extraído do `imsprofile.json` do Samsung Galaxy S26)** com fallback automático para `AMR-WB` / `AMR-NB` e aplica o limite **MTU SIP `UDP → TCP` (`mss_size`, limitado a `≤ 1200` bytes no VoWiFi para o túnel IPsec de `1280` MTU do Pixel)**. *Ativado automaticamente para as 218 operadoras compatíveis com EVS na `CARRIER_DB`.* |
 | **ViLTE (videochamadas 4G/5G)** | Ativa videochamadas nativas pelo discador padrão via rede móvel. |
 | **VoWiFi em roaming** | Permite usar Chamadas Wi‑Fi no exterior e libera a preferência em roaming. |
 | **Serviços suplementares (UT / XCAP)** | Permite configurar encaminhamento de chamadas e chamada em espera direto pelo 4G/Wi‑Fi sem cair para 2G/3G. |

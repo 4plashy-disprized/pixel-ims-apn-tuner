@@ -40,6 +40,45 @@ public final class CarrierDb {
     // Default VoLTE/VoWiFi SIP User-Agent from Samsung Galaxy S26 (SM-S942B, Exynos 2600 + Shannon 5165, PDA S942BXXS6BZK1)
     public static final String SAMSUNG_S26_IMS_UA = "SM-S942B-BZK1 Samsung IMS 6.0";
 
+    // Canonical SIP UDP->TCP switchover MTU (S26 `mss_size` & Pixel `others.pb`) and VoWiFi IPsec (1280 MTU) cap
+    public static final int DEFAULT_SIP_MTU = 1300;
+    public static final int VOWIFI_SAFE_SIP_MTU = 1200;
+
+    /**
+     * Per-carrier 3GPP EVS (HD+ Voice) SDP parameters extracted from Samsung Galaxy S26
+     * `imsprofile.json` and mapped to `CarrierConfigManager.ImsVoice` constants.
+     */
+    public static final class EvsSpec {
+        public final int payload;
+        public final int bw;
+        public final int brMin;
+        public final int brMax;
+        public final int chAwRecv;
+        public final int cmr;
+        public final int hfOnly;
+        public final int modeSwitch;
+        public final boolean dtx;
+        public final boolean dtxRecv;
+
+        public EvsSpec(int payload, int bw, int brMin, int brMax, int chAwRecv,
+                       int cmr, int hfOnly, int modeSwitch, boolean dtx, boolean dtxRecv) {
+            this.payload = (payload >= 96 && payload <= 127) ? payload : 112;
+            this.bw = (bw >= 0 && bw <= 8) ? bw : 5;
+            this.brMin = (brMin >= 0 && brMin <= 11) ? brMin : 0;
+            this.brMax = (brMax >= this.brMin && brMax <= 11) ? brMax : 6;
+            this.chAwRecv = chAwRecv;
+            this.cmr = cmr;
+            this.hfOnly = hfOnly;
+            this.modeSwitch = modeSwitch;
+            this.dtx = dtx;
+            this.dtxRecv = dtxRecv;
+        }
+    }
+
+    /** Canonical Samsung S26 EVS profile (payload 112, nb-swb 32 kHz, 5.9–24.4 kbps, ch-aw-recv=-1). */
+    public static final EvsSpec DEFAULT_EVS_SPEC =
+            new EvsSpec(112, 5, 0, 6, 255, 0, -1, -1, true, true);
+
     public static final class ApnSpec {
         public final String name;
         public final String apn;
@@ -111,12 +150,16 @@ public final class CarrierDb {
         public final int inetAuth;
         public final String inetIp;
         public final String imsUserAgent;
+        public final boolean evsEnabled;
+        public final EvsSpec evsSpec;
+        public final int sipMtu;
         public final List<ApnSpec> apns;
 
         Entry(String numeric, String mnoName, String imsName, String imsApn,
               String imsIp, String ratMode, String inetName, String inetApn,
               String inetUser, String inetPass, int inetAuth, String inetIp,
-              String imsUserAgent, List<ApnSpec> apns) {
+              String imsUserAgent, boolean evsEnabled, EvsSpec evsSpec,
+              int sipMtu, List<ApnSpec> apns) {
             this.numeric = numeric;
             this.mcc = numeric.length() >= 3 ? numeric.substring(0, 3) : "";
             this.mnc = numeric.length() > 3 ? numeric.substring(3) : "";
@@ -133,7 +176,14 @@ public final class CarrierDb {
             this.inetIp = (inetIp == null || inetIp.isEmpty()) ? "IP" : inetIp;
             this.imsUserAgent = (imsUserAgent == null || imsUserAgent.isEmpty())
                     ? SAMSUNG_S26_IMS_UA : imsUserAgent;
+            this.evsEnabled = evsEnabled;
+            this.evsSpec = evsSpec != null ? evsSpec : DEFAULT_EVS_SPEC;
+            this.sipMtu = (sipMtu >= 576 && sipMtu <= 1500) ? sipMtu : DEFAULT_SIP_MTU;
             this.apns = Collections.unmodifiableList(apns);
+        }
+
+        public String capabilityTag() {
+            return evsEnabled ? (ratMode + ", EVS") : ratMode;
         }
 
         public int imsNetmask() {
@@ -244,10 +294,14 @@ public final class CarrierDb {
                 String imsApn   = imsSpec != null ? imsSpec.apn : "ims";
                 String imsIp    = imsSpec != null ? imsSpec.protocol : "IPV4V6";
                 String imsUa    = obj.optString("ims_ua", SAMSUNG_S26_IMS_UA).trim();
+                boolean evsEnabled = obj.optBoolean("evs", false);
+                EvsSpec evsSpec = parseEvsSpec(obj.optJSONObject("evs_cfg"));
+                int sipMtu = obj.optInt("sip_mtu", DEFAULT_SIP_MTU);
 
                 Entry entry = new Entry(
                         numeric, mnoName, imsName, imsApn, imsIp, ratMode,
-                        inetName, inetApn, inetUser, inetPass, inetAuth, inetIp, imsUa, specs);
+                        inetName, inetApn, inetUser, inetPass, inetAuth, inetIp,
+                        imsUa, evsEnabled, evsSpec, sipMtu, specs);
                 if (!map.containsKey(numeric)) {
                     map.put(numeric, entry);
                 }
@@ -257,6 +311,28 @@ public final class CarrierDb {
         }
         cache = map;
         return map;
+    }
+
+    private static EvsSpec parseEvsSpec(JSONObject c) {
+        if (c == null) return DEFAULT_EVS_SPEC;
+        int brMin = 0;
+        int brMax = 6;
+        JSONArray br = c.optJSONArray("br");
+        if (br != null && br.length() >= 2) {
+            brMin = br.optInt(0, 0);
+            brMax = br.optInt(1, 6);
+        }
+        return new EvsSpec(
+                c.optInt("payload", 112),
+                c.optInt("bw", 5),
+                brMin,
+                brMax,
+                c.optInt("ch_aw_recv", 255),
+                c.optInt("cmr", 0),
+                c.optInt("hf_only", -1),
+                c.optInt("mode_sw", -1),
+                c.optBoolean("dtx", true),
+                c.optBoolean("dtx_recv", true));
     }
 
     public static String normalizePlmn(String mcc, String mnc) {

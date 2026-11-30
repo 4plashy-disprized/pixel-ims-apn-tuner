@@ -54,7 +54,7 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 
 #### SIM カード内のステータス表示
 
-- **`CARRIER_DB: ...`** — 内蔵の 461 キャリア DB に一致したことを示します（`LTE_WIFI` = VoLTE・VoWiFi 両対応、`LTE_ONLY` = VoLTE のみ対応）。
+- **`CARRIER_DB: ...`** — 内蔵の 461 キャリア DB に一致したことを示します（`LTE_WIFI` = VoLTE・VoWiFi 両対応、`LTE_ONLY` = VoLTE のみ対応、`, EVS` = 3GPP EVS HD+ 通話対応）。
 - **`IMS: 登録済み` / `未登録`** — キャリアの音声サーバー（IMS）に正常に接続されているかどうかのリアルタイム表示です。
 - **`システム有効設定: ...`** — Android の `CarrierConfigLoader` から実際に有効になっているフラグを読み取って表示します。
 - **グレー表示の `(システムプロファイル)`** — Google 標準プロファイルで最初から有効な機能を誤操作でオフにしないよう保護しつつ、不足機能だけを追加できるようにしています。
@@ -67,13 +67,14 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 | **VoWiFi（Wi‑Fi 通話 + アイコン）** | 地下や屋内、山間部、海外滞在時など携帯電波が届かない場所でも Wi‑Fi 経由で通常の音声通話・SMS を利用できます。*契約キャリアが Wi‑Fi 通話に対応している場合にオンにします。* |
 | **VoNR（5G 通話）** | 通話時に 4G へ戻らず、5G ネットワーク上で直接音声通話を行います。 |
 | **5G SA + NR 電波しきい値** | Android 側で **5G NSA / 5G SA** の両方を有効化し（`[1, 2]`）、VoNR 非利用時に IMS スタックが 5G SA を無効化するのを防ぎ（`ims.sa_disable_policy_int = 0`）、ステータスバーの **5G アンテナ本数表示（`SS-RSRP`）** を標準の 4G LTE スケール（`-111` dBm で 0 本になる標準 `[-110, -90, -80, -65]` dBm ではなく `[-128, -118, -108, -98]` dBm）に揃えます。*モデムの物理的な受信感度は変更しません。* |
-| **CARRIER_DB の APN プロファイル（Internet / IMS / MMS / XCAP）** | Samsung S26 由来の検証済みキャリア APN（3G での 30 分ロックを防ぐ `IMS`、`Internet`、`MMS`、通話設定用の `XCAP`）を書き込みます。**再起動しても消えずに永続保持されます。** |
+| **CARRIER_DB の APN プロファイル（Internet / IMS / MMS / XCAP）** | Samsung S26 由来の検証済みキャリア APN（3G での 30 分ロックを防ぐ `IMS`、`Internet`、`MMS`、通話設定用の `XCAP`、および Android 13–17 IPv4/IPv6 向け L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）を書き込みます。**再起動しても消えずに永続保持されます。** |
 
 #### 「詳細設定 ▸」内の項目
 
 | 詳細項目 | 役割 |
 | :--- | :--- |
 | **Samsung S26 (Shannon) IMS User-Agent** | キャリア網に対する SIP `User-Agent` を認証済みの **Samsung Galaxy S26** に変更します（74 キャリアの個別フォーマットにも対応）。未認証 Pixel を弾くキャリアでの登録失敗を解消します。 |
+| **EVS コーデック (HD+ 通話)** | `ShannonImsService` の AOSP 音声コーデック設定を有効化し、Samsung Galaxy S26 の `imsprofile.json` から抽出したキャリア別パラメータで **3GPP EVS (最大 32 kHz `nb-swb`、`5.9–24.4 kbps`)** とキャリア別 **SIP `UDP → TCP` MTU しきい値（`mss_size`、VoWiFi 有効時は Pixel の `1280` MTU IPsec トンネル向けに `≤ 1200` バイトへ制限）** を設定します（非対応時は `AMR-WB` / `AMR-NB` へ自動フォールバック）。*`CARRIER_DB` 内の EVS 対応 218 キャリアでは自動的にオンになります。* |
 | **ViLTE (4G/5G ビデオ通話)** | 標準の「電話」アプリによるキャリア網ビデオ通話を有効化します（キャリア対応時）。 |
 | **ローミング時の VoWiFi** | 海外ローミング中の Wi‑Fi 通話と優先モード選択を有効化します。 |
 | **付加サービス (UT / XCAP)** | 着信転送やキャッチホンなどの設定を、2G/3G に落とさず 4G / Wi‑Fi 経由で直接変更できるようにします。 |

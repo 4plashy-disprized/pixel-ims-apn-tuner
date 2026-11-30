@@ -82,6 +82,7 @@
     <string name="opt_allow_apn">"Autoriser l\'ajout d\'APN dans les paramètres"</string>
     <string name="opt_vt">"ViLTE (appels vidéo 4G/5G)"</string>
     <string name="opt_s26_ua">"User-Agent IMS Samsung S26 (Shannon)"</string>
+    <string name="opt_evs">"Codec EVS (HD+ Voice)"</string>
     <string name="btn_sim_settings">"Ouvrir les paramètres SIM"</string>
     <string name="btn_apply_all">"Appliquer à toutes les SIM"</string>
     <string name="applying_all">"Application des paramètres à toutes les SIM …"</string>
