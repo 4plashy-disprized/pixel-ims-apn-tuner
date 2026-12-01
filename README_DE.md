@@ -66,7 +66,7 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 | **VoLTE (4G-Anrufe)** | Sprachanrufe in HD-Qualität über 4G LTE ohne Rückfall auf 3G/2G und ohne Unterbrechung der mobilen Daten. **Immer empfohlen.** |
 | **VoWiFi (WLAN-Anrufe + Symbol)** | Telefonieren und SMS über jedes WLAN, auch ohne Mobilfunkempfang (Keller, dicke Wände, ländliche Gebiete oder im Ausland zum Heimattarif). *Aktivieren, wenn Ihr Anbieter WLAN-Anrufe unterstützt.* |
 | **VoNR (5G-Anrufe)** | Sprachanrufe direkt über 5G ohne Wechsel zurück zu 4G während des Telefonats. |
-| **5G SA + NR-Signalschwellen** | Aktiviert in Android **5G NSA & 5G SA** (`[1, 2]`), verhindert das automatische Abschalten von 5G SA durch den IMS-Stack ohne VoNR (`ims.sa_disable_policy_int = 0`) und gleicht die **5G-Signalbalken-Skala (`SS-RSRP`)** in der Statusleiste an die gewohnte 4G-LTE-Skala an (`[-128, -118, -108, -98]` dBm statt der strengen Standardwerte `[-110, -90, -80, -65]` dBm mit 0 Balken bei `-111` dBm). *Ändert nicht die physische Modem-Empfindlichkeit.* |
+| **5G SA + NR-Signalschwellen** | Aktiviert in Android **5G NSA & 5G SA** (`[1, 2]`), öffnet die `USER`-/ `CARRIER`-NR-Netzmasken + `EN-DC` (5G NSA), verhindert das automatische Abschalten von 5G SA durch den IMS-Stack ohne VoNR (`ims.sa_disable_policy_int = 0`) und gleicht die **5G-Signalbalken-Skala (`SS-RSRP`)** in der Statusleiste an die gewohnte 4G-LTE-Skala an (`[-128, -118, -108, -98]` dBm statt der strengen Standardwerte `[-110, -90, -80, -65]` dBm mit 0 Balken bei `-111` dBm). |
 | **APN-Profile (Internet, IMS, MMS, XCAP) aus CARRIER_DB** | Schreibt geprüfte Anbieter-APNs vom Samsung S26 (`Internet`, `MMS`, `IMS` mit Schutz vor 30-minütigen 3G-Sperren sowie `XCAP`), inkl. synchronisierter L3-**`MTU` (`mtu`, `mtu_v4`, `mtu_v6` für IPv4/IPv6 ab Android 13)**. **Bleibt dauerhaft über Neustarts hinweg gespeichert.** |
 
 #### Bereich „Erweitert ▸"
@@ -79,7 +79,7 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 | **VoWiFi im Roaming** | Erlaubt WLAN-Anrufe im Ausland und schaltet die Roaming-Auswahl frei. |
 | **Zusatzdienste (UT / XCAP)** | Ermöglicht Rufweiterleitung, Anklopfen und Anrufsperren direkt über 4G/WLAN statt 2G/3G. |
 | **Cross-SIM / Backup-Anrufe** | Ermöglicht bei Dual-SIM Anrufe und SMS der ersten SIM **über die mobilen Daten der zweiten SIM**, wenn die erste SIM kein Netz hat (ideal mit Reise-eSIM im Ausland). |
-| **LTE+- / 4G+-Symbol bei jeder Kanalbündelung** | Entfernt Pixels versteckte Bandbreitenschwelle, sodass `LTE+` / `4G+` bei jeder Carrier Aggregation angezeigt wird (rein optisch). |
+| **LTE+- / 4G+-Symbol bei jeder Kanalbündelung** | Entfernt Pixels versteckte Bandbreitenschwelle für das `LTE+`- / `4G+`-Symbol und prüft/aktiviert auf Tensor-Pixels (Pixel 6–10) zusätzlich den Samsung-Shannon-RIL-Knoten `LTE_CA_ENABLEMENT` (`12300`), falls Carrier Aggregation im RIL deaktiviert war. |
 | **Hinzufügen von APNs in den Einstellungen erlauben** | Entsperrt das manuelle Anlegen und Bearbeiten von APNs in den Systemeinstellungen. |
 
 #### Schaltflächen & „Optionen"

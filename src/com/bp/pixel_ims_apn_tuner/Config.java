@@ -44,6 +44,12 @@ public final class Config {
     public static String keyBaseVonr(int subId)    { return "base_vonr_" + subId; }
     public static String keyBaseSa(int subId)      { return "base_sa_" + subId; }
 
+    // Per-SIM pre-override radio gate state (restored when 5G / LTE+ is unchecked or on Reset)
+    public static String keyOrigNetUser(int subId)    { return "orig_net_user_" + subId; }
+    public static String keyOrigNetCarrier(int subId) { return "orig_net_carrier_" + subId; }
+    public static String keyOrigEndcOff(int subId)    { return "orig_endc_off_" + subId; }
+    public static String keyOrigRilCaOff(int subId)   { return "orig_ril_ca_off_" + subId; }
+
     public static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
@@ -121,6 +127,10 @@ public final class Config {
                 .remove(keyBaseVowifi(subId))
                 .remove(keyBaseVonr(subId))
                 .remove(keyBaseSa(subId))
+                .remove(keyOrigNetUser(subId))
+                .remove(keyOrigNetCarrier(subId))
+                .remove(keyOrigEndcOff(subId))
+                .remove(keyOrigRilCaOff(subId))
                 .apply();
     }
 
@@ -399,8 +409,6 @@ public final class Config {
         if (sa || vonr) {
             // 0 = SA_DISABLE_POLICY_NONE (prevent IMS stack from disabling 5G SA)
             b.putInt("ims.sa_disable_policy_int", 0);
-        }
-        if (sa) {
             // 1 = NSA, 2 = SA
             b.putIntArray("carrier_nr_availabilities_int_array", new int[] { 1, 2 });
             // Aligned with standard Android 4G LTE RSRP scale (Pixel 6 - 11)

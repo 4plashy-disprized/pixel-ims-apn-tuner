@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.Parcel;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.telephony.CarrierConfigManager;
@@ -43,6 +44,19 @@ public class VolteInstrumentation extends Instrumentation {
 
     static final String TAG = "PixelImsTuner";
     public static final String ACTION_RESULT = "com.bp.pixel_ims_apn_tuner.RESULT";
+
+    // Samsung SLSI OemRilHook Binder service on Tensor Pixels (Pixel 6–10; absent on non-Samsung modems)
+    private static final String OEM_RIL_SERVICE = "telephony.oem.oemrilhook";
+    private static final String OEM_RIL_DESCRIPTOR = "com.samsung.slsi.telephony.oem.oemrilhook.IOemRilHook";
+    private static final int OEM_RIL_TX_GET_RADIO_NODE = IBinder.FIRST_CALL_TRANSACTION;         // vendorRilGetRadioNodeValue(int node, int slot) -> String
+    private static final int OEM_RIL_TX_SET_RADIO_NODE_INT = IBinder.FIRST_CALL_TRANSACTION + 1; // vendorRilSetRadioNodeIntValue(int node, int val, int slot) -> boolean
+    private static final int SHANNON_NODE_LTE_CA_ENABLEMENT = 12300;                             // RadioNodeConstants.LTE_CA_ENABLEMENT
+
+    // TelephonyManager NR Dual Connectivity constants (@SystemApi)
+    private static final String CAP_NR_DUAL_CONNECTIVITY =
+            "CAPABILITY_NR_DUAL_CONNECTIVITY_CONFIGURATION_AVAILABLE";
+    private static final int NR_DUAL_CONNECTIVITY_ENABLE = 1;
+    private static final int NR_DUAL_CONNECTIVITY_DISABLE = 2;
 
     @Override
     public void onCreate(final Bundle args) {
@@ -287,6 +301,11 @@ public class VolteInstrumentation extends Instrumentation {
                     Thread.sleep(350L);
                 } catch (Throwable ignored) {}
             }
+            SharedPreferences prefs = Config.prefs(ctx);
+            boolean wantNr = want && (sa || vonr);
+            long preUserMask = readAllowedNetworkTypes(ctx, subId, TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_USER);
+            long preCarrierMask = readAllowedNetworkTypes(ctx, subId, TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_CARRIER);
+
             PersistableBundle values = want
                     ? Config.build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, crossSim,
                             allowApn, ltePlus, imsUserAgent, useEvs, evsSpec, sipMtu, plmn)
@@ -296,7 +315,7 @@ public class VolteInstrumentation extends Instrumentation {
             // Verify applied config version when enabling, and persist SIM applied state in prefs
             if (want) {
                 if (subId > 0) {
-                    Config.prefs(ctx).edit().putBoolean(Config.keyOn(subId), true).apply();
+                    prefs.edit().putBoolean(Config.keyOn(subId), true).apply();
                 }
                 try {
                     PersistableBundle verify = ccm.getConfigForSubId(subId, Config.CONFIG_VERSION_KEY);
@@ -304,14 +323,20 @@ public class VolteInstrumentation extends Instrumentation {
                         Log.i(TAG, "overrideConfig verified for subId=" + subId + ", persistent=" + persistent);
                     }
                 } catch (Throwable ignored) {}
-            } else if (subId > 0) {
+            }
+
+            // 5. Radio-level LTE+ CA node (Tensor Shannon RIL 12300), IMS stack reset, and 5G NR radio gates
+            if (resolvedSlot >= 0) {
+                applyTensorRilLteCa(prefs, subId, resolvedSlot, want && ltePlus);
+                resetIms(ctx, subId, resolvedSlot);
+            }
+            applyNrRadioGates(ctx, prefs, subId, wantNr, preUserMask, preCarrierMask);
+
+            if (!want && subId > 0) {
                 Config.clearSimPrefs(ctx, subId);
             }
 
-            // 5. Reset IMS stack and narrow permissions to read-only before optional status wait
-            if (resolvedSlot >= 0) {
-                resetIms(ctx, subId, resolvedSlot);
-            }
+            // Narrow permissions to read-only before optional status wait
             try {
                 ua.adoptShellPermissionIdentity("android.permission.READ_PRIVILEGED_PHONE_STATE");
             } catch (Throwable ignored) {}
@@ -466,6 +491,227 @@ public class VolteInstrumentation extends Instrumentation {
                     "overrideConfig", int.class, PersistableBundle.class);
             override2.invoke(ccm, subId, values);
             return false;
+        }
+    }
+
+    private TelephonyManager subTelephonyManager(Context ctx, int subId) {
+        TelephonyManager tm = ctx.getSystemService(TelephonyManager.class);
+        if (tm == null) return null;
+        if (subId > 0) {
+            TelephonyManager subTm = tm.createForSubscriptionId(subId);
+            if (subTm != null) return subTm;
+        }
+        return tm;
+    }
+
+    private long readAllowedNetworkTypes(Context ctx, int subId, int reason) {
+        if (subId <= 0) return -1L;
+        try {
+            TelephonyManager tm = subTelephonyManager(ctx, subId);
+            return tm != null ? tm.getAllowedNetworkTypesForReason(reason) : -1L;
+        } catch (Throwable ignored) {
+            return -1L;
+        }
+    }
+
+    /**
+     * Opens (or restores) Android-side 5G NR radio gates for {@code subId}:
+     *   1. Enables 5G NSA EN-DC ({@code setNrDualConnectivityState(NR_DUAL_CONNECTIVITY_ENABLE)}) when supported.
+     *   2. Ensures {@code ALLOWED_NETWORK_TYPES_REASON_CARRIER} and {@code ALLOWED_NETWORK_TYPES_REASON_USER}
+     *      include {@code NETWORK_TYPE_BITMASK_LTE | NETWORK_TYPE_BITMASK_NR} after CarrierConfig settles.
+     * Pre-override values are snapshotted once in SharedPreferences and restored when 5G is unchecked or Reset.
+     */
+    private void applyNrRadioGates(Context ctx, SharedPreferences p, int subId, boolean enableNr,
+                                   long preUserMask, long preCarrierMask) {
+        if (subId <= 0) return;
+        TelephonyManager tm = subTelephonyManager(ctx, subId);
+        if (tm == null) return;
+
+        final long reqMask = TelephonyManager.NETWORK_TYPE_BITMASK_LTE
+                | TelephonyManager.NETWORK_TYPE_BITMASK_NR;
+        final int reasonUser = TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_USER;
+        final int reasonCarrier = TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_CARRIER;
+
+        if (enableNr) {
+            // Allow Phone's CARRIER_CONFIG_CHANGED listener to finish recomputing CARRIER bitmask first
+            try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
+
+            // 1. Enable NR Dual Connectivity (5G NSA EN-DC) if exposed by modem HAL
+            try {
+                Method isCap = TelephonyManager.class.getMethod(
+                        "isRadioInterfaceCapabilitySupported", String.class);
+                if (Boolean.TRUE.equals(isCap.invoke(tm, CAP_NR_DUAL_CONNECTIVITY))) {
+                    Method isEndc = TelephonyManager.class.getMethod("isNrDualConnectivityEnabled");
+                    if (!Boolean.TRUE.equals(isEndc.invoke(tm))) {
+                        if (!p.contains(Config.keyOrigEndcOff(subId))) {
+                            p.edit().putBoolean(Config.keyOrigEndcOff(subId), true).apply();
+                        }
+                        Method setEndc = TelephonyManager.class.getMethod(
+                                "setNrDualConnectivityState", int.class);
+                        Object rc = setEndc.invoke(tm, NR_DUAL_CONNECTIVITY_ENABLE);
+                        Log.i(TAG, "Enabled NR dual connectivity (EN-DC) for subId=" + subId + " rc=" + rc);
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "NR dual connectivity enable skipped: " + t.getMessage());
+            }
+
+            // 2. Ensure CARRIER and USER allowed network type bitmasks include LTE + NR
+            try {
+                long curCarrier = tm.getAllowedNetworkTypesForReason(reasonCarrier);
+                if (preCarrierMask > 0 && (preCarrierMask & reqMask) != reqMask
+                        && !p.contains(Config.keyOrigNetCarrier(subId))) {
+                    p.edit().putLong(Config.keyOrigNetCarrier(subId), preCarrierMask).apply();
+                }
+                if (curCarrier > 0 && (curCarrier & reqMask) != reqMask) {
+                    if (!p.contains(Config.keyOrigNetCarrier(subId))) {
+                        p.edit().putLong(Config.keyOrigNetCarrier(subId), curCarrier).apply();
+                    }
+                    long nextCarrier = curCarrier | reqMask;
+                    tm.setAllowedNetworkTypesForReason(reasonCarrier, nextCarrier);
+                    Log.i(TAG, "Opened CARRIER NR bitmask for subId=" + subId
+                            + ": " + curCarrier + " -> " + nextCarrier);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "setAllowedNetworkTypesForReason(CARRIER) skipped: " + t.getMessage());
+            }
+
+            try {
+                long curUser = tm.getAllowedNetworkTypesForReason(reasonUser);
+                if (curUser > 0 && (curUser & reqMask) != reqMask) {
+                    long baseUser = preUserMask > 0 ? preUserMask : curUser;
+                    if (!p.contains(Config.keyOrigNetUser(subId))) {
+                        p.edit().putLong(Config.keyOrigNetUser(subId), baseUser).apply();
+                    }
+                    long nextUser = curUser | reqMask;
+                    tm.setAllowedNetworkTypesForReason(reasonUser, nextUser);
+                    Log.i(TAG, "Opened USER NR bitmask for subId=" + subId
+                            + ": " + curUser + " -> " + nextUser);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "setAllowedNetworkTypesForReason(USER) skipped: " + t.getMessage());
+            }
+        } else {
+            boolean hasSavedNr = p.contains(Config.keyOrigNetUser(subId))
+                    || p.contains(Config.keyOrigNetCarrier(subId))
+                    || p.getBoolean(Config.keyOrigEndcOff(subId), false);
+            if (!hasSavedNr) return;
+
+            try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
+
+            if (p.contains(Config.keyOrigNetCarrier(subId))) {
+                long origCarrier = p.getLong(Config.keyOrigNetCarrier(subId), -1L);
+                if (origCarrier > 0) {
+                    try {
+                        tm.setAllowedNetworkTypesForReason(reasonCarrier, origCarrier);
+                        Log.i(TAG, "Restored CARRIER network bitmask for subId=" + subId + ": " + origCarrier);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Restore CARRIER network bitmask skipped: " + t.getMessage());
+                    }
+                }
+                p.edit().remove(Config.keyOrigNetCarrier(subId)).apply();
+            }
+
+            if (p.contains(Config.keyOrigNetUser(subId))) {
+                long origUser = p.getLong(Config.keyOrigNetUser(subId), -1L);
+                if (origUser > 0) {
+                    try {
+                        tm.setAllowedNetworkTypesForReason(reasonUser, origUser);
+                        Log.i(TAG, "Restored USER network bitmask for subId=" + subId + ": " + origUser);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Restore USER network bitmask skipped: " + t.getMessage());
+                    }
+                }
+                p.edit().remove(Config.keyOrigNetUser(subId)).apply();
+            }
+
+            if (p.getBoolean(Config.keyOrigEndcOff(subId), false)) {
+                try {
+                    Method setEndc = TelephonyManager.class.getMethod(
+                            "setNrDualConnectivityState", int.class);
+                    Object rc = setEndc.invoke(tm, NR_DUAL_CONNECTIVITY_DISABLE);
+                    Log.i(TAG, "Restored NR dual connectivity DISABLE for subId=" + subId + " rc=" + rc);
+                } catch (Throwable t) {
+                    Log.w(TAG, "Restore NR dual connectivity skipped: " + t.getMessage());
+                }
+                p.edit().remove(Config.keyOrigEndcOff(subId)).apply();
+            }
+        }
+    }
+
+    /**
+     * Checks and enables Samsung Shannon RIL {@code LTE_CA_ENABLEMENT} (node 12300) via
+     * {@code telephony.oem.oemrilhook} on Tensor Pixels (Pixel 6–10) when LTE+ is enabled.
+     * No-ops cleanly on non-Samsung modems (e.g. Pixel 11) or when LTE CA is already enabled ("1").
+     */
+    private void applyTensorRilLteCa(SharedPreferences p, int subId, int slot, boolean enableCa) {
+        IBinder binder = getOemRilBinder();
+        if (binder == null) return;
+        try {
+            if (enableCa) {
+                String cur = readShannonRadioNode(binder, SHANNON_NODE_LTE_CA_ENABLEMENT, slot);
+                if ("0".equals(cur)) {
+                    if (subId > 0 && !p.contains(Config.keyOrigRilCaOff(subId))) {
+                        p.edit().putBoolean(Config.keyOrigRilCaOff(subId), true).apply();
+                    }
+                    boolean ok = writeShannonRadioNodeInt(binder, SHANNON_NODE_LTE_CA_ENABLEMENT, 1, slot);
+                    String verify = readShannonRadioNode(binder, SHANNON_NODE_LTE_CA_ENABLEMENT, slot);
+                    Log.i(TAG, "Shannon RIL LTE_CA (12300) slot=" + slot
+                            + " enabled: ok=" + ok + ", verify=" + verify);
+                } else if ("1".equals(cur)) {
+                    Log.i(TAG, "Shannon RIL LTE_CA (12300) slot=" + slot + " verified active (1)");
+                }
+            } else if (subId > 0 && p.getBoolean(Config.keyOrigRilCaOff(subId), false)) {
+                boolean ok = writeShannonRadioNodeInt(binder, SHANNON_NODE_LTE_CA_ENABLEMENT, 0, slot);
+                Log.i(TAG, "Shannon RIL LTE_CA (12300) slot=" + slot + " restored to 0: ok=" + ok);
+                p.edit().remove(Config.keyOrigRilCaOff(subId)).apply();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Shannon RIL LTE_CA (12300) check skipped: " + t.getMessage());
+        }
+    }
+
+    private IBinder getOemRilBinder() {
+        try {
+            Class<?> sm = Class.forName("android.os.ServiceManager");
+            Object b = sm.getMethod("getService", String.class).invoke(null, OEM_RIL_SERVICE);
+            return (b instanceof IBinder) ? (IBinder) b : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private String readShannonRadioNode(IBinder binder, int node, int slot) throws Exception {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(OEM_RIL_DESCRIPTOR);
+            data.writeInt(node);
+            data.writeInt(slot);
+            if (!binder.transact(OEM_RIL_TX_GET_RADIO_NODE, data, reply, 0)) return null;
+            reply.readException();
+            String val = reply.readString();
+            return val != null ? val.trim() : null;
+        } finally {
+            reply.recycle();
+            data.recycle();
+        }
+    }
+
+    private boolean writeShannonRadioNodeInt(IBinder binder, int node, int value, int slot) throws Exception {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(OEM_RIL_DESCRIPTOR);
+            data.writeInt(node);
+            data.writeInt(value);
+            data.writeInt(slot);
+            if (!binder.transact(OEM_RIL_TX_SET_RADIO_NODE_INT, data, reply, 0)) return false;
+            reply.readException();
+            return reply.readBoolean();
+        } finally {
+            reply.recycle();
+            data.recycle();
         }
     }
 

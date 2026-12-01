@@ -66,7 +66,7 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 | **VoLTE (chamadas 4G)** | Ligações em voz HD pelo 4G LTE sem cair para 3G/2G e sem cortar a internet móvel durante a chamada. **Sempre recomendado.** |
 | **VoWiFi (chamadas Wi‑Fi + ícone)** | Permite fazer e receber ligações e SMS por qualquer Wi‑Fi onde não há sinal de celular (subsolos, áreas internas ou viagens internacionais). *Ative se sua operadora oferecer Chamadas Wi‑Fi.* |
 | **VoNR (chamadas 5G)** | Mantém as chamadas de voz diretamente na rede 5G sem voltar para o 4G. |
-| **5G SA + limites de sinal NR** | Habilita no Android **5G NSA e 5G SA** (`[1, 2]`), impede que a pilha IMS desative o 5G SA sem VoNR (`ims.sa_disable_policy_int = 0`) e alinha a **escala de barras de sinal 5G (`SS-RSRP`)** da barra de status com a escala padrão do 4G LTE (`[-128, -118, -108, -98]` dBm em vez de `[-110, -90, -80, -65]` dBm, que exibe 0 barras em `-111` dBm). *Não altera a sensibilidade física do modem.* |
+| **5G SA + limites de sinal NR** | Habilita no Android **5G NSA e 5G SA** (`[1, 2]`), abre as máscaras de rede NR (`USER` / `CARRIER`) e o `EN-DC` (5G NSA), impede que a pilha IMS desative o 5G SA sem VoNR (`ims.sa_disable_policy_int = 0`) e alinha a **escala de barras de sinal 5G (`SS-RSRP`)** da barra de status com a escala padrão do 4G LTE (`[-128, -118, -108, -98]` dBm em vez de `[-110, -90, -80, -65]` dBm, que exibe 0 barras em `-111` dBm). |
 | **Perfis de APN (Internet, IMS, MMS, XCAP) do CARRIER_DB** | Grava os APNs verificados do Samsung S26 (`Internet`, `MMS`, `IMS` protegido contra travamentos de 30 min no 3G e `XCAP`), incluindo L3 **`MTU` sincronizado (`mtu`, `mtu_v4` e `mtu_v6` para IPv4/IPv6 no Android 13–17)**. **Ficam salvos permanentemente mesmo após reiniciar.** |
 
 #### Seção «Avançado ▸»
@@ -79,7 +79,7 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 | **VoWiFi em roaming** | Permite usar Chamadas Wi‑Fi no exterior e libera a preferência em roaming. |
 | **Serviços suplementares (UT / XCAP)** | Permite configurar encaminhamento de chamadas e chamada em espera direto pelo 4G/Wi‑Fi sem cair para 2G/3G. |
 | **Cross-SIM / Chamadas de reserva** | Com dois chips, permite que um SIM sem sinal faça ligações e receba SMS **usando a internet móvel do segundo SIM** (ótimo com eSIM de viagem). |
-| **Ícone LTE+ / 4G+ em qualquer agregação** | Remove o limite oculto de largura de banda do Pixel para exibir `LTE+` / `4G+` sempre que houver agregação de frequências. |
+| **Ícone LTE+ / 4G+ em qualquer agregação** | Remove o limite oculto de largura de banda do Pixel para exibir `LTE+` / `4G+` em qualquer agregação de frequências e verifica/ativa o nó Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) nos Pixel Tensor (Pixel 6–10) caso esteja desativado. |
 | **Permitir adicionar APNs nas configurações** | Desbloqueia a criação e edição manual de APNs nas configurações do Android. |
 
 #### Botões de ação e «Opções»

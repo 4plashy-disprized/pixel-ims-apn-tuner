@@ -66,7 +66,7 @@ Les smartphones Google Pixel n'activent par défaut la VoLTE, les appels Wi‑Fi
 | **VoLTE (appels 4G)** | Appels voix HD en 4G LTE sans basculer en 3G/2G et sans coupure des données mobiles pendant l'appel. **Toujours recommandé.** |
 | **VoWiFi (appels Wi‑Fi + icône)** | Permet d'appeler et d'envoyer des SMS via n'importe quel Wi‑Fi même sans réseau mobile (sous-sols, zones blanches ou à l'étranger au tarif local). *À activer si votre opérateur propose les Appels Wi‑Fi.* |
 | **VoNR (appels 5G)** | Maintient les appels vocaux directement en 5G sans retomber en 4G. |
-| **5G SA + seuils de signal NR** | Active dans Android la **5G NSA et 5G SA** (`[1, 2]`), empêche la pile IMS de couper la 5G SA en l'absence de VoNR (`ims.sa_disable_policy_int = 0`) et aligne l'**échelle des barres de réception 5G (`SS-RSRP`)** de la barre d'état sur celle de la 4G LTE (`[-128, -118, -108, -98]` dBm au lieu des seuils stricts `[-110, -90, -80, -65]` dBm affichant 0 barre dès `-111` dBm). *Ne modifie pas la sensibilité radio physique du modem.* |
+| **5G SA + seuils de signal NR** | Active dans Android la **5G NSA et 5G SA** (`[1, 2]`), ouvre les masques réseau NR (`USER` / `CARRIER`) et l'`EN-DC` (5G NSA), empêche la pile IMS de couper la 5G SA en l'absence de VoNR (`ims.sa_disable_policy_int = 0`) et aligne l'**échelle des barres de réception 5G (`SS-RSRP`)** de la barre d'état sur celle de la 4G LTE (`[-128, -118, -108, -98]` dBm au lieu des seuils stricts `[-110, -90, -80, -65]` dBm affichant 0 barre dès `-111` dBm). |
 | **Profils APN (Internet, IMS, MMS, XCAP) depuis CARRIER_DB** | Enregistre les APN vérifiés du Samsung S26 (`Internet`, `MMS`, `IMS` protégé contre les blocages 3G de 30 min et `XCAP`), y compris le **`MTU` L3 synchronisé (`mtu`, `mtu_v4` et `mtu_v6` pour IPv4/IPv6 sous Android 13–17)**. **Conservés de façon permanente après redémarrage.** |
 
 #### Section « Avancé ▸ »
@@ -79,7 +79,7 @@ Les smartphones Google Pixel n'activent par défaut la VoLTE, les appels Wi‑Fi
 | **VoWiFi en itinérance** | Autorise les Appels Wi‑Fi à l'étranger et débloque le choix du mode d'itinérance. |
 | **Services supplémentaires (UT / XCAP)** | Permet de gérer le renvoi d'appel et le double appel directement en 4G/Wi‑Fi sans repasser en 2G/3G. |
 | **Cross-SIM / Appels de secours** | En double SIM, permet à une SIM sans réseau de passer des appels et SMS **via les données mobiles de la seconde SIM** (idéal avec une eSIM de voyage). |
-| **Icône LTE+ / 4G+ pour toute agrégation** | Supprime le seuil caché de largeur de bande du Pixel afin d'afficher `LTE+` / `4G+` dès qu'il y a agrégation de fréquences. |
+| **Icône LTE+ / 4G+ pour toute agrégation** | Supprime le seuil caché de largeur de bande du Pixel pour afficher `LTE+` / `4G+` dès qu'il y a agrégation de fréquences, et vérifie/active le nœud Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) sur Tensor (Pixel 6–10) s'il était désactivé. |
 | **Autoriser l'ajout d'APN dans les paramètres** | Déverrouille l'ajout et la modification manuels des APN dans les paramètres Android. |
 
 #### Boutons d'action & « Options »
