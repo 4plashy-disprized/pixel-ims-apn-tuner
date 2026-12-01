@@ -66,7 +66,7 @@ Telefon Google Pixel hanya mendayakan VoLTE, Panggilan Wi‑Fi (VoWiFi) dan 5G s
 | **VoLTE (panggilan 4G)** | Panggilan suara HD melalui 4G LTE tanpa jatuh ke 3G/2G dan tanpa gangguan internet semasa berbual. **Disyorkan sentiasa hidup.** |
 | **VoWiFi (Panggilan Wi‑Fi + ikon bar status)** | Membuat dan menerima panggilan & SMS melalui mana-mana Wi‑Fi apabila liputan selular lemah atau tiada (bawah tanah, dalam bangunan atau di luar negara). *Dayakan jika pengendali menyokong Panggilan Wi‑Fi.* |
 | **VoNR (panggilan 5G)** | Panggilan suara terus di rangkaian 5G tanpa kembali ke 4G. |
-| **5G SA + ambang isyarat NR** | Mendayakan **5G NSA & 5G SA** dalam Android (`[1, 2]`), membuka bitmask rangkaian NR (`USER` / `CARRIER`) serta `EN-DC` (5G NSA), menghalang tindanan IMS daripada mematikan 5G SA tanpa VoNR (`ims.sa_disable_policy_int = 0`), dan menjajarkan **skala bar isyarat 5G (`SS-RSRP`)** mengikut skala piawai 4G LTE (`[-128, -118, -108, -98]` dBm). |
+| **5G (NSA / SA + ambang isyarat NR)** | Mendayakan **5G NSA & 5G SA** dalam Android (`[1, 2]`), membuka bitmask rangkaian NR (`USER` / `CARRIER`) serta `EN-DC` (5G NSA), menghalang tindanan IMS daripada mematikan 5G SA tanpa VoNR (`ims.sa_disable_policy_int = 0`), dan menjajarkan **skala bar isyarat 5G (`SS-RSRP`)** mengikut skala piawai 4G LTE (`[-128, -118, -108, -98]` dBm). |
 | **Profil APN (Internet, IMS, MMS, XCAP) daripada CARRIER_DB** | Menulis APN Samsung S26 yang disahkan (`Internet`, `MMS`, `IMS` bebas sekatan 30 minit dalam 3G dan `XCAP`), termasuk L3 **`MTU` disegerakkan (`mtu`, `mtu_v4`, `mtu_v6` untuk IPv4/IPv6 pada Android 13–17)**. **Kekal disimpan walaupun selepas but semula.** |
 
 #### Bahagian «Lanjutan ▸»
@@ -79,7 +79,7 @@ Telefon Google Pixel hanya mendayakan VoLTE, Panggilan Wi‑Fi (VoWiFi) dan 5G s
 | **VoWiFi semasa perayauan** | Membenarkan Panggilan Wi‑Fi berfungsi semasa berada di luar negara. |
 | **Perkhidmatan tambahan (UT / XCAP)** | Mengurus pemajuan panggilan & panggilan menunggu terus melalui 4G/Wi‑Fi tanpa jatuh ke 2G/3G. |
 | **Cross-SIM / Panggilan sandaran** | Pada telefon Dwi-SIM, membolehkan SIM pertama membuat panggilan & SMS **menggunakan data mudah alih SIM kedua** apabila SIM pertama tiada liputan. |
-| **Paparkan ikon LTE+ / 4G+ pada sebarang agregasi** | Membuang had lebar jalur tersembunyi Pixel supaya ikon `LTE+` / `4G+` dipaparkan semasa Carrier Aggregation aktif, serta menyemak/mendayakan nod Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) pada Pixel Tensor (Pixel 6–10). |
+| **LTE+ / 4G+ (Carrier Aggregation & ikon)** | Membuang had lebar jalur tersembunyi Pixel supaya ikon `LTE+` / `4G+` dipaparkan semasa Carrier Aggregation aktif, serta menyemak/mendayakan nod Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) pada Pixel Tensor (Pixel 6–10). |
 | **Benarkan penambahan APN dalam tetapan sistem** | Membuka kunci penambahan dan penyuntingan APN manual dalam tetapan Android. |
 
 #### Butang tindakan & «Pilihan»

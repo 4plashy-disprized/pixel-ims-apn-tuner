@@ -36,7 +36,7 @@
     <string name="options">"Opsi"</string>
     <string name="opt_apn">"Profil APN (Internet, IMS, MMS, XCAP) dari CARRIER_DB (%1$d operator)"</string>
     <string name="opt_vonr">"VoNR (panggilan 5G)"</string>
-    <string name="opt_sa">"5G SA + ambang sinyal NR"</string>
+    <string name="opt_sa">"5G (NSA / SA + ambang sinyal NR)"</string>
     <string name="opt_vowifi">"VoWiFi (Panggilan Wi-Fi + ikon bilah status)"</string>
     <string name="opt_boot">"Terapkan ulang setelah boot"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
@@ -78,7 +78,7 @@
     <string name="opt_wfc_roaming">"VoWiFi saat roaming"</string>
     <string name="opt_ut">"Layanan tambahan (UT / XCAP)"</string>
     <string name="opt_cross_sim">"Cross-SIM / Panggilan cadangan"</string>
-    <string name="opt_lte_plus">"Tampilkan ikon LTE+ / 4G+ di semua agregasi"</string>
+    <string name="opt_lte_plus">"LTE+ / 4G+ (Carrier Aggregation &amp; ikon)"</string>
     <string name="opt_allow_apn">"Izinkan menambah APN di pengaturan sistem"</string>
     <string name="opt_vt">"ViLTE (panggilan video 4G/5G)"</string>
     <string name="opt_s26_ua">"IMS User-Agent Samsung S26 (Shannon)"</string>

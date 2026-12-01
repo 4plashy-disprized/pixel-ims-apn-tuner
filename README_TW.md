@@ -67,7 +67,7 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 | **VoLTE（4G 通話）** | 透過 4G LTE 進行高音質（HD Voice）通話，秒撥接通、通話不斷網、不降回 3G/2G。**建議永遠開啟。** |
 | **VoWiFi（Wi‑Fi 通話 + 狀態列圖示）** | 在室內死角、地下室或出國旅遊時，只要連上 Wi‑Fi 就能撥接一般電話與收發簡訊。*電信業者支援 Wi‑Fi 通話時建議開啟。* |
 | **VoNR（5G 通話）** | 通話時直接維持在 5G 網路，不降回 4G。 |
-| **5G SA + NR 訊號閾值** | 在 Android 端同時啟用 **5G NSA 與 5G SA**（`[1, 2]`），打通 `USER` / `CARRIER` 的 NR 網路位元遮罩與 5G NSA 雙連線（`EN-DC`），防止未啟用 VoNR 時 IMS 協定堆疊自動關閉 5G SA（`ims.sa_disable_policy_int = 0`），並將狀態列 **5G 訊號格數顯示門檻（`SS-RSRP`）** 對齊至標準 4G LTE 刻度（由 `-111` dBm 就顯示 0 格的原廠 `[-110, -90, -80, -65]` dBm 調整為 `[-128, -118, -108, -98]` dBm）。 |
+| **5G（NSA / SA + NR 訊號閾值）** | 在 Android 端同時啟用 **5G NSA 與 5G SA**（`[1, 2]`），打通 `USER` / `CARRIER` 的 NR 網路位元遮罩與 5G NSA 雙連線（`EN-DC`），防止未啟用 VoNR 時 IMS 協定堆疊自動關閉 5G SA（`ims.sa_disable_policy_int = 0`），並將狀態列 **5G 訊號格數顯示門檻（`SS-RSRP`）** 對齊至標準 4G LTE 刻度（由 `-111` dBm 就顯示 0 格的原廠 `[-110, -90, -80, -65]` dBm 調整為 `[-128, -118, -108, -98]` dBm）。 |
 | **來自 CARRIER_DB 的 APN 設定檔（Internet、IMS、MMS、XCAP）** | 自動寫入來自三星 S26 的驗證 APN（含上網 `Internet`、`MMS`、防止 3G 鎖死 30 分鐘的 `IMS`、通話設定用的 `XCAP`，以及 Android 13–17 IPv4/IPv6 同步 L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）。**永久儲存於系統，重新開機也不會消失。** |
 
 #### 「進階選項 ▸」（點擊展開）
@@ -80,7 +80,7 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 | **漫遊時啟用 VoWiFi** | 允許在國外漫遊時使用 Wi‑Fi 通話，並開放漫遊偏好設定。 |
 | **補充服務 (UT / XCAP)** | 可直接透過 4G/Wi‑Fi 在手機選單設定**來電轉接、插播（通話等待）與通話限制**，不必降回 2G/3G。 |
 | **跨卡通話 / 備援通話** | 雙卡實用功能（Backup Calling）：當主卡沒有訊號（例如在國外關閉漫遊的原門號）時，可**直接借用副卡（旅遊上網 eSIM）的行動數據來撥接電話與收發簡訊**！ |
-| **顯示 LTE+ / 4G+ 圖示（不限聚合頻寬）** | 移除 Pixel 隱藏的頻寬門檻，只要載波聚合（CA）運作中就如實顯示 `LTE+` / `4G+` 圖示，並在 Tensor 機型（Pixel 6–10）上檢查並開啟 Samsung Shannon RIL 的 `LTE_CA_ENABLEMENT`（`12300`）節點。 |
+| **LTE+ / 4G+（載波聚合與圖示）** | 移除 Pixel 隱藏的頻寬門檻，只要載波聚合（CA）運作中就如實顯示 `LTE+` / `4G+` 圖示，並在 Tensor 機型（Pixel 6–10）上檢查並開啟 Samsung Shannon RIL 的 `LTE_CA_ENABLEMENT`（`12300`）節點。 |
 | **允許在系統設定中新增 APN** | 解除部分電信業者對手動新增、編輯 APN 的鎖定。 |
 
 #### 操作按鈕與底部「選項」

@@ -36,7 +36,7 @@
     <string name="options">"Opciones"</string>
     <string name="opt_apn">"Perfiles APN (Internet, IMS, MMS, XCAP) desde CARRIER_DB (%1$d operadores)"</string>
     <string name="opt_vonr">"VoNR (llamadas 5G)"</string>
-    <string name="opt_sa">"5G SA + umbrales de señal NR"</string>
+    <string name="opt_sa">"5G (NSA / SA + umbrales de señal NR)"</string>
     <string name="opt_vowifi">"VoWiFi (llamadas Wi-Fi + icono)"</string>
     <string name="opt_boot">"Volver a aplicar al arrancar"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
@@ -78,7 +78,7 @@
     <string name="opt_wfc_roaming">"VoWiFi en roaming"</string>
     <string name="opt_ut">"Servicios suplementarios (UT / XCAP)"</string>
     <string name="opt_cross_sim">"Cross-SIM / Llamadas de respaldo"</string>
-    <string name="opt_lte_plus">"Icono LTE+ / 4G+ en cualquier agregación"</string>
+    <string name="opt_lte_plus">"LTE+ / 4G+ (agregación e icono)"</string>
     <string name="opt_allow_apn">"Permitir añadir APN en ajustes del sistema"</string>
     <string name="opt_vt">"ViLTE (videollamadas 4G/5G)"</string>
     <string name="opt_s26_ua">"IMS User-Agent de Samsung S26 (Shannon)"</string>

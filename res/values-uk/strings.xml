@@ -36,7 +36,7 @@
     <string name="options">"Параметри"</string>
     <string name="opt_apn">"Профілі APN (Internet, IMS, MMS, XCAP) з CARRIER_DB (%1$d операторів)"</string>
     <string name="opt_vonr">"VoNR (дзвінки 5G)"</string>
-    <string name="opt_sa">"5G SA + пороги сигналу NR"</string>
+    <string name="opt_sa">"5G (NSA / SA + пороги сигналу NR)"</string>
     <string name="opt_vowifi">"VoWiFi (дзвінки по Wi-Fi + значок)"</string>
     <string name="opt_boot">"Застосовувати після завантаження"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
@@ -78,7 +78,7 @@
     <string name="opt_wfc_roaming">"VoWiFi у роумінгу"</string>
     <string name="opt_ut">"Дод. послуги (UT / XCAP)"</string>
     <string name="opt_cross_sim">"Cross-SIM / резервні виклики"</string>
-    <string name="opt_lte_plus">"Значок LTE+ / 4G+ за будь-якої агрегації"</string>
+    <string name="opt_lte_plus">"LTE+ / 4G+ (агрегація частот і значок)"</string>
     <string name="opt_allow_apn">"Дозволити додавання APN у налаштуваннях"</string>
     <string name="opt_vt">"ViLTE (відеодзвінки 4G/5G)"</string>
     <string name="opt_s26_ua">"IMS User-Agent від Samsung S26 (Shannon)"</string>

@@ -66,7 +66,7 @@ Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app 
 | **VoLTE (4G na tawag)** | Malinaw na HD calls sa 4G LTE nang hindi bumabagsak sa 3G/2G at hindi napuputol ang internet habang tumatawag. **Inirerekomendang laging naka-ON.** |
 | **VoWiFi (Wi‑Fi Calling + icon sa status bar)** | Nakakatawag at nakakatanggap ng regular na tawag at text sa anumang Wi‑Fi kahit walang signal sa loob ng bahay, basement, o nasa abroad. *I-on kung suportado ng carrier mo ang Wi‑Fi Calling.* |
 | **VoNR (5G na tawag)** | Pinananatili ang tawag direkta sa 5G nang hindi bumabalik sa 4G. |
-| **5G SA + mga threshold ng NR signal** | Ine-enable sa Android ang **5G NSA at 5G SA** (`[1, 2]`), binubuksan ang `USER` / `CARRIER` NR network bitmasks at `EN-DC` (5G NSA), pinipigilan ang IMS stack na patayin ang 5G SA kapag walang VoNR (`ims.sa_disable_policy_int = 0`), at itinutugma ang **5G signal bars (`SS-RSRP`)** sa karaniwang 4G LTE scale (`[-128, -118, -108, -98]` dBm). |
+| **5G (NSA / SA + mga threshold ng NR signal)** | Ine-enable sa Android ang **5G NSA at 5G SA** (`[1, 2]`), binubuksan ang `USER` / `CARRIER` NR network bitmasks at `EN-DC` (5G NSA), pinipigilan ang IMS stack na patayin ang 5G SA kapag walang VoNR (`ims.sa_disable_policy_int = 0`), at itinutugma ang **5G signal bars (`SS-RSRP`)** sa karaniwang 4G LTE scale (`[-128, -118, -108, -98]` dBm). |
 | **Mga profile ng APN (Internet, IMS, MMS, XCAP) mula sa CARRIER_DB** | Awtomatikong isinusulat ang napatunayang Samsung S26 APN (`Internet`, `MMS`, `IMS` na ligtas sa 30-minutong 3G lockout, at `XCAP`), kasama ang naka-sync na L3 **`MTU` (`mtu`, `mtu_v4`, `mtu_v6` para sa IPv4/IPv6 sa Android 13–17)**. **Permanenteng naka-save kahit i-restart ang telepono.** |
 
 #### Bahaging «Advanced ▸»
@@ -79,7 +79,7 @@ Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app 
 | **VoWiFi habang naka-roaming** | Pinapayagang gumana ang Wi‑Fi Calling kapag nasa ibang bansa. |
 | **Mga karagdagang serbisyo (UT / XCAP)** | Para ma-setup ang Call Forwarding at Call Waiting direkta sa 4G/Wi‑Fi nang hindi bumababa sa 2G/3G. |
 | **Cross-SIM / Backup calling** | Sa Dual-SIM, hinahayaan ang unang SIM na tumawag at makatanggap ng SMS **gamit ang mobile data ng pangalawang SIM** kapag nawalan ng signal ang unang SIM. |
-| **Ipakita ang LTE+ / 4G+ icon sa anumang aggregation** | Tinatanggal ang nakatagong bandwidth limit ng Pixel para lumabas ang `LTE+` / `4G+` kapag may Carrier Aggregation, at chine-check/ine-enable ang Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) node sa Tensor Pixels (Pixel 6–10). |
+| **LTE+ / 4G+ (Carrier Aggregation at icon)** | Tinatanggal ang nakatagong bandwidth limit ng Pixel para lumabas ang `LTE+` / `4G+` kapag may Carrier Aggregation, at chine-check/ine-enable ang Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) node sa Tensor Pixels (Pixel 6–10). |
 | **Payagan ang pagdaragdag ng APN sa mga setting** | Binubuksan ang manu-manong pagdagdag at pag-edit ng APN sa Android settings. |
 
 #### Mga button at «Options»

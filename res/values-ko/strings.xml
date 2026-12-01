@@ -36,7 +36,7 @@
     <string name="options">"옵션"</string>
     <string name="opt_apn">"CARRIER_DB의 APN 프로필 (Internet, IMS, MMS, XCAP · %1$d개 통신사)"</string>
     <string name="opt_vonr">"VoNR (5G 통화)"</string>
-    <string name="opt_sa">"5G SA + NR 신호 임계값"</string>
+    <string name="opt_sa">"5G (NSA / SA + NR 신호 임계값)"</string>
     <string name="opt_vowifi">"VoWiFi (Wi-Fi 통화 + 상태 표시줄 아이콘)"</string>
     <string name="opt_boot">"부팅 후 자동으로 다시 적용"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
@@ -78,7 +78,7 @@
     <string name="opt_wfc_roaming">"로밍 시 VoWiFi"</string>
     <string name="opt_ut">"부가 서비스 (UT / XCAP)"</string>
     <string name="opt_cross_sim">"Cross-SIM / 백업 통화"</string>
-    <string name="opt_lte_plus">"LTE+ / 4G+ 아이콘 표시 (대역폭 제한 해제)"</string>
+    <string name="opt_lte_plus">"LTE+ / 4G+ (주파수 묶음 및 아이콘)"</string>
     <string name="opt_allow_apn">"시스템 설정에서 APN 추가 허용"</string>
     <string name="opt_vt">"ViLTE (4G/5G 영상 통화)"</string>
     <string name="opt_s26_ua">"Samsung S26 (Shannon) IMS User-Agent"</string>

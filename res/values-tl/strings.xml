@@ -36,7 +36,7 @@
     <string name="options">"Mga Opsyon"</string>
     <string name="opt_apn">"Mga profile ng APN (Internet, IMS, MMS, XCAP) mula sa CARRIER_DB (%1$d carrier)"</string>
     <string name="opt_vonr">"VoNR (5G na tawag)"</string>
-    <string name="opt_sa">"5G SA + mga threshold ng NR signal"</string>
+    <string name="opt_sa">"5G (NSA / SA + mga threshold ng NR signal)"</string>
     <string name="opt_vowifi">"VoWiFi (Wi-Fi Calling + icon sa status bar)"</string>
     <string name="opt_boot">"Ilapat muli pagkatapos mag-boot"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
@@ -78,7 +78,7 @@
     <string name="opt_wfc_roaming">"VoWiFi habang naka-roaming"</string>
     <string name="opt_ut">"Mga karagdagang serbisyo (UT / XCAP)"</string>
     <string name="opt_cross_sim">"Cross-SIM / Backup calling"</string>
-    <string name="opt_lte_plus">"Ipakita ang LTE+ / 4G+ icon sa anumang aggregation"</string>
+    <string name="opt_lte_plus">"LTE+ / 4G+ (Carrier Aggregation at icon)"</string>
     <string name="opt_allow_apn">"Payagan ang pagdaragdag ng APN sa mga setting"</string>
     <string name="opt_vt">"ViLTE (4G/5G video calling)"</string>
     <string name="opt_s26_ua">"Samsung S26 (Shannon) IMS User-Agent"</string>

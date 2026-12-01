@@ -36,7 +36,7 @@
     <string name="options">"選項"</string>
     <string name="opt_apn">"來自 CARRIER_DB 的 APN 設定檔（Internet、IMS、MMS、XCAP，%1$d 家電信業者）"</string>
     <string name="opt_vonr">"VoNR（5G 通話）"</string>
-    <string name="opt_sa">"5G SA + NR 訊號閾值"</string>
+    <string name="opt_sa">"5G（NSA / SA + NR 訊號閾值）"</string>
     <string name="opt_vowifi">"VoWiFi（Wi-Fi 通話 + 狀態列圖示）"</string>
     <string name="opt_boot">"開機後自動重新套用"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB：%1$s（%2$s）· %3$s / %4$s"</string>
@@ -78,7 +78,7 @@
     <string name="opt_wfc_roaming">"漫遊時啟用 VoWiFi"</string>
     <string name="opt_ut">"補充服務 (UT / XCAP)"</string>
     <string name="opt_cross_sim">"跨卡通話 / 備援通話"</string>
-    <string name="opt_lte_plus">"顯示 LTE+ / 4G+ 圖示（不限聚合頻寬）"</string>
+    <string name="opt_lte_plus">"LTE+ / 4G+（載波聚合與圖示）"</string>
     <string name="opt_allow_apn">"允許在系統設定中新增 APN"</string>
     <string name="opt_vt">"ViLTE（4G/5G 視訊通話）"</string>
     <string name="opt_s26_ua">"Samsung S26 (Shannon) IMS User-Agent"</string>
