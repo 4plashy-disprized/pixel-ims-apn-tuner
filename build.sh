@@ -30,14 +30,36 @@ APK=pixel-ims-apn-tuner.apk
 MIN=31
 TARGET=34
 
+# Resolve VERSION_NAME (env -> exact git tag on HEAD -> AndroidManifest.xml)
+if [[ -z "${VERSION_NAME:-}" ]]; then
+    HEAD_TAG="$(git describe --tags --exact-match HEAD 2>/dev/null || true)"
+    if [[ "$HEAD_TAG" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z._-]+)?)$ ]]; then
+        VERSION_NAME="${BASH_REMATCH[1]}"
+    else
+        VERSION_NAME="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
+        VERSION_NAME="${VERSION_NAME:-1.0.3}"
+    fi
+fi
+
+# Resolve monotonic integer VERSION_CODE (env -> MAJOR*10000 + MINOR*100 + PATCH -> AndroidManifest.xml)
+if [[ -z "${VERSION_CODE:-}" ]]; then
+    if [[ "$VERSION_NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+        VERSION_CODE=$(( 10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]} ))
+    else
+        VERSION_CODE="$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
+        VERSION_CODE="${VERSION_CODE:-10003}"
+    fi
+fi
+
 rm -rf "$OUT"; mkdir -p "$OUT/classes"
 LIBS=$(ls libs/*.jar | tr '\n' ':'); LIBS=${LIBS%:}
 
-echo "[1/6] aapt2 compile + link"
+echo "[1/6] aapt2 compile + link (versionName=$VERSION_NAME, versionCode=$VERSION_CODE)"
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2" link -I "$AJ" \
   --manifest AndroidManifest.xml \
   --min-sdk-version $MIN --target-sdk-version $TARGET \
+  --replace-version --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
   "$OUT/res.zip" \
   --java "$OUT/gen" \
   -o "$OUT/base.apk"
@@ -66,6 +88,13 @@ echo "[6/6] sign"
 KS_PATH="${KEYSTORE_PATH:-$HOME/.android/pixel-ims-apn-tuner.keystore}"
 KS_PASS_FILE="${KEYSTORE_PASS_FILE:-$HOME/.android/pixel-ims-apn-tuner.ks.pass}"
 KS_ALIAS="${KEY_ALIAS:-pixelimsapntuner}"
+if [[ "${REQUIRE_KEYSTORE:-0}" == "1" || "${REQUIRE_KEYSTORE:-}" == "true" ]]; then
+    if [[ ! -f "$KS_PATH" || -z "${KEYSTORE_PASS:-}" ]]; then
+        echo "ERROR: REQUIRE_KEYSTORE is enabled, but keystore ($KS_PATH) or KEYSTORE_PASS is missing." >&2
+        echo "Refusing to generate a random ephemeral signing key." >&2
+        exit 1
+    fi
+fi
 if [[ -z "${KEYSTORE_PASS:-}" ]]; then
     if [[ ! -f "$KS_PASS_FILE" ]]; then
         mkdir -p "$(dirname "$KS_PASS_FILE")"
@@ -91,6 +120,6 @@ rm -f "$APK"
 "$BT/apksigner" sign \
   --ks "$KS_PATH" \
   --ks-pass "pass:$KEYSTORE_PASS" --key-pass "pass:${KEY_PASS:-$KEYSTORE_PASS}" --ks-key-alias "$KS_ALIAS" \
-  --out "$APK" "$OUT/aligned.apk" 2>/dev/null
+  --out "$APK" "$OUT/aligned.apk"
 "$BT/apksigner" verify --print-certs "$APK"
-echo "Done -> $(pwd)/$APK ($(wc -c < "$APK" | tr -d ' ') bytes)"
+echo "Done -> $(pwd)/$APK (v$VERSION_NAME / code $VERSION_CODE, $(wc -c < "$APK" | tr -d ' ') bytes)"
