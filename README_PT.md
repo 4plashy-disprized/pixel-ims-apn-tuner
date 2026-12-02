@@ -15,11 +15,11 @@ Os celulares Google Pixel só trazem VoLTE, Chamadas Wi‑Fi (VoWiFi) e 5G liber
 - **A internet móvel cai durante as ligações**, e o celular volta para **3G ou 2G** (ou a chamada falha onde o 3G já foi desligado).
 - **Os botões de VoLTE, Chamadas Wi‑Fi e 5G simplesmente não aparecem** nas configurações do SIM.
 - Mesmo usando patches básicos, **o VoLTE trava por 30 minutos após passar por elevadores ou subsolos** (erro `invalid P-CSCF` ao cair rapidamente para 3G), ou MMS, desvio de chamadas e VoWiFi não funcionam por falta dos APNs `ims` / `xcap` / `mms`.
-- Algumas operadoras verificam o cabeçalho `User-Agent` e **recusam aparelhos Google Pixel não homologados**, embora o modem Samsung Shannon do Pixel seja totalmente compatível.
+- Algumas operadoras verificam o cabeçalho `User-Agent` e **recusam aparelhos Google Pixel não homologados**, embora os modems do Pixel 6–10 (Samsung Shannon) e do Pixel 11 (MediaTek M90 / AOSP `ImsStack`) sejam totalmente compatíveis.
 
 O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800 KB):
-1. **Base integrada `CARRIER_DB` com 461 operadoras** (extraída do firmware do **Samsung Galaxy S26** com modem Shannon): grava automaticamente os APNs permanentes **Internet, IMS, MMS e XCAP** com proteção contra bloqueios em 3G.
-2. **Desbloqueia VoLTE, VoWiFi, VoNR, 5G SA, ViLTE e Chamadas de reserva**, e permite usar o **IMS User-Agent do Samsung S26** (incluindo 74 perfis específicos de operadoras).
+1. **Base integrada `CARRIER_DB` com 737 perfis (461 MNOs + 276 MVNOs por `SPN` / `GID1` / `IMSI`)** extraída do firmware do **Samsung Galaxy S26**: grava automaticamente os APNs permanentes **Internet, IMS, MMS e XCAP** com proteção contra bloqueios em 3G, além de servidores/portas `XCAP`/`BSF`, URIs de conferência VoLTE a 3, SMS/USSD sobre IMS e temporizadores SIP.
+2. **Desbloqueia VoLTE, VoWiFi, VoNR, 5G SA, ViLTE e Chamadas de reserva**, e permite usar o **IMS User-Agent do Samsung S26** (incluindo 75 perfis específicos de operadoras).
 3. **Sem Root, sem PC e sem Shizuku** — Carteira do Google (NFC), aplicativos de banco e atualizações do Android continuam funcionando normalmente.
 
 ---
@@ -54,7 +54,7 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 
 #### Indicadores no cartão do SIM
 
-- **`CARRIER_DB: ...`** — sua operadora foi encontrada na base de 461 operadoras (`LTE_WIFI` = suporta VoLTE e VoWiFi; `LTE_ONLY` = apenas VoLTE; `, EVS` = compatível com 3GPP EVS HD+ Voice).
+- **`CARRIER_DB: ...`** — sua operadora foi encontrada na base de 737 perfis (`461` MNOs + `276` MVNOs; `LTE_WIFI` = suporta VoLTE e VoWiFi; `LTE_ONLY` = apenas VoLTE; `, EVS` = compatível com 3GPP EVS HD+ Voice; `, USSI` = USSD sobre IMS; `, MVNO` = operadora virtual reconhecida por `SPN` / `GID1` / `IMSI`).
 - **`IMS: registrado` / `não registrado`** — confirma em tempo real que o aparelho está conectado ao servidor de voz da operadora.
 - **`Ativo no sistema: ...`** — mostra quais recursos estão realmente ativos no Android naquele momento.
 - **Caixas cinzas `(perfil do sistema)`** — protegem funções que já funcionam de fábrica para esse chip, permitindo ativar as demais.
@@ -73,11 +73,11 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 
 | Opção avançada | Para que serve |
 | :--- | :--- |
-| **IMS User-Agent do Samsung S26 (Shannon)** | Identifica o modem na rede da operadora como um **Samsung Galaxy S26** homologado (incluindo 74 perfis específicos, como Claro/AMX). Resolve bloqueios de VoLTE/VoWiFi em Pixels não homologados. |
-| **Codec EVS (HD+ Voice)** | Ativa no `ShannonImsService` o perfil por operadora do codec **3GPP EVS (até 32 kHz `nb-swb`, `5.9–24.4 kbps`, extraído do `imsprofile.json` do Samsung Galaxy S26)** com fallback automático para `AMR-WB` / `AMR-NB` e aplica o limite **MTU SIP `UDP → TCP` (`mss_size`, limitado a `≤ 1200` bytes no VoWiFi para o túnel IPsec de `1280` MTU do Pixel)**. *Ativado automaticamente para as 218 operadoras compatíveis com EVS na `CARRIER_DB`.* |
+| **IMS User-Agent do Samsung S26 (Shannon)** | Identifica o modem na rede da operadora como um **Samsung Galaxy S26** homologado (incluindo 75 perfis específicos, como Claro/AMX). Resolve bloqueios de VoLTE/VoWiFi em Pixels não homologados. |
+| **Codec EVS (HD+ Voice)** | Configura o perfil por operadora do codec **3GPP EVS (até 32 kHz `nb-swb`, `5.9–24.4 kbps`, extraído do `imsprofile.json` do Samsung Galaxy S26)** tanto no **Pixel 6–10 (`ShannonImsService`)** quanto no **Pixel 11 (`com.android.imsstack` / MediaTek M90)** com fallback automático para `AMR-WB` / `AMR-NB`, limite **MTU SIP `UDP → TCP` (`mss_size`, limitado a `≤ 1200` bytes no VoWiFi para o túnel IPsec de `1280` MTU do Pixel)** e proteções SIP (ao desmarcar no Pixel 11 também desativa o `EVS/127` de fábrica). *Ativado automaticamente para as operadoras compatíveis com EVS na `CARRIER_DB`.* |
 | **ViLTE (videochamadas 4G/5G)** | Ativa videochamadas nativas pelo discador padrão via rede móvel. |
 | **VoWiFi em roaming** | Permite usar Chamadas Wi‑Fi no exterior e libera a preferência em roaming. |
-| **Serviços suplementares (UT / XCAP)** | Permite configurar encaminhamento de chamadas e chamada em espera direto pelo 4G/Wi‑Fi sem cair para 2G/3G. |
+| **Serviços suplementares (UT / XCAP)** | Permite configurar encaminhamento, chamada em espera e restrição de chamadas direto pelo 4G/5G/Wi‑Fi sem cair para 2G/3G (com servidores e portas `XCAP`/`BSF`, URIs de conferência VoLTE a 3, SMS sobre IMS e temporizadores SIP do Samsung S26). |
 | **USSD via IMS (4G / Wi-Fi, reserva 3G)** | Envia códigos USSD diretamente por 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) sem cair para o 3G, mantendo reserva automática em 3G/2G se o IMS estiver indisponível (*pré-selecionado via `CARRIER_DB`*). |
 | **Cross-SIM / Chamadas de reserva** | Com dois chips, permite que um SIM sem sinal faça ligações e receba SMS **usando a internet móvel do segundo SIM** (ótimo com eSIM de viagem). |
 | **LTE+ / 4G+ (agregação e ícone)** | Remove o limite oculto de largura de banda do Pixel para exibir `LTE+` / `4G+` em qualquer agregação de frequências e verifica/ativa o nó Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) nos Pixel Tensor (Pixel 6–10) caso esteja desativado. |

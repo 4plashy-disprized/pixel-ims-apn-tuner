@@ -30,6 +30,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -314,9 +315,17 @@ public class MainActivity extends Activity {
             return;
         }
         SubscriptionManager sm = getSystemService(SubscriptionManager.class);
-        List<SubscriptionInfo> list = null;
-        try { list = sm.getActiveSubscriptionInfoList(); } catch (Throwable ignored) {}
-        if (list == null || list.isEmpty()) {
+        List<SubscriptionInfo> rawList = null;
+        try { rawList = sm.getActiveSubscriptionInfoList(); } catch (Throwable ignored) {}
+        List<SubscriptionInfo> list = new ArrayList<>();
+        if (rawList != null) {
+            for (SubscriptionInfo si : rawList) {
+                if (!Config.isNonTerrestrialSim(si)) {
+                    list.add(si);
+                }
+            }
+        }
+        if (list.isEmpty()) {
             LinearLayout c = card();
             c.addView(text(getString(R.string.no_sim), 14, false, null));
             simBox.addView(c);

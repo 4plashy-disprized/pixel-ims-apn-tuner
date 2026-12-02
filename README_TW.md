@@ -15,11 +15,11 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 - **通話時行動網路斷線並降回 3G / 2G**（在已關閉 3G 網路的地區甚至無法撥打或接聽電話）。
 - SIM 卡設定裡**完全找不到「VoLTE」「Wi‑Fi 通話」與「5G」開關**。
 - 即使使用一般的 CarrierConfig 修補工具，**進出電梯、地鐵或地下室短暫跳到 3G 後，VoLTE 會被鎖死 30 分鐘**（觸發 `invalid P-CSCF` 封鎖），或因缺少正確的 `ims` / `xcap` / `mms` APN 導致來電轉接、MMS、VoWiFi 無法運作。
-- 部分電信業者還會檢查 SIP `User-Agent` 標頭，**拒絕未認證的 Google Pixel 註冊 IMS**（儘管 Pixel 內建的三星 Shannon 數據機硬體完全相容）。
+- 部分電信業者還會檢查 SIP `User-Agent` 標頭，**拒絕未認證的 Google Pixel 註冊 IMS**（儘管 Pixel 6–10 的三星 Shannon 數據機與 Pixel 11 的聯發科 M90 / AOSP `ImsStack` 完全相容）。
 
 **Pixel IMS & APN Tuner** 透過單一輕量應用程式（約 800 KB）一次解決所有問題：
-1. **內建涵蓋 461 家電信業者的 `CARRIER_DB` 資料庫**（擷取自同樣搭載 Shannon 數據機的 **Samsung Galaxy S26** 韌體）：自動寫入永久保存的 **Internet、IMS、MMS、XCAP APN**，並設定正確的網路遮罩防止 3G 鎖死。
-2. **解鎖 VoLTE、VoWiFi、VoNR、5G SA、ViLTE 視訊通話與跨卡備援通話**，並支援套用 **Samsung S26 (Shannon) IMS User-Agent**（包含 CSL HK 等 74 家嚴格業者的專屬格式）。
+1. **內建涵蓋 737 個電信設定檔（461 家基礎業者 + 276 家依 `SPN` / `GID1` / `IMSI` 比對的 MVNO 虛擬業者）的 `CARRIER_DB` 資料庫**（擷取自 **Samsung Galaxy S26** 韌體）：自動寫入永久保存的 **Internet、IMS、MMS、XCAP APN**（防止 3G 鎖死），並套用專屬 `XCAP`/`BSF` 伺服器與連接埠、三方 VoLTE 會議通話 URI、IMS 簡訊/USSD 與 SIP 計時器。
+2. **解鎖 VoLTE、VoWiFi、VoNR、5G SA、ViLTE 視訊通話與跨卡備援通話**，並支援套用 **Samsung S26 (Shannon) IMS User-Agent**（包含 CSL HK 等 75 家嚴格業者的專屬格式）。
 3. **免 Root、免電腦、免 Shizuku** —— 網銀 App、Google 錢包（感應支付）與 Android OTA 系統更新皆正常運作。
 
 ---
@@ -54,7 +54,7 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 
 #### SIM 卡卡片狀態說明
 
-- **`CARRIER_DB: ...`** —— 已在內建 461 家電信業者資料庫中找到你的 SIM 卡（`LTE_WIFI` = 同時支援 VoLTE 與 VoWiFi；`LTE_ONLY` = 僅支援 VoLTE；`, EVS` = 支援 3GPP EVS HD+ 超清通話）。
+- **`CARRIER_DB: ...`** —— 已在內建 737 個電信設定檔資料庫（`461` 家 MNO + `276` 家 MVNO）中找到你的 SIM 卡（`LTE_WIFI` = 同時支援 VoLTE 與 VoWiFi；`LTE_ONLY` = 僅支援 VoLTE；`, EVS` = 支援 3GPP EVS HD+ 超清通話；`, USSI` = 支援 IMS USSD；`, MVNO` = 依 `SPN` / `GID1` / `IMSI` 符合虛擬電信規則）。
 - **`不在 CARRIER_DB 中（保留 Pixel 預設 APN）`** —— 資料庫未收錄或該業者已受 Google 原生支援；既有 APN 保持不變，仍可自由開啟各項 IMS / 5G 選項。
 - **`IMS：已註冊` / `未註冊`** —— 最重要的成功指標。顯示 **「已註冊」** 代表手機已連上電信業者的語音伺服器，可進行 4G/5G/Wi‑Fi 通話。
 - **`系統目前生效：...`** —— 直接從 Android `CarrierConfigLoader` 讀取目前實際生效的系統旗標。
@@ -74,11 +74,11 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 
 | 進階選項 | 用途說明 |
 | :--- | :--- |
-| **Samsung S26 (Shannon) IMS User-Agent** | 將數據機回報給電信業者的 SIP `User-Agent` 改為認證過的 **Samsung Galaxy S26**（含 74 家業者的專屬格式）。解決電信業者阻擋未認證 Pixel 註冊的問題。*非 Google 原廠認證業者預設開啟。* |
-| **EVS 語音編解碼器 (HD+ 超清通話)** | 啟用 `ShannonImsService` 的 AOSP 語音編解碼管線，依 Samsung Galaxy S26 `imsprofile.json` 中的電信商專屬參數協商 **3GPP EVS 超寬頻語音（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）** 並套用電信商專屬 **SIP `UDP → TCP` MTU 門檻（`mss_size`，開啟 VoWiFi 時自動限制 `≤ 1200` 位元組以適配 Pixel 的 `1280` MTU IPsec 通道）**，不支援時自動回退至 `AMR-WB` / `AMR-NB`。*針對 `CARRIER_DB` 中支援 EVS 的 218 家電信商自動預設勾選。* |
+| **Samsung S26 (Shannon) IMS User-Agent** | 將數據機回報給電信業者的 SIP `User-Agent` 改為認證過的 **Samsung Galaxy S26**（含 75 家業者的專屬格式）。解決電信業者阻擋未認證 Pixel 註冊的問題。*非 Google 原廠認證業者預設開啟。* |
+| **EVS 語音編解碼器 (HD+ 超清通話)** | 同時支援 **Pixel 6–10（`ShannonImsService`）** 與 **Pixel 11（`com.android.imsstack` / 聯發科 M90）**，依 Samsung Galaxy S26 `imsprofile.json` 中的電信商專屬參數協商 **3GPP EVS 超寬頻語音（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）**，套用電信商專屬 **SIP `UDP → TCP` MTU 門檻（`mss_size`，開啟 VoWiFi 時自動限制 `≤ 1200` 位元組以適配 Pixel 的 `1280` MTU IPsec 通道）** 與 SIP 相容保護，不支援時自動回退至 `AMR-WB` / `AMR-NB`（在 Pixel 11 取消勾選時亦會關閉原廠 `EVS/127`）。*針對 `CARRIER_DB` 中支援 EVS 的電信商自動預設勾選。* |
 | **ViLTE（4G/5G 視訊通話）** | 啟用內建「電話」撥號程式的電信原生視訊通話（需業者支援）。 |
 | **漫遊時啟用 VoWiFi** | 允許在國外漫遊時使用 Wi‑Fi 通話，並開放漫遊偏好設定。 |
-| **補充服務 (UT / XCAP)** | 可直接透過 4G/Wi‑Fi 在手機選單設定**來電轉接、插播（通話等待）與通話限制**，不必降回 2G/3G。 |
+| **補充服務 (UT / XCAP)** | 可直接透過 4G/5G/Wi‑Fi 在手機選單設定**來電轉接、插播（通話等待）與通話限制**（自動套用三星 S26 的電信商專屬 `XCAP`/`BSF` 伺服器位址與連接埠、三方 VoLTE 會議通話 URI、IMS 簡訊及 SIP 計時器）。 |
 | **透過 IMS 發送 USSD（4G / Wi-Fi，3G 回退）** | 啟用 `USSD_OVER_IMS_PREFERRED (1)`，直接透過 4G/5G/VoWiFi 發送 USSD 代碼而不降回 3G，並在無 IMS 時自動回退至 3G/2G（*依 `CARRIER_DB` 自動預選*）。 |
 | **跨卡通話 / 備援通話** | 雙卡實用功能（Backup Calling）：當主卡沒有訊號（例如在國外關閉漫遊的原門號）時，可**直接借用副卡（旅遊上網 eSIM）的行動數據來撥接電話與收發簡訊**！ |
 | **LTE+ / 4G+（載波聚合與圖示）** | 移除 Pixel 隱藏的頻寬門檻，只要載波聚合（CA）運作中就如實顯示 `LTE+` / `4G+` 圖示，並在 Tensor 機型（Pixel 6–10）上檢查並開啟 Samsung Shannon RIL 的 `LTE_CA_ENABLEMENT`（`12300`）節點。 |

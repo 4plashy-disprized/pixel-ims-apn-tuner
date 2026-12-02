@@ -256,7 +256,8 @@ public final class ImsQueryTool {
         boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
         String ua = b.getString("ims.ims_user_agent_string", "");
         boolean s26Ua = ua != null && (ua.contains("Samsung") || ua.contains("SM-S942B"));
-        boolean evs = b.getBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", false)
+        boolean shannon = detectShannonIms();
+        boolean evs = (!shannon || b.getBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", false))
                 && hasEvsPayload(b);
         return "volte=" + (volte ? 1 : 0)
                 + ",vowifi=" + (vowifi ? 1 : 0)
@@ -270,6 +271,27 @@ public final class ImsQueryTool {
                 + ",lte_plus=" + (ltePlus ? 1 : 0)
                 + ",s26_ua=" + (s26Ua ? 1 : 0)
                 + ",evs=" + (evs ? 1 : 0);
+    }
+
+    private static boolean detectShannonIms() {
+        if (Config.hasShannonImsFiles()) return true;
+        try {
+            Class<?> sm = Class.forName("android.os.ServiceManager");
+            IBinder pmBinder = (IBinder) sm.getMethod("getService", String.class).invoke(null, "package");
+            if (pmBinder != null) {
+                Object ipm = Class.forName("android.content.pm.IPackageManager$Stub")
+                        .getMethod("asInterface", IBinder.class).invoke(null, pmBinder);
+                for (Method m : ipm.getClass().getMethods()) {
+                    if (!"getPackageInfo".equals(m.getName())) continue;
+                    Class<?>[] pt = m.getParameterTypes();
+                    if (pt.length == 3 && pt[0] == String.class && pt[2] == int.class) {
+                        Object arg1 = pt[1] == long.class ? Long.valueOf(0L) : Integer.valueOf(0);
+                        if (m.invoke(ipm, Config.SHANNON_IMS_PKG, arg1, 0) != null) return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     private static boolean hasEvsPayload(PersistableBundle b) {

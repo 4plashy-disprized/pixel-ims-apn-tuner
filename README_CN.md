@@ -15,11 +15,11 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 - **打电话时断网并回落到 3G / 2G**（在已退网 3G/2G 的地区甚至完全无法拨打或接听电话）。
 - 系统 SIM 卡设置里**根本没有「VoLTE 高清通话」「Wi‑Fi 通话」和「5G」开关**。
 - 即使使用了普通的 CarrierConfig 补丁，**进出电梯、地下车库或地铁短暂掉到 3G 后，VoLTE 会被锁死 30 分钟**（触发 `invalid P-CSCF` 锁定），或者因为缺少正确的 `ims` / `xcap` / `mms` APN 导致呼叫转移、彩信、VoWiFi 无法使用。
-- 部分运营商还会校验手机上报的 SIP `User-Agent` 标识，**拒绝未认证的 Google Pixel 注册 IMS**（尽管 Pixel 搭载的三星 Shannon 基带在硬件上完全兼容）。
+- 部分运营商还会校验手机上报的 SIP `User-Agent` 标识，**拒绝未认证的 Google Pixel 注册 IMS**（尽管 Pixel 6–10 的三星 Shannon 基带以及 Pixel 11 的联发科 M90 / AOSP `ImsStack` 在硬件与协议上完全兼容）。
 
 **Pixel IMS & APN Tuner** 用一个仅约 800 KB 的独立应用彻底解决以上问题：
-1. **内置覆盖 461 家运营商的 `CARRIER_DB` 数据库**（提取自同样采用 Shannon 基带的旗舰 **Samsung Galaxy S26** 固件）：自动写入永久生效的 **Internet、IMS、MMS、XCAP APN**，并通过精确的承载网络掩码防止 3G 下 30 分钟锁死。
-2. **一键解锁 VoLTE、VoWiFi、VoNR、5G SA、ViLTE 视频通话与跨卡备份通话**，并支持启用 **Samsung S26 (Shannon) IMS User-Agent**（含 74 家严格运营商的专属模板）。
+1. **内置覆盖 737 个运营商配置文件（461 家基础运营商 + 276 家按 `SPN` / `GID1` / `IMSI` 匹配的虚拟运营商 MVNO）的 `CARRIER_DB` 数据库**（提取自旗舰 **Samsung Galaxy S26** 固件）：自动写入永久生效的 **Internet、IMS、MMS、XCAP APN**（防止 3G 下 30 分钟锁死），并同步配置运营商专属 `XCAP`/`BSF` 服务器与端口、三方 VoLTE 会议通话地址、IMS 短信/USSD 及 SIP 计时器。
+2. **一键解锁 VoLTE、VoWiFi、VoNR、5G SA、ViLTE 视频通话与跨卡备份通话**，并支持启用 **Samsung S26 (Shannon) IMS User-Agent**（含 75 家严格运营商的专属模板）。
 3. **免 Root、免电脑、免 Shizuku** —— 手机银行、微信/支付宝支付、Google Wallet 以及系统 OTA 升级均不受任何影响。
 
 ---
@@ -54,7 +54,7 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 
 #### SIM 卡卡片上的状态说明
 
-- **`CARRIER_DB: ...`** —— 已在内置的 461 家运营商数据库中匹配到你的 SIM 卡（`LTE_WIFI` 表示该运营商同时支持 VoLTE 与 VoWiFi；`LTE_ONLY` 表示仅支持 VoLTE；`, EVS` 表示支持 3GPP EVS HD+ 超清通话）。
+- **`CARRIER_DB: ...`** —— 已在内置的 737 个运营商配置文件数据库（`461` 家 MNO + `276` 家 MVNO）中匹配到你的 SIM 卡（`LTE_WIFI` 表示同时支持 VoLTE 与 VoWiFi；`LTE_ONLY` 表示仅支持 VoLTE；`, EVS` 表示支持 3GPP EVS HD+ 超清通话；`, USSI` 表示支持 IMS USSD；`, MVNO` 表示按 `SPN` / `GID1` / `IMSI` 命中虚拟运营商规则）。
 - **`不在 CARRIER_DB 中（保留 Pixel 默认 APN）`** —— 数据库未收录或该卡已获 Google 原生认证；原有 APN 不会被改动，你依然可以自由勾选开启各项 IMS / 5G 功能。
 - **`IMS：已注册` / `未注册`** —— 最核心的成功标志。显示 **「已注册」** 代表手机已连上运营商语音核心网，可正常进行 4G/5G/Wi‑Fi 高清通话。
 - **`系统当前生效：...`** —— 直接从 Android 系统 `CarrierConfigLoader` 读取当前真实生效的功能项。
@@ -74,11 +74,11 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 
 | 高级选项 | 作用说明 |
 | :--- | :--- |
-| **Samsung S26 (Shannon) IMS User-Agent** | 将基带向运营商上报的 SIP `User-Agent` 伪装为经过认证的 **三星 Galaxy S26**（含 74 家严格运营商的专属格式）。可解决部分运营商拦截非认证 Pixel 手机注册 IMS 的问题。*非 Google 原生认证运营商默认开启。* |
-| **EVS 语音编解码器 (HD+ 超清通话)** | 启用 `ShannonImsService` 的 AOSP 语音编解码管线，按 Samsung Galaxy S26 `imsprofile.json` 中的运营商专属参数协商 **3GPP EVS 超宽带语音（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）** 并应用运营商专属 **SIP `UDP → TCP` MTU 门限（`mss_size`，开启 VoWiFi 时自动限制 `≤ 1200` 字节以适配 Pixel 的 `1280` MTU IPsec 隧道）**，不支持时自动回退至 `AMR-WB` / `AMR-NB`。*对 `CARRIER_DB` 中支持 EVS 的 218 家运营商自动默认勾选。* |
+| **Samsung S26 (Shannon) IMS User-Agent** | 将基带向运营商上报的 SIP `User-Agent` 伪装为经过认证的 **三星 Galaxy S26**（含 75 家严格运营商的专属格式）。可解决部分运营商拦截非认证 Pixel 手机注册 IMS 的问题。*非 Google 原生认证运营商默认开启。* |
+| **EVS 语音编解码器 (HD+ 超清通话)** | 同时支持 **Pixel 6–10（`ShannonImsService`）** 与 **Pixel 11（`com.android.imsstack` / 联发科 M90）**，按 Samsung Galaxy S26 `imsprofile.json` 中的运营商专属参数协商 **3GPP EVS 超宽带语音（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）**，应用运营商专属 **SIP `UDP → TCP` MTU 门限（`mss_size`，开启 VoWiFi 时自动限制 `≤ 1200` 字节以适配 Pixel 的 `1280` MTU IPsec 隧道）** 与 SIP 兼容保护，不支持时自动回退至 `AMR-WB` / `AMR-NB`（在 Pixel 11 上取消勾选时也会彻底关闭原厂 `EVS/127`）。*对 `CARRIER_DB` 中支持 EVS 的运营商自动默认勾选。* |
 | **ViLTE（4G/5G 视频通话）** | 开启系统自带拨号盘的运营商原生视频通话功能（需运营商支持）。 |
 | **漫游时启用 VoWiFi** | 允许在境外漫游时使用 Wi‑Fi 通话，并解锁漫游网络偏好选项。 |
-| **补充业务 (UT / XCAP)** | 允许在手机通话设置里直接通过 4G/Wi‑Fi 设置**呼叫转移、呼叫等待、呼叫限制**，避免因回落 2G/3G 失败而报错。 |
+| **补充业务 (UT / XCAP)** | 允许在手机通话设置里直接通过 4G/5G/Wi‑Fi 设置**呼叫转移、呼叫等待、呼叫限制**（自动应用三星 S26 的运营商专属 `XCAP` / `BSF` 服务器地址与端口、三方 VoLTE 会议通话 URI、IMS 短信及 SIP 计时器）。 |
 | **通过 IMS 发送 USSD（4G / Wi-Fi，3G 回退）** | 启用 `USSD_OVER_IMS_PREFERRED (1)`，直接通过 4G/5G/VoWiFi 发送 USSD 代码而无需回落 3G，同时在无 IMS 时自动回退至 3G/2G（*按 `CARRIER_DB` 自动预选*）。 |
 | **跨卡通话 / 备份通话** | 双卡实用功能（Backup Calling）：当主卡无信号（例如在境外关闭漫游的国内卡）时，**直接借用副卡（如境外流量卡/eSIM）的移动数据流量来接打电话和收发短信**，效果等同于连着 Wi‑Fi！ |
 | **LTE+ / 4G+（载波聚合与图标）** | 移除 Pixel 隐藏的带宽门槛，只要开启载波聚合（CA）就如实显示 `LTE+` / `4G+` 图标，并在 Tensor 机型（Pixel 6–10）上检查并开启三星 Shannon RIL 的 `LTE_CA_ENABLEMENT`（`12300`）节点。 |

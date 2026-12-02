@@ -15,11 +15,11 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 - **통화 시 3G로 떨어지거나(또는 LG U+ 및 3G 종료 지역에서는 수발신 자체가 불가)** 통화 중 모바일 데이터가 끊깁니다.
 - SIM 설정 메뉴에 **VoLTE, Wi‑Fi 통화, 5G 스위치가 아예 표시되지 않습니다**.
 - 기본 패치만 적용하면 **엘리베이터·지하철 등에서 잠깐 3G로 전환된 뒤 30분 동안 VoLTE가 먹통이 되거나**(`invalid P-CSCF` 차단), 올바른 `ims` / `xcap` / `mms` APN이 없어 착신전환·MMS·VoWiFi가 작동하지 않습니다.
-- 특히 한국 통신사(SKT/KT/LG U+) 등은 SIP `User-Agent` 헤더를 엄격하게 검사하여 **미인증 Google Pixel의 IMS 등록을 거부**할 수 있습니다.
+- 특히 한국 통신사(SKT/KT/LG U+) 등은 SIP `User-Agent` 헤더를 엄격하게 검사하여 **미인증 Google Pixel의 IMS 등록을 거부**할 수 있습니다(Pixel 6–10의 Samsung Shannon 모뎀 및 Pixel 11의 MediaTek M90 / AOSP `ImsStack` 모두 표준 3GPP IMS와 완벽히 호환됨에도 불구하고).
 
 **Pixel IMS & APN Tuner**는 가벼운 단독 앱 하나(약 800KB)로 이 모든 문제를 해결합니다:
-1. **461개 통신사 내장 `CARRIER_DB`**(동일한 Shannon 모뎀 계열을 쓰는 **Samsung Galaxy S26** 펌웨어에서 추출): 3G 차단 방지 마스크가 포함된 영구 APN(`Internet`, `IMS`, `MMS`, `XCAP`)을 자동으로 입력합니다.
-2. **VoLTE, VoWiFi, VoNR, 5G SA, ViLTE, 백업 통화를 활성화**하고, **Samsung S26 (Shannon) IMS User-Agent**(한국 SKT/KT/LGU+용 `TTA-VoLTE/3.0 SM-S942B/...` 포함 총 74개 통신사 전용 규격 지원)를 적용합니다.
+1. **737개 통신사 프로필(461개 MNO + `SPN` / `GID1` / `IMSI` 기반 276개 알뜰폰/MVNO) 내장 `CARRIER_DB`**(**Samsung Galaxy S26** 펌웨어에서 추출): 3G 차단 방지 마스크가 포함된 영구 APN(`Internet`, `IMS`, `MMS`, `XCAP`)은 물론, 통신사별 `XCAP`/`BSF` 서버·포트, 3자 VoLTE 회의 통화 URI, IMS 기반 SMS/USSD, SIP 타이머까지 자동으로 설정합니다.
+2. **VoLTE, VoWiFi, VoNR, 5G SA, ViLTE, 백업 통화를 활성화**하고, **Samsung S26 (Shannon) IMS User-Agent**(한국 SKT/KT/LGU+용 `TTA-VoLTE/3.0 SM-S942B/...` 포함 총 75개 통신사 전용 규격 지원)를 적용합니다.
 3. **루팅·PC·Shizuku 불필요** — 금융/은행 앱, 삼성/구글 월렛(NFC 결제), Android 시스템 OTA 업데이트가 모두 정상 작동합니다.
 
 ---
@@ -54,7 +54,7 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 
 #### SIM 카드 상태 표시
 
-- **`CARRIER_DB: ...`** — 내장된 461개 통신사 DB에서 유심을 인식했음을 뜻합니다(`LTE_WIFI` = VoLTE·VoWiFi 모두 지원, `LTE_ONLY` = VoLTE만 지원, `, EVS` = 3GPP EVS HD+ 음성 통화 지원).
+- **`CARRIER_DB: ...`** — 내장된 737개 통신사 프로필 DB(`461`개 MNO + `276`개 MVNO)에서 유심을 인식했음을 뜻합니다(`LTE_WIFI` = VoLTE·VoWiFi 모두 지원, `LTE_ONLY` = VoLTE만 지원, `, EVS` = 3GPP EVS HD+ 음성 통화 지원, `, USSI` = IMS 기반 USSD 지원, `, MVNO` = `SPN` / `GID1` / `IMSI` 알뜰폰/MVNO 규칙 일치).
 - **`IMS: 등록됨` / `미등록`** — 통신사 음성 서버(IMS)에 정상 연결되었는지 실시간으로 보여줍니다.
 - **`시스템 활성 항목: ...`** — Android 시스템(`CarrierConfigLoader`)에 실제로 적용된 항목을 직접 읽어 표시합니다.
 - **회색으로 잠긴 `(시스템 프로필)` 항목** — 순정 프로필에서 이미 지원되는 기능이 실수로 꺼지지 않도록 보호하면서 부족한 기능만 켤 수 있게 해줍니다.
@@ -73,11 +73,11 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 
 | 고급 옵션 | 용도 |
 | :--- | :--- |
-| **Samsung S26 (Shannon) IMS User-Agent** | 통신사 서버에 모뎀을 인증된 **Samsung Galaxy S26**으로 인식시킵니다(한국 3사 `TTA-VoLTE/3.0` 규격 포함 74개 통신사 전용 문자열 자동 적용). 미인증 Pixel 기기 차단을 우회할 때 핵심적인 옵션입니다. |
-| **EVS 코덱 (HD+ 음성 통화)** | `ShannonImsService`의 AOSP 음성 코덱 파이프라인을 활성화하고 Samsung Galaxy S26 `imsprofile.json`에서 추출한 통신사별 파라미터로 **3GPP EVS (최대 32 kHz `nb-swb`, `5.9–24.4 kbps`)** 코덱 및 통신사별 **SIP `UDP → TCP` MTU 임계값(`mss_size`, VoWiFi 사용 시 Pixel의 `1280` MTU IPsec 터널에 맞춰 `≤ 1200` 바이트로 자동 제한)**을 설정하며, 미지원 시 `AMR-WB` / `AMR-NB`로 자동 전환합니다. *`CARRIER_DB` 내 EVS 지원 218개 통신사에서 자동으로 기본 선택됩니다.* |
+| **Samsung S26 (Shannon) IMS User-Agent** | 통신사 서버에 모뎀을 인증된 **Samsung Galaxy S26**으로 인식시킵니다(한국 3사 `TTA-VoLTE/3.0` 규격 포함 75개 통신사 전용 문자열 자동 적용). 미인증 Pixel 기기 차단을 우회할 때 핵심적인 옵션입니다. |
+| **EVS 코덱 (HD+ 음성 통화)** | **Pixel 6–10(`ShannonImsService`)** 및 **Pixel 11(`com.android.imsstack` / MediaTek M90)** 모두에서 Samsung Galaxy S26 `imsprofile.json`의 통신사별 파라미터로 **3GPP EVS (최대 32 kHz `nb-swb`, `5.9–24.4 kbps`)** 코덱, 통신사별 **SIP `UDP → TCP` MTU 임계값(`mss_size`, VoWiFi 사용 시 Pixel의 `1280` MTU IPsec 터널에 맞춰 `≤ 1200` 바이트로 자동 제한)** 및 SIP 호환성 보호 설정을 구성하며, 미지원 시 `AMR-WB` / `AMR-NB`로 자동 전환합니다(Pixel 11에서 체크 해제 시 순정 `EVS/127`도 비활성화). *`CARRIER_DB` 내 EVS 지원 통신사에서 자동으로 기본 선택됩니다.* |
 | **ViLTE (4G/5G 영상 통화)** | 기본 전화 앱을 통한 통신사 직통 영상 통화를 활성화합니다. |
 | **로밍 시 VoWiFi** | 해외 로밍 중에도 Wi‑Fi 통화를 사용할 수 있게 해줍니다. |
-| **부가 서비스 (UT / XCAP)** | 착신전환, 통화중 대기 등의 설정을 2G/3G 전환 없이 4G/Wi‑Fi로 바로 변경할 수 있게 합니다. |
+| **부가 서비스 (UT / XCAP)** | 착신전환, 통화중 대기, 발착신 제한 설정을 2G/3G 전환 없이 4G/5G/Wi‑Fi로 바로 변경할 수 있게 합니다(Samsung S26의 통신사별 `XCAP`/`BSF` 서버·포트, 3자 VoLTE 회의 통화 URI, IMS SMS, SIP 타이머 자동 적용). |
 | **IMS 기반 USSD (4G / Wi-Fi, 3G 폴백)** | `USSD_OVER_IMS_PREFERRED (1)`를 통해 3G 전환 없이 4G/5G/VoWiFi로 USSD 코드를 즉시 전송하며, IMS 불가 시 3G/2G로 자동 폴백합니다(*`CARRIER_DB` 기준 자동 선택*). |
 | **Cross-SIM / 백업 통화** | 듀얼 SIM 사용 시 한쪽 유심이 통신 불능일 때 **다른 유심의 모바일 데이터를 빌려 통화·문자를 수발신**합니다(해외 여행용 데이터 eSIM과 한국 유심 조합에 매우 유용). |
 | **LTE+ / 4G+ (주파수 묶음 및 아이콘)** | Pixel의 숨겨진 대역폭 기준을 해제하여 주파수 묶음(CA) 작동 시 상단바에 `LTE+` / `4G+` 아이콘을 표시하고, Tensor 기기(Pixel 6–10)에서 Samsung Shannon RIL의 `LTE_CA_ENABLEMENT`(`12300`) 노드도 확인·활성화합니다. |

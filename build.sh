@@ -28,6 +28,7 @@ AJ="$SDK/platforms/android-36/android.jar"
 OUT=build
 APK="${APK_OUT:-pixel-ims-apn-tuner.apk}"
 MIN=31
+# Keep targetSdk=34 for Android 12–17 compatibility (preserves Android 17 ACCESS_LOCAL_NETWORK auto-grant & boot ADB behavior)
 TARGET=34
 
 semver_code() {
@@ -52,7 +53,7 @@ first_semver_tag() {
 # Resolve VERSION_NAME (env -> newer of AndroidManifest.xml and highest reachable/HEAD semver git tag)
 if [[ -z "${VERSION_NAME:-}" ]]; then
     MF_VER="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
-    MF_VER="${MF_VER:-1.0.7}"
+    MF_VER="${MF_VER:-1.0.8}"
     HEAD_VER="$(git tag --points-at HEAD --sort=-v:refname 2>/dev/null | first_semver_tag || true)"
     TAG_VER="${HEAD_VER:-$(git tag --merged HEAD --sort=-v:refname 2>/dev/null | first_semver_tag || true)}"
     if [[ -n "$TAG_VER" && "$(semver_code "$TAG_VER")" -gt "$(semver_code "$MF_VER")" ]]; then

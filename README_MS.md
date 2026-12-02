@@ -15,11 +15,11 @@ Telefon Google Pixel hanya mendayakan VoLTE, Panggilan Wi‑Fi (VoWiFi) dan 5G s
 - **Panggilan jatuh ke 3G/2G** (atau gagal sepenuhnya di kawasan yang telah menutup rangkaian 3G), dan data mudah alih terputus semasa panggilan.
 - **Suis VoLTE, Panggilan Wi‑Fi dan 5G tiada langsung** dalam tetapan SIM.
 - Walaupun menggunakan tampalan biasa, **VoLTE boleh terkunci selama 30 minit selepas melalui lif atau parkir bawah tanah** (isu `invalid P-CSCF` apabila jatuh seketika ke 3G), atau MMS, pemajuan panggilan dan VoWiFi gagal kerana tiada APN `ims` / `xcap` / `mms` yang betul.
-- Sesetengah pengendali menyemak pengepala `User-Agent` dan **menolak peranti Google Pixel yang tidak diperakui**, walaupun modem Samsung Shannon di dalamnya serasi sepenuhnya.
+- Sesetengah pengendali menyemak pengepala `User-Agent` dan **menolak peranti Google Pixel yang tidak diperakui**, walaupun modem Pixel 6–10 (Samsung Shannon) serta Pixel 11 (MediaTek M90 / AOSP `ImsStack`) serasi sepenuhnya.
 
 **Pixel IMS & APN Tuner** menyelesaikan semuanya dalam satu aplikasi ringan (~800 KB):
-1. **Pangkalan data terbina dalam `CARRIER_DB` untuk 461 pengendali** (daripada perisian tegar **Samsung Galaxy S26** dengan modem Shannon): menulis APN kekal **Internet, IMS, MMS dan XCAP** secara automatik tanpa sekatan 3G.
-2. **Membuka kunci VoLTE, VoWiFi, VoNR, 5G SA, ViLTE dan Panggilan sandaran**, serta boleh menggunakan **IMS User-Agent Samsung S26** (termasuk 74 profil khusus pengendali).
+1. **Pangkalan data terbina dalam `CARRIER_DB` untuk 737 profil (461 MNO + 276 MVNO melalui `SPN` / `GID1` / `IMSI`)** daripada perisian tegar **Samsung Galaxy S26**: menulis APN kekal **Internet, IMS, MMS dan XCAP** secara automatik tanpa sekatan 3G, serta menetapkan pelayan/port `XCAP`/`BSF`, URI persidangan VoLTE 3-hala, SMS/USSD melalui IMS dan pemasa SIP.
+2. **Membuka kunci VoLTE, VoWiFi, VoNR, 5G SA, ViLTE dan Panggilan sandaran**, serta boleh menggunakan **IMS User-Agent Samsung S26** (termasuk 75 profil khusus pengendali).
 3. **Tanpa Root, tanpa PC dan tanpa Shizuku** — Google Wallet, aplikasi perbankan dan kemas kini OTA Android terus berfungsi seperti biasa.
 
 ---
@@ -54,7 +54,7 @@ Telefon Google Pixel hanya mendayakan VoLTE, Panggilan Wi‑Fi (VoWiFi) dan 5G s
 
 #### Penunjuk pada kad SIM
 
-- **`CARRIER_DB: ...`** — SIM anda ditemui dalam pangkalan data 461 pengendali (`LTE_WIFI` = menyokong VoLTE & VoWiFi; `LTE_ONLY` = VoLTE sahaja; `, EVS` = menyokong 3GPP EVS HD+ Voice).
+- **`CARRIER_DB: ...`** — SIM anda ditemui dalam pangkalan data 737 profil (`461` MNO + `276` MVNO; `LTE_WIFI` = menyokong VoLTE & VoWiFi; `LTE_ONLY` = VoLTE sahaja; `, EVS` = menyokong 3GPP EVS HD+ Voice; `, USSI` = USSD melalui IMS; `, MVNO` = pengendali maya mengikut `SPN` / `GID1` / `IMSI`).
 - **`IMS: berdaftar` / `tidak berdaftar`** — pengesahan langsung bahawa telefon telah bersambung ke pelayan suara pengendali.
 - **`Aktif dalam sistem: ...`** — memaparkan bendera sistem sebenar yang sedang aktif dalam Android.
 - **Kotak semak kelabu `(profil sistem)`** — melindungi ciri yang sudah sedia aktif dari kilang supaya tidak dimatikan secara tidak sengaja.
@@ -73,11 +73,11 @@ Telefon Google Pixel hanya mendayakan VoLTE, Panggilan Wi‑Fi (VoWiFi) dan 5G s
 
 | Pilihan lanjutan | Tujuan |
 | :--- | :--- |
-| **IMS User-Agent Samsung S26 (Shannon)** | Memperkenalkan modem kepada rangkaian pengendali sebagai **Samsung Galaxy S26** yang diperakui (termasuk 74 profil khusus pengendali). Menyelesaikan penolakan VoLTE/VoWiFi pada Pixel. |
-| **Kodek EVS (HD+ Voice)** | Mengaktifkan profil pengendali kodek **3GPP EVS (sehingga 32 kHz `nb-swb`, `5.9–24.4 kbps` daripada `imsprofile.json` Samsung Galaxy S26)** dalam `ShannonImsService` dengan undur balik automatik ke `AMR-WB` / `AMR-NB`, serta menggunakan had **SIP `UDP → TCP` MTU (`mss_size`, dihadkan `≤ 1200` bait apabila VoWiFi aktif untuk terowong IPsec `1280` MTU Pixel)**. *Ditanda secara automatik untuk 218 pengendali berkemampuan EVS dalam `CARRIER_DB`.* |
+| **IMS User-Agent Samsung S26 (Shannon)** | Memperkenalkan modem kepada rangkaian pengendali sebagai **Samsung Galaxy S26** yang diperakui (termasuk 75 profil khusus pengendali). Menyelesaikan penolakan VoLTE/VoWiFi pada Pixel. |
+| **Kodek EVS (HD+ Voice)** | Mengkonfigurasi profil pengendali kodek **3GPP EVS (sehingga 32 kHz `nb-swb`, `5.9–24.4 kbps` daripada `imsprofile.json` Samsung Galaxy S26)** pada kedua-dua **Pixel 6–10 (`ShannonImsService`)** dan **Pixel 11 (`com.android.imsstack` / MediaTek M90)** dengan undur balik automatik ke `AMR-WB` / `AMR-NB`, had **SIP `UDP → TCP` MTU (`mss_size`, dihadkan `≤ 1200` bait apabila VoWiFi aktif untuk terowong IPsec `1280` MTU Pixel)** serta perlindungan SIP (turut mematikan `EVS/127` asal pada Pixel 11 apabila dinyahsemak). *Ditanda secara automatik untuk pengendali berkemampuan EVS dalam `CARRIER_DB`.* |
 | **ViLTE (panggilan video 4G/5G)** | Mendayakan panggilan video asli terus dalam pendail Telefon melalui rangkaian mudah alih. |
 | **VoWiFi semasa perayauan** | Membenarkan Panggilan Wi‑Fi berfungsi semasa berada di luar negara. |
-| **Perkhidmatan tambahan (UT / XCAP)** | Mengurus pemajuan panggilan & panggilan menunggu terus melalui 4G/Wi‑Fi tanpa jatuh ke 2G/3G. |
+| **Perkhidmatan tambahan (UT / XCAP)** | Mengurus pemajuan panggilan, panggilan menunggu & sekatan panggilan terus melalui 4G/5G/Wi‑Fi tanpa jatuh ke 2G/3G (menggunakan pelayan & port `XCAP`/`BSF` pengendali, URI persidangan VoLTE 3-hala, SMS melalui IMS dan pemasa SIP daripada Samsung S26). |
 | **USSD melalui IMS (4G / Wi-Fi, sandaran 3G)** | Menghantar kod USSD terus melalui 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) tanpa jatuh ke 3G, dengan sandaran automatik ke 3G/2G apabila IMS tiada (*diprapilih mengikut `CARRIER_DB`*). |
 | **Cross-SIM / Panggilan sandaran** | Pada telefon Dwi-SIM, membolehkan SIM pertama membuat panggilan & SMS **menggunakan data mudah alih SIM kedua** apabila SIM pertama tiada liputan. |
 | **LTE+ / 4G+ (Carrier Aggregation & ikon)** | Membuang had lebar jalur tersembunyi Pixel supaya ikon `LTE+` / `4G+` dipaparkan semasa Carrier Aggregation aktif, serta menyemak/mendayakan nod Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) pada Pixel Tensor (Pixel 6–10). |

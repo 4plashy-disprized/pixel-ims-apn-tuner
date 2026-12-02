@@ -149,6 +149,7 @@ public class VolteInstrumentation extends Instrumentation {
             if (all != null) {
                 SharedPreferences p = Config.prefs(ctx);
                 for (SubscriptionInfo si : all) {
+                    if (Config.isNonTerrestrialSim(si)) continue;
                     if (!bootOnly || p.getBoolean(Config.keyOn(si.getSubscriptionId()), false)) {
                         targets.add(si);
                     }
@@ -302,8 +303,9 @@ public class VolteInstrumentation extends Instrumentation {
             String imsUserAgent = (want && useS26Ua)
                     ? (entry != null ? entry.imsUserAgent : CarrierDb.SAMSUNG_S26_IMS_UA)
                     : null;
+            boolean shannonIms = Config.hasShannonIms(ctx);
             CarrierConfigManager ccm = ctx.getSystemService(CarrierConfigManager.class);
-            if (!inGoogle && (!want || !useEvs)) {
+            if (shannonIms && !inGoogle && (!want || !useEvs)) {
                 // Revert persisted AIMS_PREF_AUDIO_CODEC_VAL in ShannonImsService SQLite DB back to AMR-WB/NB
                 try {
                     invokeOverrideConfig(ccm, subId, null);
@@ -318,7 +320,7 @@ public class VolteInstrumentation extends Instrumentation {
 
             PersistableBundle values = want
                     ? Config.build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, useUssdIms, crossSim,
-                            allowApn, ltePlus, imsUserAgent, useEvs, entry, plmn)
+                            allowApn, ltePlus, imsUserAgent, useEvs, shannonIms, entry, plmn)
                     : null;
             boolean persistent = applyCarrierConfig(ccm, subId, values);
 
@@ -337,7 +339,9 @@ public class VolteInstrumentation extends Instrumentation {
 
             // 5. Radio-level LTE+ CA node (Tensor Shannon RIL 12300), IMS stack reset, and 5G NR radio gates
             if (resolvedSlot >= 0) {
-                applyTensorRilLteCa(prefs, subId, resolvedSlot, want && ltePlus);
+                if (shannonIms) {
+                    applyTensorRilLteCa(prefs, subId, resolvedSlot, want && ltePlus);
+                }
                 resetIms(ctx, subId, resolvedSlot);
             }
             applyNrRadioGates(ctx, prefs, subId, wantNr, preUserMask, preCarrierMask);
@@ -388,7 +392,14 @@ public class VolteInstrumentation extends Instrumentation {
             if (pm != null) {
                 Method m = pm.getClass().getMethod(
                         "grantRuntimePermission", String.class, String.class, android.os.UserHandle.class);
-                m.invoke(pm, ctx.getPackageName(), Manifest.permission.READ_PHONE_STATE, Process.myUserHandle());
+                android.os.UserHandle user = Process.myUserHandle();
+                m.invoke(pm, ctx.getPackageName(), Manifest.permission.READ_PHONE_STATE, user);
+                // Lock in Android 17+ (SDK 37+) ACCESS_LOCAL_NETWORK so unused-app hibernation cannot revoke mDNS/ADB loopback
+                if (android.os.Build.VERSION.SDK_INT >= 36) {
+                    try {
+                        m.invoke(pm, ctx.getPackageName(), "android.permission.ACCESS_LOCAL_NETWORK", user);
+                    } catch (Throwable ignored) {}
+                }
             }
         } catch (Throwable t) {
             Log.w(TAG, "grantPhonePermission skipped: " + t.getMessage());
@@ -452,6 +463,19 @@ public class VolteInstrumentation extends Instrumentation {
             Object mmTel = mmTelClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
             mmTelClass.getMethod("setVoWiFiSettingEnabled", boolean.class).invoke(mmTel, enable);
             mmTelClass.getMethod("setVoWiFiRoamingSettingEnabled", boolean.class).invoke(mmTel, roam);
+            if (enable) {
+                // Initialize wfc_ims_mode in siminfo when unset (-1 / UNKNOWN), preserving any user choice (0..2)
+                try {
+                    int curMode = (Integer) mmTelClass.getMethod("getVoWiFiModeSetting").invoke(mmTel);
+                    int safeMode = (curMode >= 0 && curMode <= 2) ? curMode : 2; // 2 = WIFI_PREFERRED
+                    mmTelClass.getMethod("setVoWiFiModeSetting", int.class).invoke(mmTel, safeMode);
+                    if (roam) {
+                        int curRoam = (Integer) mmTelClass.getMethod("getVoWiFiRoamingModeSetting").invoke(mmTel);
+                        int safeRoam = (curRoam >= 0 && curRoam <= 2) ? curRoam : 2;
+                        mmTelClass.getMethod("setVoWiFiRoamingModeSetting", int.class).invoke(mmTel, safeRoam);
+                    }
+                } catch (Throwable ignored) {}
+            }
         } catch (Throwable t) {
             Log.w(TAG, "setVoWiFiSettingEnabled non-fatal failure: " + t.getMessage());
         }

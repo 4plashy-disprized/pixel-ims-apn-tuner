@@ -9,6 +9,7 @@ import android.telephony.CarrierConfigManager;
 public final class Config {
 
     public static final String PREFS = "volte";
+    public static final String SHANNON_IMS_PKG = "com.shannon.imsservice";
 
     public static final String CONFIG_VERSION_KEY = "pixel_ims_tuner_version";
     public static final int CONFIG_VERSION = 1;
@@ -54,6 +55,43 @@ public final class Config {
 
     public static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /**
+     * Returns true on Samsung Shannon IMS devices (Pixel 6–10: `com.shannon.imsservice`),
+     * or false on AOSP/Pixel ImsStack devices (Pixel 11+ MediaTek M90: `com.android.imsstack`).
+     */
+    public static boolean hasShannonIms(Context c) {
+        if (c != null) {
+            try {
+                c.getPackageManager().getPackageInfo(SHANNON_IMS_PKG, 0);
+                return true;
+            } catch (Throwable ignored) {}
+        }
+        return hasShannonImsFiles();
+    }
+
+    public static boolean hasShannonImsFiles() {
+        return new java.io.File("/system_ext/priv-app/ShannonIms/ShannonIms.apk").exists()
+                || new java.io.File("/system/priv-app/ShannonIms/ShannonIms.apk").exists()
+                || new java.io.File("/product/priv-app/ShannonIms/ShannonIms.apk").exists();
+    }
+
+    /**
+     * Returns true if {@code si} is a satellite-only NTN subscription (e.g. embedded Skylo 90198
+     * profile on Pixel 9–11, Android 15+ API 35+) that must never be modified or shown as a SIM.
+     */
+    public static boolean isNonTerrestrialSim(android.telephony.SubscriptionInfo si) {
+        if (si == null) return true;
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            try {
+                Object res = android.telephony.SubscriptionInfo.class
+                        .getMethod("isOnlyNonTerrestrialNetwork")
+                        .invoke(si);
+                if (Boolean.TRUE.equals(res)) return true;
+            } catch (Throwable ignored) {}
+        }
+        return false;
     }
 
     /** Returns true if at least one SIM subscription has saved overrides enabled (`volte_on_<subId>`). */
@@ -318,12 +356,13 @@ public final class Config {
     }
 
     /**
-     * Build merged CarrierConfig overrides (volte-toggle + vvb2060/Ims v3.1 + Samsung S26 CARRIER_DB).
+     * Build merged CarrierConfig overrides (volte-toggle + vvb2060/Ims v3.1 + Samsung S26 CARRIER_DB)
+     * across Pixel 6–10 (`ShannonImsService`) and Pixel 11+ (`com.android.imsstack` / MediaTek M90).
      */
     public static PersistableBundle build(boolean volte, boolean vonr, boolean sa, boolean vowifi,
                                           boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
                                           boolean crossSim, boolean allowApn, boolean ltePlus,
-                                          String imsUserAgent, boolean evs,
+                                          String imsUserAgent, boolean evs, boolean shannonIms,
                                           CarrierDb.Entry entry, String plmn) {
         PersistableBundle b = new PersistableBundle();
         b.putInt(CONFIG_VERSION_KEY, CONFIG_VERSION);
@@ -339,14 +378,19 @@ public final class Config {
                 ? entry.amrSpec : CarrierDb.DEFAULT_AMR_SPEC;
         final int carrierSipMtu = entry != null ? entry.sipMtu : CarrierDb.DEFAULT_SIP_MTU;
 
-        if (anyIms && evs) {
+        // On Shannon (Pixel 6–10), enter the AOSP SIP/codec pipeline only when EVS is enabled
+        // (when EVS is off, Shannon stays on its internal SIM Configuration).
+        // On Pixel 11+ (`!shannonIms`, `com.android.imsstack`), AOSP CarrierConfig is always live,
+        // so always apply SIP safeguards + MTU cap and explicitly clear stock EVS/127 when EVS is off.
+        if (anyIms && (evs || !shannonIms)) {
             int sipMtu = resolveSipMtu(carrierSipMtu, vowifi);
-            // Enable AOSP IMS / CpIms codec pipeline in ShannonImsService and offer per-carrier 3GPP EVS (HD+ Voice)
-            b.putBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", true);
-            b.putStringArray("vendor.ims.carrier_ignored_aosp_ims_carrierconfig_key_list_string_array",
-                    buildShannonIgnoredKeys(entry, ut));
-            // Prevent AOSP sDefaults from enabling mandatory RFC 3312 QoS Preconditions (which stall SIP
-            // INVITE in CST:NEGOTIATING on VoWiFi / European IMS cores like A1) or a 5s MO call timeout
+            if (shannonIms) {
+                b.putBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", true);
+                b.putStringArray("vendor.ims.carrier_ignored_aosp_ims_carrierconfig_key_list_string_array",
+                        buildShannonIgnoredKeys(entry, ut));
+            }
+            // Prevent AOSP defaults from enabling mandatory RFC 3312 QoS Preconditions (which stall SIP
+            // INVITE on VoWiFi / European IMS cores), disabling 100rel PRACK, or enforcing a 5s MO timeout
             b.putBoolean("imsvoice.voice_qos_precondition_supported_bool", false);
             b.putBoolean("imsvt.video_qos_precondition_supported_bool", false);
             b.putBoolean("imsrtt.text_qos_precondition_supported_bool", false);
@@ -354,7 +398,7 @@ public final class Config {
             b.putBoolean("imsvoice.prack_supported_for_18x_bool", true);
             b.putInt("imsvoice.mo_call_request_timeout_millis_int", 0);
             // 1 = REQUEST_URI_FORMAT_SIP (sip:...@ims.mnc...;user=phone) + valid 3GPP phone-context
-            // so short/service numbers (e.g. 150 / 411) do not fail with an empty phone-context,
+            // so short/service numbers (e.g. 100 / 150 / 411) do not fail with an empty phone-context,
             // and per-carrier S26 SIP MTU (`mss_size`, capped at 1200 when VoWiFi 1280-MTU IPsec is enabled)
             b.putInt("ims.request_uri_type_int", 1);
             String imsDomain = buildImsDomain(plmn);
@@ -365,36 +409,41 @@ public final class Config {
             b.putInt("ims.ipv6_sip_mtu_size_cellular_int", sipMtu);
 
             PersistableBundle payloadTypes = new PersistableBundle();
-            payloadTypes.putIntArray("imsvoice.evs_payload_type_int_array", new int[] { spec.payload });
+            payloadTypes.putIntArray("imsvoice.evs_payload_type_int_array",
+                    evs ? new int[] { spec.payload } : new int[0]);
             payloadTypes.putIntArray("imsvoice.amrwb_payload_type_int_array", new int[] { 100, 105 });
             payloadTypes.putIntArray("imsvoice.amrnb_payload_type_int_array", new int[] { 98, 103 });
             payloadTypes.putIntArray("imsvoice.dtmfwb_payload_type_int_array", new int[] { amr.dtmfWb });
             payloadTypes.putIntArray("imsvoice.dtmfnb_payload_type_int_array", new int[] { amr.dtmfNb });
             b.putPersistableBundle("imsvoice.audio_codec_capability_payload_types_bundle", payloadTypes);
 
-            PersistableBundle evsPt = new PersistableBundle();
-            evsPt.putInt("imsvoice.evs_codec_attribute_bandwidth_int", spec.bw);
-            evsPt.putIntArray("imsvoice.evs_codec_attribute_bitrate_int_array",
-                    new int[] { spec.brMin, spec.brMax });
-            evsPt.putInt("imsvoice.evs_codec_attribute_ch_aw_recv_int", spec.chAwRecv);
-            if (spec.cmr > 0) {
-                evsPt.putInt("imsvoice.codec_attribute_cmr_int", spec.cmr);
+            if (evs) {
+                PersistableBundle evsPt = new PersistableBundle();
+                evsPt.putInt("imsvoice.evs_codec_attribute_bandwidth_int", spec.bw);
+                evsPt.putIntArray("imsvoice.evs_codec_attribute_bitrate_int_array",
+                        new int[] { spec.brMin, spec.brMax });
+                evsPt.putInt("imsvoice.evs_codec_attribute_ch_aw_recv_int", spec.chAwRecv);
+                if (spec.cmr > 0) {
+                    evsPt.putInt("imsvoice.codec_attribute_cmr_int", spec.cmr);
+                }
+                if (spec.hfOnly >= 0) {
+                    evsPt.putInt("imsvoice.evs_codec_attribute_hf_only_int", spec.hfOnly);
+                }
+                if (spec.modeSwitch >= 0) {
+                    evsPt.putInt("imsvoice.evs_codec_attribute_mode_switch_int", spec.modeSwitch);
+                }
+                if (!spec.dtx) {
+                    evsPt.putBoolean("imsvoice.evs_codec_attribute_dtx_bool", false);
+                }
+                if (!spec.dtxRecv) {
+                    evsPt.putBoolean("imsvoice.evs_codec_attribute_dtx_recv_bool", false);
+                }
+                PersistableBundle evsDesc = new PersistableBundle();
+                evsDesc.putPersistableBundle(String.valueOf(spec.payload), evsPt);
+                b.putPersistableBundle("imsvoice.evs_payload_description_bundle", evsDesc);
+            } else {
+                b.putPersistableBundle("imsvoice.evs_payload_description_bundle", new PersistableBundle());
             }
-            if (spec.hfOnly >= 0) {
-                evsPt.putInt("imsvoice.evs_codec_attribute_hf_only_int", spec.hfOnly);
-            }
-            if (spec.modeSwitch >= 0) {
-                evsPt.putInt("imsvoice.evs_codec_attribute_mode_switch_int", spec.modeSwitch);
-            }
-            if (!spec.dtx) {
-                evsPt.putBoolean("imsvoice.evs_codec_attribute_dtx_bool", false);
-            }
-            if (!spec.dtxRecv) {
-                evsPt.putBoolean("imsvoice.evs_codec_attribute_dtx_recv_bool", false);
-            }
-            PersistableBundle evsDesc = new PersistableBundle();
-            evsDesc.putPersistableBundle(String.valueOf(spec.payload), evsPt);
-            b.putPersistableBundle("imsvoice.evs_payload_description_bundle", evsDesc);
 
             PersistableBundle amrWb105 = new PersistableBundle();
             amrWb105.putInt("imsvoice.amr_codec_attribute_payload_format_int", 1);
@@ -544,8 +593,9 @@ public final class Config {
             b.putBoolean("vonr_setting_visibility_bool", true);
         }
         if (sa || vonr) {
-            // 0 = SA_DISABLE_POLICY_NONE (prevent IMS stack from disabling 5G SA)
+            // 0 = SA_DISABLE_POLICY_NONE (prevent IMS stack from disabling 5G SA on normal or emergency calls)
             b.putInt("ims.sa_disable_policy_int", 0);
+            b.putInt("ims.sa_disable_policy_for_emergency_int", 0);
             // 1 = NSA, 2 = SA
             b.putIntArray("carrier_nr_availabilities_int_array", new int[] { 1, 2 });
             // Aligned with standard Android 4G LTE RSRP scale (Pixel 6 - 11)

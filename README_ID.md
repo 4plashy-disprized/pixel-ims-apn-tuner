@@ -15,11 +15,11 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi‑Fi (V
 - **Saat menelepon, internet mati** dan sinyal turun ke **3G/2G** (atau gagal menelepon di area yang 3G-nya sudah dimatikan).
 - **Menu VoLTE, Panggilan Wi‑Fi, dan 5G tidak muncul sama sekali** di setelan SIM.
 - Meski memakai patch biasa, **VoLTE sering terkunci selama 30 menit setelah masuk lift atau basement** (`invalid P-CSCF` saat sempat turun ke 3G), atau pengalihan panggilan, MMS, dan VoWiFi tidak berjalan karena tidak ada APN `ims` / `xcap` / `mms` yang tepat.
-- Sebagian operator memeriksa identitas ponsel dan **menolak Google Pixel yang tidak tersertifikasi**, padahal modem Samsung Shannon di Pixel sepenuhnya kompatibel.
+- Sebagian operator memeriksa identitas ponsel dan **menolak Google Pixel yang tidak tersertifikasi**, padahal modem Pixel 6–10 (Samsung Shannon) maupun Pixel 11 (MediaTek M90 / AOSP `ImsStack`) sepenuhnya kompatibel.
 
 **Pixel IMS & APN Tuner** mengatasi semuanya dalam satu aplikasi ringan (~800 KB):
-1. **Basis data bawaan `CARRIER_DB` untuk 461 operator** (dari firmware **Samsung Galaxy S26** bermodem Shannon): menulis otomatis APN permanen **Internet, IMS, MMS, dan XCAP** dengan perlindungan anti-kunci 3G.
-2. **Membuka kunci VoLTE, VoWiFi, VoNR, 5G SA, ViLTE, dan Panggilan cadangan**, serta dapat memakai **IMS User-Agent Samsung S26** (termasuk 74 profil khusus operator).
+1. **Basis data bawaan `CARRIER_DB` untuk 737 profil (461 MNO + 276 MVNO berdasarkan `SPN` / `GID1` / `IMSI`)** dari firmware **Samsung Galaxy S26**: menulis otomatis APN permanen **Internet, IMS, MMS, dan XCAP** dengan perlindungan anti-kunci 3G, serta mengatur server/port `XCAP`/`BSF`, URI panggilan konferensi VoLTE 3-arah, SMS/USSD via IMS, dan timer SIP.
+2. **Membuka kunci VoLTE, VoWiFi, VoNR, 5G SA, ViLTE, dan Panggilan cadangan**, serta dapat memakai **IMS User-Agent Samsung S26** (termasuk 75 profil khusus operator).
 3. **Tanpa Root, tanpa PC, dan tanpa Shizuku** — aplikasi perbankan, QRIS/Google Wallet, dan update OTA Android tetap aman dan normal.
 
 ---
@@ -54,7 +54,7 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi‑Fi (V
 
 #### Indikator pada kartu SIM
 
-- **`CARRIER_DB: ...`** — SIM Anda dikenali dalam database 461 operator (`LTE_WIFI` = mendukung VoLTE & VoWiFi; `LTE_ONLY` = hanya VoLTE; `, EVS` = mendukung 3GPP EVS HD+ Voice).
+- **`CARRIER_DB: ...`** — SIM Anda dikenali dalam database 737 profil (`461` MNO + `276` MVNO; `LTE_WIFI` = mendukung VoLTE & VoWiFi; `LTE_ONLY` = hanya VoLTE; `, EVS` = mendukung 3GPP EVS HD+ Voice; `, USSI` = USSD via IMS; `, MVNO` = operator virtual sesuai `SPN` / `GID1` / `IMSI`).
 - **`IMS: terdaftar` / `tidak terdaftar`** — konfirmasi langsung bahwa ponsel sudah terhubung ke server suara operator untuk panggilan 4G/5G/Wi‑Fi.
 - **`Aktif di sistem: ...`** — menampilkan fitur yang benar-benar sedang aktif di sistem Android.
 - **Kotak centang abu-abu `(profil sistem)`** — melindungi fitur yang sudah aktif dari pabrik agar tidak sengaja dimatikan.
@@ -73,11 +73,11 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi‑Fi (V
 
 | Opsi lanjutan | Kegunaan |
 | :--- | :--- |
-| **IMS User-Agent Samsung S26 (Shannon)** | Mengenalkan modem ke jaringan operator sebagai **Samsung Galaxy S26** resmi (termasuk 74 profil khusus operator). Mengatasi penolakan VoLTE/VoWiFi pada Pixel. |
-| **Codec EVS (HD+ Voice)** | Mengaktifkan profil operator codec **3GPP EVS (hingga 32 kHz `nb-swb`, `5.9–24.4 kbps` dari `imsprofile.json` Samsung Galaxy S26)** pada `ShannonImsService` dengan fallback otomatis ke `AMR-WB` / `AMR-NB`, serta menerapkan batas **SIP `UDP → TCP` MTU (`mss_size`, dibatasi `≤ 1200` byte saat VoWiFi aktif untuk terowongan IPsec `1280` MTU Pixel)**. *Dicentang otomatis untuk 218 operator pendukung EVS di `CARRIER_DB`.* |
+| **IMS User-Agent Samsung S26 (Shannon)** | Mengenalkan modem ke jaringan operator sebagai **Samsung Galaxy S26** resmi (termasuk 75 profil khusus operator). Mengatasi penolakan VoLTE/VoWiFi pada Pixel. |
+| **Codec EVS (HD+ Voice)** | Mengonfigurasi profil operator codec **3GPP EVS (hingga 32 kHz `nb-swb`, `5.9–24.4 kbps` dari `imsprofile.json` Samsung Galaxy S26)** baik pada **Pixel 6–10 (`ShannonImsService`)** maupun **Pixel 11 (`com.android.imsstack` / MediaTek M90)** dengan fallback otomatis ke `AMR-WB` / `AMR-NB`, batas **SIP `UDP → TCP` MTU (`mss_size`, dibatasi `≤ 1200` byte saat VoWiFi aktif untuk terowongan IPsec `1280` MTU Pixel)**, serta pengaman SIP (juga menonaktifkan `EVS/127` bawaan pada Pixel 11 saat tidak dicentang). *Dicentang otomatis untuk operator pendukung EVS di `CARRIER_DB`.* |
 | **ViLTE (panggilan video 4G/5G)** | Mengaktifkan panggilan video bawaan langsung dari aplikasi Telepon lewat jaringan seluler. |
 | **VoWiFi saat roaming** | Mengizinkan Panggilan Wi‑Fi bekerja saat berada di luar negeri. |
-| **Layanan tambahan (UT / XCAP)** | Mengatur pengalihan panggilan & panggilan tunggu langsung lewat 4G/Wi‑Fi tanpa turun ke 2G/3G. |
+| **Layanan tambahan (UT / XCAP)** | Mengatur pengalihan panggilan, panggilan tunggu & pembatasan panggilan langsung lewat 4G/5G/Wi‑Fi tanpa turun ke 2G/3G (menerapkan server & port `XCAP`/`BSF` operator, URI konferensi VoLTE 3-arah, SMS via IMS, dan timer SIP dari Samsung S26). |
 | **USSD melalui IMS (4G / Wi-Fi, cadangan 3G)** | Mengirim kode USSD langsung lewat 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) tanpa turun ke 3G, dengan cadangan otomatis ke 3G/2G saat IMS tidak tersedia (*otomatis dipilih sesuai `CARRIER_DB`*). |
 | **Cross-SIM / Panggilan cadangan** | Pada Dual-SIM, memungkinkan SIM pertama menelepon & menerima SMS **memakai internet data SIM kedua** saat SIM pertama kehilangan sinyal. |
 | **LTE+ / 4G+ (Carrier Aggregation & ikon)** | Menghapus batas tersembunyi Pixel agar ikon `LTE+` / `4G+` tampil saat Carrier Aggregation aktif, serta memeriksa/mengaktifkan node Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) pada Pixel Tensor (Pixel 6–10). |

@@ -15,11 +15,11 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 - **通話中にモバイルデータが切れ、3G / 2G にフォールバックする**（3G 停波エリアでは発着信自体ができなくなる）。
 - SIM 設定画面に **「VoLTE」「Wi‑Fi 通話」「5G」のスイッチが表示されない**。
 - 一般的な CarrierConfig パッチだけでは、**エレベーターや地下鉄で一瞬 3G に入った後に 30 分間 VoLTE がロックされる**（`invalid P-CSCF` ブロック）、または `ims` / `xcap` / `mms` APN が無いために着信転送・MMS・VoWiFi が動作しない。
-- 一部の通信事業者は SIP `User-Agent` を判定して **未認証の Google Pixel を拒否する**（ハードウェア上の Shannon モデム自体は完全対応しているにもかかわらず）。
+- 一部の通信事業者は SIP `User-Agent` を判定して **未認証の Google Pixel を拒否する**（Pixel 6〜10 の Samsung Shannon モデムおよび Pixel 11 の MediaTek M90 / AOSP `ImsStack` は完全互換であるにもかかわらず）。
 
 **Pixel IMS & APN Tuner** は、これらを単体の軽量アプリ（約 800 KB）だけで解決します。
-1. **461 キャリア収録の内蔵 `CARRIER_DB`**（同じ Shannon モデム系統を搭載する **Samsung Galaxy S26** ファームウェア由来）：3G ロックを防止する適切なベアラーマスク付きの永続 APN（`Internet` / `IMS` / `MMS` / `XCAP`）を自動書き込みします。
-2. **VoLTE・VoWiFi・VoNR・5G SA・ViLTE・バックアップ通話を解放**し、必要に応じて **Samsung S26 (Shannon) の IMS User-Agent**（厳格な 74 キャリア向けの専用プロファイルを含む）を設定します。
+1. **737 プロファイル（461 MNO + `SPN` / `GID1` / `IMSI` 判定の 276 MVNO）収録の内蔵 `CARRIER_DB`**（**Samsung Galaxy S26** ファームウェア由来）：3G ロックを防止する永続 APN（`Internet` / `IMS` / `MMS` / `XCAP`）に加え、キャリア別 `XCAP`/`BSF` サーバー・ポート、VoLTE 三者通話 URI、IMS 上の SMS/USSD、SIP タイマーを自動構成します。
+2. **VoLTE・VoWiFi・VoNR・5G SA・ViLTE・バックアップ通話を解放**し、必要に応じて **Samsung S26 (Shannon) の IMS User-Agent**（厳格な 75 キャリア向けの専用プロファイルを含む）を設定します。
 3. **Root・PC・Shizuku すべて不要** — Google ウォレット（おサイフケータイ / タッチ決済）、銀行アプリ、Android のシステムアップデートもそのまま通常通り利用できます。
 
 ---
@@ -54,7 +54,7 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 
 #### SIM カード内のステータス表示
 
-- **`CARRIER_DB: ...`** — 内蔵の 461 キャリア DB に一致したことを示します（`LTE_WIFI` = VoLTE・VoWiFi 両対応、`LTE_ONLY` = VoLTE のみ対応、`, EVS` = 3GPP EVS HD+ 通話対応）。
+- **`CARRIER_DB: ...`** — 内蔵の 737 プロファイル DB（`461` MNO + `276` MVNO）に一致したことを示します（`LTE_WIFI` = VoLTE・VoWiFi 両対応、`LTE_ONLY` = VoLTE のみ対応、`, EVS` = 3GPP EVS HD+ 通話対応、`, USSI` = IMS 経由 USSD 対応、`, MVNO` = `SPN` / `GID1` / `IMSI` による格安 SIM / MVNO 一致）。
 - **`IMS: 登録済み` / `未登録`** — キャリアの音声サーバー（IMS）に正常に接続されているかどうかのリアルタイム表示です。
 - **`システム有効設定: ...`** — Android の `CarrierConfigLoader` から実際に有効になっているフラグを読み取って表示します。
 - **グレー表示の `(システムプロファイル)`** — Google 標準プロファイルで最初から有効な機能を誤操作でオフにしないよう保護しつつ、不足機能だけを追加できるようにしています。
@@ -73,11 +73,11 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 
 | 詳細項目 | 役割 |
 | :--- | :--- |
-| **Samsung S26 (Shannon) IMS User-Agent** | キャリア網に対する SIP `User-Agent` を認証済みの **Samsung Galaxy S26** に変更します（74 キャリアの個別フォーマットにも対応）。未認証 Pixel を弾くキャリアでの登録失敗を解消します。 |
-| **EVS コーデック (HD+ 通話)** | `ShannonImsService` の AOSP 音声コーデック設定を有効化し、Samsung Galaxy S26 の `imsprofile.json` から抽出したキャリア別パラメータで **3GPP EVS (最大 32 kHz `nb-swb`、`5.9–24.4 kbps`)** とキャリア別 **SIP `UDP → TCP` MTU しきい値（`mss_size`、VoWiFi 有効時は Pixel の `1280` MTU IPsec トンネル向けに `≤ 1200` バイトへ制限）** を設定します（非対応時は `AMR-WB` / `AMR-NB` へ自動フォールバック）。*`CARRIER_DB` 内の EVS 対応 218 キャリアでは自動的にオンになります。* |
+| **Samsung S26 (Shannon) IMS User-Agent** | キャリア網に対する SIP `User-Agent` を認証済みの **Samsung Galaxy S26** に変更します（75 キャリアの個別フォーマットにも対応）。未認証 Pixel を弾くキャリアでの登録失敗を解消します。 |
+| **EVS コーデック (HD+ 通話)** | **Pixel 6〜10（`ShannonImsService`）** と **Pixel 11（`com.android.imsstack` / MediaTek M90）** の両方で、Samsung Galaxy S26 の `imsprofile.json` から抽出したキャリア別パラメータにより **3GPP EVS (最大 32 kHz `nb-swb`、`5.9–24.4 kbps`)** とキャリア別 **SIP `UDP → TCP` MTU しきい値（`mss_size`、VoWiFi 有効時は Pixel の `1280` MTU IPsec トンネル向けに `≤ 1200` バイトへ制限）** および SIP 保護設定を構成します（非対応時は `AMR-WB` / `AMR-NB` へ自動フォールバックし、Pixel 11 でオフにした場合は標準 `EVS/127` も無効化）。*`CARRIER_DB` 内の EVS 対応キャリアでは自動的にオンになります。* |
 | **ViLTE (4G/5G ビデオ通話)** | 標準の「電話」アプリによるキャリア網ビデオ通話を有効化します（キャリア対応時）。 |
 | **ローミング時の VoWiFi** | 海外ローミング中の Wi‑Fi 通話と優先モード選択を有効化します。 |
-| **付加サービス (UT / XCAP)** | 着信転送やキャッチホンなどの設定を、2G/3G に落とさず 4G / Wi‑Fi 経由で直接変更できるようにします。 |
+| **付加サービス (UT / XCAP)** | 着信転送・キャッチホン・発着信規制などの設定を、2G/3G に落とさず 4G / 5G / Wi‑Fi 経由で直接変更できるようにします（Samsung S26 由来のキャリア別 `XCAP`/`BSF` サーバー・ポート、VoLTE 三者通話 URI、IMS SMS、SIP タイマーを適用）。 |
 | **IMS 経由の USSD (4G / Wi-Fi、3G フォールバック)** | `USSD_OVER_IMS_PREFERRED (1)` により USSD コードを 3G へ落とさず 4G/5G/VoWiFi 経由で即時送信し、IMS 圏外時は自動的に 3G/2G へフォールバックします（*`CARRIER_DB` に基づき自動選択*）。 |
 | **Cross-SIM / バックアップ通話** | デュアル SIM 運用時、片方の SIM が圏外でも**もう片方の SIM のモバイルデータ通信を使って通話・SMS を行える**ようにします（海外旅行用データ eSIM との併用に最適）。 |
 | **LTE+ / 4G+（キャリアアグリゲーションとアイコン）** | Pixel 内部の帯域幅しきい値を解除してキャリアアグリゲーション動作中に `LTE+` / `4G+` を表示し、Tensor 搭載機（Pixel 6〜10）では Samsung Shannon RIL の `LTE_CA_ENABLEMENT`（`12300`）ノードも確認・有効化します。 |

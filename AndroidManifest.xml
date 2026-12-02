@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.bp.pixel_ims_apn_tuner"
-    android:versionCode="10007"
-    android:versionName="1.0.7">
+    android:versionCode="10008"
+    android:versionName="1.0.8">
 
-    <!-- Socket permission required to connect to local loopback ADB -->
+    <!-- Socket & local network permissions required to connect to local loopback ADB & mDNS (Android 12–17) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Self-granted via local ADB to recover stuck Wireless Debugging (adb_wifi_enabled) after boot -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+
+    <!-- Package visibility for detecting Samsung Shannon IMS (Pixel 6–10) vs AOSP ImsStack (Pixel 11+) -->
+    <queries>
+        <package android:name="com.shannon.imsservice" />
+        <package android:name="com.android.imsstack" />
+    </queries>
 
     <application
         android:label="@string/app_name"
