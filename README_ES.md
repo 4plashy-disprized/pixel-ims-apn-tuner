@@ -78,6 +78,7 @@ Los teléfonos Google Pixel solo traen activados VoLTE, VoWiFi y 5G de fábrica 
 | **ViLTE (videollamadas 4G/5G)** | Activa las videollamadas nativas desde la app Teléfono por red móvil (si el operador lo soporta). |
 | **VoWiFi en roaming** | Permite usar Llamadas Wi‑Fi estando en el extranjero y habilita el selector de preferencia en roaming. |
 | **Servicios suplementarios (UT / XCAP)** | Permite configurar desvío de llamadas y llamada en espera directamente sobre 4G/Wi‑Fi sin bajar a 2G/3G. |
+| **USSD por IMS (4G / Wi-Fi, respaldo 3G)** | Envía códigos USSD directamente por 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) sin caer a 3G, manteniendo respaldo automático en 3G/2G cuando IMS no está disponible (*preseleccionado según `CARRIER_DB`*). |
 | **Cross-SIM / Llamadas de respaldo** | En teléfonos con dos SIM, permite que una SIM sin cobertura llame y reciba SMS **usando los datos móviles de la otra SIM** (ideal con una eSIM de viaje). |
 | **LTE+ / 4G+ (agregación e icono)** | Elimina el umbral oculto de ancho de banda del Pixel para mostrar `LTE+` / `4G+` con cualquier agregación de frecuencias y verifica/activa el nodo Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) en Tensor (Pixel 6–10) si estaba desactivado. |
 | **Permitir añadir APN en ajustes del sistema** | Desbloquea la creación y edición manual de APN si el perfil del operador lo bloquea. |

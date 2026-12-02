@@ -64,8 +64,11 @@ public final class Broker {
                 ? String.valueOf(p.getBoolean(Config.keyS26Ua(subId), true)) : "";
         String evs = p.contains(Config.keyEvs(subId))
                 ? String.valueOf(p.getBoolean(Config.keyEvs(subId), false)) : "";
+        String ussdIms = p.contains(Config.keyUssdIms(subId))
+                ? String.valueOf(p.getBoolean(Config.keyUssdIms(subId), false)) : "";
         boolean baseVolte = p.getBoolean(Config.keyBaseVolte(subId), false);
         boolean baseVowifi = p.getBoolean(Config.keyBaseVowifi(subId), false);
+        boolean baseUssdIms = p.getBoolean(Config.keyBaseUssdIms(subId), false);
 
         boolean detached = ApplyMode.isDetached();
         StringBuilder args = new StringBuilder("am instrument -w --no-hidden-api-checks");
@@ -92,8 +95,12 @@ public final class Broker {
         if (!evs.isEmpty()) {
             args.append(" -e evs ").append(evs);
         }
+        if (!ussdIms.isEmpty()) {
+            args.append(" -e ussd_ims ").append(ussdIms);
+        }
         args.append(" -e base_volte ").append(baseVolte)
             .append(" -e base_vowifi ").append(baseVowifi)
+            .append(" -e base_ussd_ims ").append(baseUssdIms)
             .append(" -e wait ").append(detached || waitIms)
             .append(" -e notify ").append(detached)
             .append(" ").append(TARGET);

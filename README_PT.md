@@ -78,6 +78,7 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 | **ViLTE (videochamadas 4G/5G)** | Ativa videochamadas nativas pelo discador padrão via rede móvel. |
 | **VoWiFi em roaming** | Permite usar Chamadas Wi‑Fi no exterior e libera a preferência em roaming. |
 | **Serviços suplementares (UT / XCAP)** | Permite configurar encaminhamento de chamadas e chamada em espera direto pelo 4G/Wi‑Fi sem cair para 2G/3G. |
+| **USSD via IMS (4G / Wi-Fi, reserva 3G)** | Envia códigos USSD diretamente por 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) sem cair para o 3G, mantendo reserva automática em 3G/2G se o IMS estiver indisponível (*pré-selecionado via `CARRIER_DB`*). |
 | **Cross-SIM / Chamadas de reserva** | Com dois chips, permite que um SIM sem sinal faça ligações e receba SMS **usando a internet móvel do segundo SIM** (ótimo com eSIM de viagem). |
 | **LTE+ / 4G+ (agregação e ícone)** | Remove o limite oculto de largura de banda do Pixel para exibir `LTE+` / `4G+` em qualquer agregação de frequências e verifica/ativa o nó Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) nos Pixel Tensor (Pixel 6–10) caso esteja desativado. |
 | **Permitir adicionar APNs nas configurações** | Desbloqueia a criação e edição manual de APNs nas configurações do Android. |

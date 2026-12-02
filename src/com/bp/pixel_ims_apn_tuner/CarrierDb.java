@@ -262,6 +262,7 @@ public final class CarrierDb {
         public String capabilityTag() {
             StringBuilder sb = new StringBuilder(ratMode);
             if (evsEnabled) sb.append(", EVS");
+            if (ussi) sb.append(", USSI");
             if (isMvno()) sb.append(", MVNO");
             return sb.toString();
         }

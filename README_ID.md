@@ -78,6 +78,7 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi‑Fi (V
 | **ViLTE (panggilan video 4G/5G)** | Mengaktifkan panggilan video bawaan langsung dari aplikasi Telepon lewat jaringan seluler. |
 | **VoWiFi saat roaming** | Mengizinkan Panggilan Wi‑Fi bekerja saat berada di luar negeri. |
 | **Layanan tambahan (UT / XCAP)** | Mengatur pengalihan panggilan & panggilan tunggu langsung lewat 4G/Wi‑Fi tanpa turun ke 2G/3G. |
+| **USSD melalui IMS (4G / Wi-Fi, cadangan 3G)** | Mengirim kode USSD langsung lewat 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) tanpa turun ke 3G, dengan cadangan otomatis ke 3G/2G saat IMS tidak tersedia (*otomatis dipilih sesuai `CARRIER_DB`*). |
 | **Cross-SIM / Panggilan cadangan** | Pada Dual-SIM, memungkinkan SIM pertama menelepon & menerima SMS **memakai internet data SIM kedua** saat SIM pertama kehilangan sinyal. |
 | **LTE+ / 4G+ (Carrier Aggregation & ikon)** | Menghapus batas tersembunyi Pixel agar ikon `LTE+` / `4G+` tampil saat Carrier Aggregation aktif, serta memeriksa/mengaktifkan node Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) pada Pixel Tensor (Pixel 6–10). |
 | **Izinkan menambah APN di pengaturan sistem** | Membuka kunci penambahan dan pengeditan APN manual di setelan Android. |

@@ -78,6 +78,7 @@ Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app 
 | **ViLTE (4G/5G video calling)** | Binubuksan ang built-in na video call direkta sa Phone dialer app gamit ang mobile network. |
 | **VoWiFi habang naka-roaming** | Pinapayagang gumana ang Wi‑Fi Calling kapag nasa ibang bansa. |
 | **Mga karagdagang serbisyo (UT / XCAP)** | Para ma-setup ang Call Forwarding at Call Waiting direkta sa 4G/Wi‑Fi nang hindi bumababa sa 2G/3G. |
+| **USSD sa IMS (4G / Wi-Fi, 3G fallback)** | Nagpapadala ng USSD code direkta sa 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) nang hindi bumababa sa 3G, na may awtomatikong 3G/2G fallback kapag walang IMS (*naka-preset ayon sa `CARRIER_DB`*). |
 | **Cross-SIM / Backup calling** | Sa Dual-SIM, hinahayaan ang unang SIM na tumawag at makatanggap ng SMS **gamit ang mobile data ng pangalawang SIM** kapag nawalan ng signal ang unang SIM. |
 | **LTE+ / 4G+ (Carrier Aggregation at icon)** | Tinatanggal ang nakatagong bandwidth limit ng Pixel para lumabas ang `LTE+` / `4G+` kapag may Carrier Aggregation, at chine-check/ine-enable ang Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) node sa Tensor Pixels (Pixel 6–10). |
 | **Payagan ang pagdaragdag ng APN sa mga setting** | Binubuksan ang manu-manong pagdagdag at pag-edit ng APN sa Android settings. |

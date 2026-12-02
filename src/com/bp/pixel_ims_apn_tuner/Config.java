@@ -35,6 +35,7 @@ public final class Config {
     public static String keyLtePlus(int subId)    { return "opt_lte_plus_" + subId; }
     public static String keyS26Ua(int subId)      { return "opt_s26_ua_" + subId; }
     public static String keyEvs(int subId)        { return "opt_evs_" + subId; }
+    public static String keyUssdIms(int subId)    { return "opt_ussd_ims_" + subId; }
 
     // Per-SIM cached stock Google CarrierConfig snapshot (captured when our override is absent)
     public static String keyBaseSaved(int subId)   { return "base_saved_" + subId; }
@@ -43,6 +44,7 @@ public final class Config {
     public static String keyBaseVowifi(int subId)  { return "base_vowifi_" + subId; }
     public static String keyBaseVonr(int subId)    { return "base_vonr_" + subId; }
     public static String keyBaseSa(int subId)      { return "base_sa_" + subId; }
+    public static String keyBaseUssdIms(int subId) { return "base_ussd_ims_" + subId; }
 
     // Per-SIM pre-override radio gate state (restored when 5G / LTE+ is unchecked or on Reset)
     public static String keyOrigNetUser(int subId)    { return "orig_net_user_" + subId; }
@@ -121,12 +123,14 @@ public final class Config {
                 .remove(keyLtePlus(subId))
                 .remove(keyS26Ua(subId))
                 .remove(keyEvs(subId))
+                .remove(keyUssdIms(subId))
                 .remove(keyBaseSaved(subId))
                 .remove(keyBaseVersion(subId))
                 .remove(keyBaseVolte(subId))
                 .remove(keyBaseVowifi(subId))
                 .remove(keyBaseVonr(subId))
                 .remove(keyBaseSa(subId))
+                .remove(keyBaseUssdIms(subId))
                 .remove(keyOrigNetUser(subId))
                 .remove(keyOrigNetCarrier(subId))
                 .remove(keyOrigEndcOff(subId))
@@ -140,15 +144,17 @@ public final class Config {
         public final boolean vowifi;
         public final boolean vonr;
         public final boolean sa;
+        public final boolean ussdIms;
         public final String version;
         public final boolean hasOverride;
 
         public Baseline(boolean volte, boolean vowifi, boolean vonr, boolean sa,
-                        String version, boolean hasOverride) {
+                        boolean ussdIms, String version, boolean hasOverride) {
             this.volte = volte;
             this.vowifi = vowifi;
             this.vonr = vonr;
             this.sa = sa;
+            this.ussdIms = ussdIms;
             this.version = version == null ? "" : version;
             this.hasOverride = hasOverride;
         }
@@ -174,7 +180,8 @@ public final class Config {
                     "carrier_volte_available_bool",
                     "carrier_wfc_ims_available_bool",
                     "vonr_enabled_bool",
-                    "carrier_nr_availabilities_int_array");
+                    "carrier_nr_availabilities_int_array",
+                    "carrier_ussd_method_int");
             if (b != null) {
                 boolean hasOverride = b.getInt(CONFIG_VERSION_KEY, 0) > 0;
                 String ver = b.getString("carrier_config_version_string", "");
@@ -183,6 +190,8 @@ public final class Config {
                     boolean vowifi = b.getBoolean("carrier_wfc_ims_available_bool", false);
                     boolean vonr = b.getBoolean("vonr_enabled_bool", false);
                     boolean sa = hasNrSa(b.getIntArray("carrier_nr_availabilities_int_array"));
+                    int ussdMethod = b.getInt("carrier_ussd_method_int", 0);
+                    boolean ussdIms = (ussdMethod == 1 || ussdMethod == 3);
                     p.edit()
                             .putBoolean(keyBaseSaved(subId), true)
                             .putString(keyBaseVersion(subId), ver == null ? "" : ver)
@@ -190,8 +199,9 @@ public final class Config {
                             .putBoolean(keyBaseVowifi(subId), vowifi)
                             .putBoolean(keyBaseVonr(subId), vonr)
                             .putBoolean(keyBaseSa(subId), sa)
+                            .putBoolean(keyBaseUssdIms(subId), ussdIms)
                             .apply();
-                    return new Baseline(volte, vowifi, vonr, sa, ver, false);
+                    return new Baseline(volte, vowifi, vonr, sa, ussdIms, ver, false);
                 }
                 if (p.getBoolean(keyBaseSaved(subId), false)) {
                     return new Baseline(
@@ -199,10 +209,11 @@ public final class Config {
                             p.getBoolean(keyBaseVowifi(subId), false),
                             p.getBoolean(keyBaseVonr(subId), false),
                             p.getBoolean(keyBaseSa(subId), false),
+                            p.getBoolean(keyBaseUssdIms(subId), false),
                             p.getString(keyBaseVersion(subId), ver),
                             true);
                 }
-                return new Baseline(false, false, false, false, ver, true);
+                return new Baseline(false, false, false, false, false, ver, true);
             }
         } catch (Throwable ignored) {}
 
@@ -212,10 +223,11 @@ public final class Config {
                     p.getBoolean(keyBaseVowifi(subId), false),
                     p.getBoolean(keyBaseVonr(subId), false),
                     p.getBoolean(keyBaseSa(subId), false),
+                    p.getBoolean(keyBaseUssdIms(subId), false),
                     p.getString(keyBaseVersion(subId), ""),
                     p.getBoolean(keyOn(subId), false));
         }
-        return new Baseline(false, false, false, false, "", p.getBoolean(keyOn(subId), false));
+        return new Baseline(false, false, false, false, false, "", p.getBoolean(keyOn(subId), false));
     }
 
     private static boolean hasNrSa(int[] arr) {
@@ -309,9 +321,10 @@ public final class Config {
      * Build merged CarrierConfig overrides (volte-toggle + vvb2060/Ims v3.1 + Samsung S26 CARRIER_DB).
      */
     public static PersistableBundle build(boolean volte, boolean vonr, boolean sa, boolean vowifi,
-                                          boolean wfcRoaming, boolean vt, boolean ut, boolean crossSim,
-                                          boolean allowApn, boolean ltePlus, String imsUserAgent,
-                                          boolean evs, CarrierDb.Entry entry, String plmn) {
+                                          boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+                                          boolean crossSim, boolean allowApn, boolean ltePlus,
+                                          String imsUserAgent, boolean evs,
+                                          CarrierDb.Entry entry, String plmn) {
         PersistableBundle b = new PersistableBundle();
         b.putInt(CONFIG_VERSION_KEY, CONFIG_VERSION);
 
@@ -451,9 +464,16 @@ public final class Config {
                 if (entry.minSe > 0) {
                     b.putInt("imsvoice.minimum_session_expires_timer_sec_int", entry.minSe);
                 }
-                if (entry.ussi) {
-                    b.putBoolean("imsss.network_initiated_ussd_over_ims_supported_bool", true);
-                }
+            }
+
+            // USSD over IMS (3GPP USSI) with automatic 3G/2G CS fallback:
+            // 1 = USSD_OVER_IMS_PREFERRED (Samsung "PSCS"): uses IMS on 4G/5G/VoWiFi, silent-redials
+            // over 3G CS on SIP 380 / CSFB_REQ (146), and runs natively over 3G/2G when IMS is absent
+            // (never 3 = USSD_OVER_IMS_ONLY, which blocks 3G USSD).
+            // 0 = USSD_OVER_CS_PREFERRED: prefers 3G/2G CS while keeping VoWiFi USSD when CS is absent.
+            b.putInt("carrier_ussd_method_int", ussdIms ? 1 : 0);
+            if (ussdIms || (entry != null && entry.ussi)) {
+                b.putBoolean("imsss.network_initiated_ussd_over_ims_supported_bool", true);
             }
 
             // UT / XCAP & BSF / GBA supplementary services configuration

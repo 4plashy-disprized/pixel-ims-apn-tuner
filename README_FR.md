@@ -78,6 +78,7 @@ Les smartphones Google Pixel n'activent par défaut la VoLTE, les appels Wi‑Fi
 | **ViLTE (appels vidéo 4G/5G)** | Active les appels vidéo natifs via l'application Téléphone sur le réseau mobile. |
 | **VoWiFi en itinérance** | Autorise les Appels Wi‑Fi à l'étranger et débloque le choix du mode d'itinérance. |
 | **Services supplémentaires (UT / XCAP)** | Permet de gérer le renvoi d'appel et le double appel directement en 4G/Wi‑Fi sans repasser en 2G/3G. |
+| **USSD via IMS (4G / Wi-Fi, repli 3G)** | Envoie les codes USSD directement en 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) sans basculer en 3G, tout en conservant le repli automatique en 3G/2G si l'IMS est indisponible (*pré-coché selon `CARRIER_DB`*). |
 | **Cross-SIM / Appels de secours** | En double SIM, permet à une SIM sans réseau de passer des appels et SMS **via les données mobiles de la seconde SIM** (idéal avec une eSIM de voyage). |
 | **LTE+ / 4G+ (agrégation & icône)** | Supprime le seuil caché de largeur de bande du Pixel pour afficher `LTE+` / `4G+` dès qu'il y a agrégation de fréquences, et vérifie/active le nœud Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) sur Tensor (Pixel 6–10) s'il était désactivé. |
 | **Autoriser l'ajout d'APN dans les paramètres** | Déverrouille l'ajout et la modification manuels des APN dans les paramètres Android. |

@@ -29,6 +29,7 @@ public final class ImsQueryTool {
             "carrier_vt_available_bool",
             "carrier_wfc_ims_roaming_available_bool",
             "carrier_supports_ss_over_ut_bool",
+            "carrier_ussd_method_int",
             "carrier_cross_sim_ims_available_bool",
             "hide_lte_plus_data_icon_bool",
             "ims.ims_user_agent_string",
@@ -47,6 +48,7 @@ public final class ImsQueryTool {
         public final boolean vt;
         public final boolean wfcRoaming;
         public final boolean ut;
+        public final boolean ussi;
         public final boolean crossSim;
         public final boolean ltePlus;
         public final boolean s26Ua;
@@ -54,7 +56,7 @@ public final class ImsQueryTool {
 
         public SlotStatus(boolean imsRegistered, boolean hasConfig,
                           boolean volte, boolean vowifi, boolean vonr, boolean sa,
-                          boolean vt, boolean wfcRoaming, boolean ut,
+                          boolean vt, boolean wfcRoaming, boolean ut, boolean ussi,
                           boolean crossSim, boolean ltePlus, boolean s26Ua, boolean evs) {
             this.imsRegistered = imsRegistered;
             this.hasConfig = hasConfig;
@@ -65,6 +67,7 @@ public final class ImsQueryTool {
             this.vt = vt;
             this.wfcRoaming = wfcRoaming;
             this.ut = ut;
+            this.ussi = ussi;
             this.crossSim = crossSim;
             this.ltePlus = ltePlus;
             this.s26Ua = s26Ua;
@@ -73,7 +76,7 @@ public final class ImsQueryTool {
 
         public static SlotStatus fromImsOnly(boolean imsRegistered) {
             return new SlotStatus(imsRegistered, false,
-                    false, false, false, false, false, false, false, false, false, false, false);
+                    false, false, false, false, false, false, false, false, false, false, false, false);
         }
 
         public static SlotStatus parse(boolean imsRegistered, String cfgSpec) {
@@ -81,7 +84,7 @@ public final class ImsQueryTool {
                 return fromImsOnly(imsRegistered);
             }
             boolean volte = false, vowifi = false, vonr = false, sa = false;
-            boolean vt = false, wfcRoaming = false, ut = false, crossSim = false, ltePlus = false, s26Ua = false, evs = false;
+            boolean vt = false, wfcRoaming = false, ut = false, ussi = false, crossSim = false, ltePlus = false, s26Ua = false, evs = false;
             for (String item : cfgSpec.split(",")) {
                 int eq = item.indexOf('=');
                 if (eq <= 0) continue;
@@ -95,6 +98,7 @@ public final class ImsQueryTool {
                     case "vt":        vt = v; break;
                     case "wfc_roam":  wfcRoaming = v; break;
                     case "ut":        ut = v; break;
+                    case "ussi":      ussi = v; break;
                     case "cross_sim": crossSim = v; break;
                     case "lte_plus":  ltePlus = v; break;
                     case "s26_ua":    s26Ua = v; break;
@@ -102,7 +106,7 @@ public final class ImsQueryTool {
                 }
             }
             return new SlotStatus(imsRegistered, true,
-                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, crossSim, ltePlus, s26Ua, evs);
+                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim, ltePlus, s26Ua, evs);
         }
 
         /** Formats compact summary of features currently active in effective CarrierConfig. */
@@ -115,6 +119,7 @@ public final class ImsQueryTool {
             if (vt) tags.add("ViLTE");
             if (wfcRoaming) tags.add("WFC Roam");
             if (ut) tags.add("UT");
+            if (ussi) tags.add("USSI");
             if (crossSim) tags.add("Cross-SIM");
             if (ltePlus) tags.add("LTE+");
             if (s26Ua) tags.add("S26 UA");
@@ -245,6 +250,8 @@ public final class ImsQueryTool {
         boolean vt = b.getBoolean("carrier_vt_available_bool", false);
         boolean wfcRoam = b.getBoolean("carrier_wfc_ims_roaming_available_bool", false);
         boolean ut = b.getBoolean("carrier_supports_ss_over_ut_bool", false);
+        int ussdMethod = b.getInt("carrier_ussd_method_int", 0);
+        boolean ussi = (ussdMethod == 1 || ussdMethod == 3);
         boolean crossSim = b.getBoolean("carrier_cross_sim_ims_available_bool", false);
         boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
         String ua = b.getString("ims.ims_user_agent_string", "");
@@ -258,6 +265,7 @@ public final class ImsQueryTool {
                 + ",vt=" + (vt ? 1 : 0)
                 + ",wfc_roam=" + (wfcRoam ? 1 : 0)
                 + ",ut=" + (ut ? 1 : 0)
+                + ",ussi=" + (ussi ? 1 : 0)
                 + ",cross_sim=" + (crossSim ? 1 : 0)
                 + ",lte_plus=" + (ltePlus ? 1 : 0)
                 + ",s26_ua=" + (s26Ua ? 1 : 0)

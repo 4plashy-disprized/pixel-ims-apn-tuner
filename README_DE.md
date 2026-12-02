@@ -78,6 +78,7 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 | **ViLTE (4G/5G-Videoanrufe)** | Aktiviert native Mobilfunk-Videoanrufe direkt in der Telefon-App (sofern vom Anbieter unterstützt). |
 | **VoWiFi im Roaming** | Erlaubt WLAN-Anrufe im Ausland und schaltet die Roaming-Auswahl frei. |
 | **Zusatzdienste (UT / XCAP)** | Ermöglicht Rufweiterleitung, Anklopfen und Anrufsperren direkt über 4G/WLAN statt 2G/3G. |
+| **USSD über IMS (4G / WLAN, 3G-Fallback)** | Sendet USSD-Codes direkt über 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) ohne Rückfall ins 3G-Netz – mit automatischem 3G/2G-Fallback, falls IMS nicht verfügbar ist (*automatisch per `CARRIER_DB` vorausgewählt*). |
 | **Cross-SIM / Backup-Anrufe** | Ermöglicht bei Dual-SIM Anrufe und SMS der ersten SIM **über die mobilen Daten der zweiten SIM**, wenn die erste SIM kein Netz hat (ideal mit Reise-eSIM im Ausland). |
 | **LTE+ / 4G+ (Kanalbündelung & Symbol)** | Entfernt Pixels versteckte Bandbreitenschwelle für das `LTE+`- / `4G+`-Symbol und prüft/aktiviert auf Tensor-Pixels (Pixel 6–10) zusätzlich den Samsung-Shannon-RIL-Knoten `LTE_CA_ENABLEMENT` (`12300`), falls Carrier Aggregation im RIL deaktiviert war. |
 | **Hinzufügen von APNs in den Einstellungen erlauben** | Entsperrt das manuelle Anlegen und Bearbeiten von APNs in den Systemeinstellungen. |

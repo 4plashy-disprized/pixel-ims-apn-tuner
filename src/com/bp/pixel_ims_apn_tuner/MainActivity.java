@@ -412,11 +412,13 @@ public class MainActivity extends Activity {
 
         final boolean defS26Ua      = !inGoogle;
         final boolean defEvs        = inDb && dbEntry.evsEnabled;
+        final boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
         final boolean valS26Ua      = p.getBoolean(Config.keyS26Ua(subId), defS26Ua);
         final boolean valEvs        = p.getBoolean(Config.keyEvs(subId), defEvs);
         final boolean valVt         = p.getBoolean(Config.keyVt(subId), true);
         final boolean valWfcRoaming = p.getBoolean(Config.keyWfcRoaming(subId), true);
         final boolean valUt         = p.getBoolean(Config.keyUt(subId), true);
+        final boolean valUssdIms    = p.getBoolean(Config.keyUssdIms(subId), defUssdIms);
         final boolean valCrossSim   = p.getBoolean(Config.keyCrossSim(subId), true);
         final boolean valLtePlus    = p.getBoolean(Config.keyLtePlus(subId), true);
         final boolean valAllowApn   = p.getBoolean(Config.keyAllowApn(subId), true);
@@ -433,6 +435,7 @@ public class MainActivity extends Activity {
         final CheckBox cbVt         = simCheck(getString(R.string.opt_vt),          valVt,         false, false, Config.keyVt(subId));
         final CheckBox cbWfcRoaming = simCheck(getString(R.string.opt_wfc_roaming), valWfcRoaming, false, false, Config.keyWfcRoaming(subId));
         final CheckBox cbUt         = simCheck(getString(R.string.opt_ut),          valUt,         false, false, Config.keyUt(subId));
+        final CheckBox cbUssdIms    = simCheck(getString(R.string.opt_ussd_ims),    valUssdIms,    false, false, Config.keyUssdIms(subId));
         final CheckBox cbCrossSim   = simCheck(getString(R.string.opt_cross_sim),   valCrossSim,   false, false, Config.keyCrossSim(subId));
         final CheckBox cbLtePlus    = simCheck(getString(R.string.opt_lte_plus),    valLtePlus,    false, false, Config.keyLtePlus(subId));
         final CheckBox cbAllowApn   = simCheck(getString(R.string.opt_allow_apn),   valAllowApn,   false, false, Config.keyAllowApn(subId));
@@ -460,6 +463,7 @@ public class MainActivity extends Activity {
         advBody.addView(cbVt);
         advBody.addView(cbWfcRoaming);
         advBody.addView(cbUt);
+        advBody.addView(cbUssdIms);
         advBody.addView(cbCrossSim);
         advBody.addView(cbLtePlus);
         advBody.addView(cbAllowApn);
@@ -499,6 +503,7 @@ public class MainActivity extends Activity {
         cbVt.setOnCheckedChangeListener(onOptionChanged);
         cbWfcRoaming.setOnCheckedChangeListener(onOptionChanged);
         cbUt.setOnCheckedChangeListener(onOptionChanged);
+        cbUssdIms.setOnCheckedChangeListener(onOptionChanged);
         cbCrossSim.setOnCheckedChangeListener(onOptionChanged);
         cbLtePlus.setOnCheckedChangeListener(onOptionChanged);
         cbAllowApn.setOnCheckedChangeListener(onOptionChanged);
@@ -523,6 +528,7 @@ public class MainActivity extends Activity {
                         .putBoolean(Config.keyVt(subId),         cbVt.isChecked())
                         .putBoolean(Config.keyWfcRoaming(subId), cbWfcRoaming.isChecked())
                         .putBoolean(Config.keyUt(subId),         cbUt.isChecked())
+                        .putBoolean(Config.keyUssdIms(subId),    cbUssdIms.isChecked())
                         .putBoolean(Config.keyCrossSim(subId),   cbCrossSim.isChecked())
                         .putBoolean(Config.keyLtePlus(subId),    cbLtePlus.isChecked())
                         .putBoolean(Config.keyAllowApn(subId),   cbAllowApn.isChecked())
@@ -787,6 +793,7 @@ public class MainActivity extends Activity {
         boolean lockVonr   = inGoogle && base.vonr;
         boolean lockSa     = inGoogle && base.sa;
         boolean defEvs     = inDb && dbEntry.evsEnabled;
+        boolean defUssdIms = inDb ? dbEntry.ussi : base.ussdIms;
 
         p.edit()
                 .putBoolean(Config.keyVolte(subId),      lockVolte  ? true  : p.getBoolean(Config.keyVolte(subId), defVolte))
@@ -799,6 +806,7 @@ public class MainActivity extends Activity {
                 .putBoolean(Config.keyVt(subId),         p.getBoolean(Config.keyVt(subId), true))
                 .putBoolean(Config.keyWfcRoaming(subId), p.getBoolean(Config.keyWfcRoaming(subId), true))
                 .putBoolean(Config.keyUt(subId),         p.getBoolean(Config.keyUt(subId), true))
+                .putBoolean(Config.keyUssdIms(subId),    p.getBoolean(Config.keyUssdIms(subId), defUssdIms))
                 .putBoolean(Config.keyCrossSim(subId),   p.getBoolean(Config.keyCrossSim(subId), true))
                 .putBoolean(Config.keyLtePlus(subId),    p.getBoolean(Config.keyLtePlus(subId), true))
                 .putBoolean(Config.keyAllowApn(subId),   p.getBoolean(Config.keyAllowApn(subId), true))
