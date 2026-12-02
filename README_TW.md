@@ -4,7 +4,7 @@
 
 **在 Google Pixel 6–11 上一鍵開啟 VoLTE、VoWiFi、VoNR（5G 通話）、5G SA 並自動寫入電信業者 APN 設定檔 —— 免 Root、免電腦、免安裝外部 Shizuku。**
 
-📦 下載：**[Releases → pixel-ims-apn-tuner.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
+📦 下載：**[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
 
 ---
 

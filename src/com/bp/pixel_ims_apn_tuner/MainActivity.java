@@ -918,14 +918,28 @@ public class MainActivity extends Activity {
         super.attachBaseContext(L.wrap(base));
     }
 
-    /** Title + language selector button in the top-right corner. */
+    /** Title + installed version subtitle + language selector button in the top-right corner. */
     private View headerRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout titleBox = new LinearLayout(this);
+        titleBox.setOrientation(LinearLayout.VERTICAL);
         TextView title = text(getString(R.string.app_name), 24, true, null);
-        row.addView(title, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        title.setPadding(0, 0, 0, 0);
+        titleBox.addView(title);
+        String ver = appVersionLabel();
+        if (!ver.isEmpty()) {
+            TextView verView = text(ver, 12, false, muted());
+            verView.setPadding(0, dp(2), 0, dp(2));
+            titleBox.addView(verView);
+        }
+        LinearLayout.LayoutParams lpTitle = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lpTitle.rightMargin = dp(8);
+        row.addView(titleBox, lpTitle);
+
         Button lang = new Button(this);
         lang.setText(L.NAMES[L.index(this)] + "  ▾");
         lang.setAllCaps(false);
@@ -934,6 +948,16 @@ public class MainActivity extends Activity {
         });
         row.addView(lang);
         return row;
+    }
+
+    private String appVersionLabel() {
+        try {
+            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            if (v != null && !v.isEmpty()) {
+                return (v.startsWith("v") || v.startsWith("V")) ? v : ("v" + v);
+            }
+        } catch (Throwable ignored) {}
+        return "";
     }
 
     private void pickLanguage() {

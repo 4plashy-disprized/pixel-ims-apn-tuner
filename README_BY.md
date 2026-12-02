@@ -4,7 +4,7 @@
 
 **Уключэнне VoLTE, VoWiFi, VoNR (званкоў 5G), 5G SA і аўтаматычная налада аператарскіх пунктаў доступу APN на смартфонах Google Pixel 6–11 — без Root-правоў, без камп'ютара і без старонніх утыліт (Shizuku).**
 
-📦 Спампаваць: **[Releases → pixel-ims-apn-tuner.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
+📦 Спампаваць: **[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
 
 ---
 

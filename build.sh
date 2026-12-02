@@ -26,28 +26,54 @@ fi
 BT="$SDK/build-tools/36.0.0"
 AJ="$SDK/platforms/android-36/android.jar"
 OUT=build
-APK=pixel-ims-apn-tuner.apk
+APK="${APK_OUT:-pixel-ims-apn-tuner.apk}"
 MIN=31
 TARGET=34
 
-# Resolve VERSION_NAME (env -> exact git tag on HEAD -> AndroidManifest.xml)
-if [[ -z "${VERSION_NAME:-}" ]]; then
-    HEAD_TAG="$(git describe --tags --exact-match HEAD 2>/dev/null || true)"
-    if [[ "$HEAD_TAG" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z._-]+)?)$ ]]; then
-        VERSION_NAME="${BASH_REMATCH[1]}"
+semver_code() {
+    if [[ "$1" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+        echo $(( 10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]} ))
     else
-        VERSION_NAME="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
-        VERSION_NAME="${VERSION_NAME:-1.0.3}"
+        echo 0
+    fi
+}
+
+first_semver_tag() {
+    local t
+    while IFS= read -r t; do
+        if [[ "$t" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z._-]+)?)$ ]]; then
+            echo "${BASH_REMATCH[1]}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Resolve VERSION_NAME (env -> exact semver tag on HEAD -> newer of merged git tag & AndroidManifest.xml)
+if [[ -z "${VERSION_NAME:-}" ]]; then
+    HEAD_VER="$(git tag --points-at HEAD --sort=-v:refname 2>/dev/null | first_semver_tag || true)"
+    if [[ -n "$HEAD_VER" ]]; then
+        VERSION_NAME="$HEAD_VER"
+    else
+        MF_VER="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
+        MF_VER="${MF_VER:-1.0.4}"
+        TAG_VER="$(git tag --merged HEAD --sort=-v:refname 2>/dev/null | first_semver_tag || true)"
+        if [[ -n "$TAG_VER" && "$(semver_code "$TAG_VER")" -gt "$(semver_code "$MF_VER")" ]]; then
+            VERSION_NAME="$TAG_VER"
+        else
+            VERSION_NAME="$MF_VER"
+        fi
     fi
 fi
 
 # Resolve monotonic integer VERSION_CODE (env -> MAJOR*10000 + MINOR*100 + PATCH -> AndroidManifest.xml)
 if [[ -z "${VERSION_CODE:-}" ]]; then
-    if [[ "$VERSION_NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
-        VERSION_CODE=$(( 10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]} ))
+    CALC_CODE="$(semver_code "$VERSION_NAME")"
+    if [[ "$CALC_CODE" -gt 0 ]]; then
+        VERSION_CODE="$CALC_CODE"
     else
         VERSION_CODE="$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
-        VERSION_CODE="${VERSION_CODE:-10003}"
+        VERSION_CODE="${VERSION_CODE:-10004}"
     fi
 fi
 

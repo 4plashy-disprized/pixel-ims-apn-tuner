@@ -4,7 +4,7 @@
 
 **Ative VoLTE, VoWiFi, VoNR (chamadas 5G), 5G SA e perfis automáticos de APN de operadora no Google Pixel 6–11 — sem Root, sem PC e sem aplicativos externos (Shizuku).**
 
-📦 Baixar: **[Releases → pixel-ims-apn-tuner.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
+📦 Baixar: **[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
 
 ---
 

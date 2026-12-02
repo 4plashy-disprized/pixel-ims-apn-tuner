@@ -4,7 +4,7 @@
 
 **Google Pixel 6–11에서 루팅 없이, PC 없이, 외부 앱(Shizuku) 없이 VoLTE, VoWiFi, VoNR(5G 통화), 5G SA 및 통신사 APN 프로필을 자동으로 설정합니다.**
 
-📦 다운로드: **[Releases → pixel-ims-apn-tuner.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
+📦 다운로드: **[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
 
 ---
 

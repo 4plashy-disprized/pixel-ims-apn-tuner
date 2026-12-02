@@ -4,7 +4,7 @@
 
 **Google Pixel 6〜11 で VoLTE・VoWiFi・VoNR（5G 通話）・5G SA の有効化とキャリア APN プロファイルの自動設定を行うスタンドアロンアプリ — Root 不要・PC 不要・外部ツール（Shizuku）不要。**
 
-📦 ダウンロード：**[Releases → pixel-ims-apn-tuner.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
+📦 ダウンロード：**[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
 
 ---
 

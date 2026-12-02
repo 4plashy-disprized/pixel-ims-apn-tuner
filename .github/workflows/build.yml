@@ -130,8 +130,15 @@ jobs:
           echo "$CERTS"
           SHA256="$(printf '%s\n' "$CERTS" | sed -n 's/.*SHA-256 digest: \([0-9a-fA-F]*\).*/\1/p' | head -n 1)"
           SIZE="$(wc -c < pixel-ims-apn-tuner.apk | tr -d ' ')"
+          APK_ASSET="pixel-ims-apn-tuner-v${VNAME}.apk"
+          cp -f pixel-ims-apn-tuner.apk "$APK_ASSET"
+          {
+            echo "VNAME=$VNAME"
+            echo "APK_ASSET=$APK_ASSET"
+          } >> "$GITHUB_ENV"
           {
             echo "### APK Build Summary"
+            echo "- **Asset:** \`$APK_ASSET\`"
             echo "- **Version:** \`$VNAME\` (\`versionCode=$VCODE\`)"
             echo "- **Size:** \`$SIZE\` bytes"
             echo "- **Signer SHA-256:** \`$SHA256\`"
@@ -144,8 +151,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: pixel-ims-apn-tuner
-          path: pixel-ims-apn-tuner.apk
+          name: pixel-ims-apn-tuner-v${{ env.VNAME }}
+          path: ${{ env.APK_ASSET }}
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -154,7 +161,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$REL_TAG" >/dev/null 2>&1; then
-            gh release upload "$REL_TAG" pixel-ims-apn-tuner.apk --clobber
+            gh release upload "$REL_TAG" "$APK_ASSET" --clobber
           else
-            gh release create "$REL_TAG" pixel-ims-apn-tuner.apk --title "$REL_TAG" --generate-notes
+            gh release create "$REL_TAG" "$APK_ASSET" --title "$REL_TAG" --generate-notes
           fi
