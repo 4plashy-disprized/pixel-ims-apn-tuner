@@ -354,7 +354,7 @@ public class MainActivity extends Activity {
         c.addView(text("subId " + subId + " · slot " + slot
                 + (plmn.isEmpty() ? "" : " · PLMN " + plmn), 11, false, muted()));
 
-        CarrierDb.Entry dbEntry = CarrierDb.lookup(this, plmn);
+        CarrierDb.Entry dbEntry = CarrierDb.lookup(this, subId, plmn);
         Config.Baseline base = Config.readBaseline(this, subId);
 
         if (dbEntry != null) {
@@ -767,7 +767,7 @@ public class MainActivity extends Activity {
         final int subId = si.getSubscriptionId();
         final SharedPreferences p = Config.prefs(this);
         String plmn = CarrierDb.resolvePlmn(this, si);
-        CarrierDb.Entry dbEntry = CarrierDb.lookup(this, plmn);
+        CarrierDb.Entry dbEntry = CarrierDb.lookup(this, subId, plmn);
         Config.Baseline base = Config.readBaseline(this, subId);
 
         boolean inDb = dbEntry != null;

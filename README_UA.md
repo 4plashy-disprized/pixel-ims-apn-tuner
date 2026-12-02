@@ -169,14 +169,14 @@
 1. **Файли Google Pixel** (`./firmware/pixel/CarrierSettings/`): `carrier_list.pb`, `others.pb` та всі `*.pb`.
    - **Зі смартфона Pixel через ADB (без Root):** `adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings`
    - **Або з офіційного образу прошивки Pixel** ([developers.google.com/android/images](https://developers.google.com/android/images) → розпакувати `product.img` → `etc/CarrierSettings/`).
-2. **Файли Samsung One UI на модемі Shannon** (`./firmware/samsung/`): `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `apns-conf.xml` та (необов'язково) `build.prop`.
+2. **Файли Samsung One UI на модемі Shannon** (`./firmware/samsung/`): `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `globalsettings.json`, `apns-conf.xml` та (необов'язково) `build.prop`.
    - **Зі смартфона Samsung Exynos/Shannon (наприклад, S24/S25/S26 серії `B`, без Root):**
      ```sh
      mkdir -p firmware/samsung
      adb pull /system/etc/apns-conf.xml firmware/samsung/
      adb pull /system/build.prop firmware/samsung/
      adb pull /system/priv-app/imsservice/imsservice.apk /tmp/imsservice.apk
-     unzip -j /tmp/imsservice.apk "res/raw/mnomap.json" "res/raw/imsswitch.json" "res/raw/imsprofile.json" -d firmware/samsung/
+     unzip -j /tmp/imsservice.apk "res/raw/mnomap.json" "res/raw/imsswitch.json" "res/raw/imsprofile.json" "res/raw/globalsettings.json" -d firmware/samsung/
      ```
    - **Або з офіційної прошивки Samsung** (`SM-S942B` `EUX` через `Bifrost` / `samloader` → `AP_*.tar.md5` → `super.img.lz4` → `system.img`).
 3. **Запуск:** `./generate-carrier-db.py --update && ./build.sh` *(теку `./firmware/` додано до `.gitignore` — сирі файли прошивок не можна комітити у Git).*

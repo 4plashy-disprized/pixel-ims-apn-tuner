@@ -157,7 +157,7 @@ Kasama na ang `res/raw/carrier_db.json` sa repository. Kung nais mo itong i-rege
 <summary><b>Mga kailangang file at saan makukuha</b></summary>
 
 1. **Google Pixel** (`./firmware/pixel/CarrierSettings/`): `carrier_list.pb`, `others.pb`, at `*.pb` — kunin via ADB nang walang Root mula sa Pixel (`adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings`) o i-extract ang `product.img` mula sa opisyal na Pixel Factory Image ([developers.google.com/android/images](https://developers.google.com/android/images)).
-2. **Samsung One UI na may Exynos/Shannon modem** (`./firmware/samsung/`): `apns-conf.xml`, `build.prop` (opsyonal), at `mnomap.json`, `imsswitch.json`, `imsprofile.json` (mula sa `res/raw/` ng `/system/priv-app/imsservice/imsservice.apk`) — via `adb pull` nang walang Root mula sa Exynos Galaxy (S24/S25/S26 `B` model) o mula sa opisyal na Samsung firmware (`SM-S942B` gamit ang `Bifrost` / `samloader`).
+2. **Samsung One UI na may Exynos/Shannon modem** (`./firmware/samsung/`): `apns-conf.xml`, `build.prop` (opsyonal), at `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `globalsettings.json` (mula sa `res/raw/` ng `/system/priv-app/imsservice/imsservice.apk`) — via `adb pull` nang walang Root mula sa Exynos Galaxy (S24/S25/S26 `B` model) o mula sa opisyal na Samsung firmware (`SM-S942B` gamit ang `Bifrost` / `samloader`).
 3. **Patakbuhin:** `./generate-carrier-db.py --update && ./build.sh` *(nasa `.gitignore` ang `./firmware/` — huwag i-commit sa Git ang firmware files).*
 </details>
 

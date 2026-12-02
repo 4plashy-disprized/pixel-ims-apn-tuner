@@ -244,7 +244,7 @@ public class VolteInstrumentation extends Instrumentation {
             // 2. Provision all operator APNs from CARRIER_DB (when applying), or restore defaults on reset
             String apnSummary = "";
             String plmn = plmnArg.isEmpty() ? resolvePlmn(ctx, subId) : plmnArg;
-            CarrierDb.Entry entry = CarrierDb.lookup(ctx, plmn);
+            CarrierDb.Entry entry = CarrierDb.lookup(ctx, subId, plmn);
             if (want && apn && entry != null) {
                 ApnProvisioner.Result r = ApnProvisioner.provision(ctx, subId, entry);
                 if (r.provisioned) {
@@ -287,7 +287,6 @@ public class VolteInstrumentation extends Instrumentation {
             boolean useS26Ua = s26UaArg.isEmpty() ? !inGoogle : "true".equals(s26UaArg);
             boolean defaultEvs = (entry != null) && entry.evsEnabled;
             boolean useEvs = evsArg.isEmpty() ? defaultEvs : "true".equals(evsArg);
-            CarrierDb.EvsSpec evsSpec = entry != null ? entry.evsSpec : CarrierDb.DEFAULT_EVS_SPEC;
             int sipMtu = entry != null ? entry.sipMtu : CarrierDb.DEFAULT_SIP_MTU;
             String imsUserAgent = (want && useS26Ua)
                     ? (entry != null ? entry.imsUserAgent : CarrierDb.SAMSUNG_S26_IMS_UA)
@@ -308,7 +307,7 @@ public class VolteInstrumentation extends Instrumentation {
 
             PersistableBundle values = want
                     ? Config.build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, crossSim,
-                            allowApn, ltePlus, imsUserAgent, useEvs, evsSpec, sipMtu, plmn)
+                            allowApn, ltePlus, imsUserAgent, useEvs, entry, plmn)
                     : null;
             boolean persistent = applyCarrierConfig(ccm, subId, values);
 

@@ -90,6 +90,7 @@ public final class ApnProvisioner {
         boolean hasInfrastructureBitmask;
         boolean hasMtuV4;
         boolean hasMtuV6;
+        boolean hasMvnoColumns;
     }
 
     private static SchemaFlags probeSchema(ContentResolver cr) {
@@ -101,12 +102,36 @@ public final class ApnProvisioner {
                     if ("infrastructure_bitmask".equals(col)) flags.hasInfrastructureBitmask = true;
                     if ("mtu_v4".equals(col)) flags.hasMtuV4 = true;
                     if ("mtu_v6".equals(col)) flags.hasMtuV6 = true;
+                    if ("mvno_type".equals(col)) flags.hasMvnoColumns = true;
                 }
             }
         } catch (Throwable t) {
             Log.w(VolteInstrumentation.TAG, "Schema probe failed", t);
         }
         return flags;
+    }
+
+    private static String mvnoWhereSuffix(CarrierDb.Entry e, SchemaFlags flags) {
+        if (!flags.hasMvnoColumns) return "";
+        if (e.isMvno()) {
+            return " AND LOWER(mvno_type)=LOWER(?) AND LOWER(mvno_match_data)=LOWER(?)";
+        }
+        return " AND (mvno_type IS NULL OR mvno_type='')";
+    }
+
+    private static String[] withMvnoArgs(CarrierDb.Entry e, SchemaFlags flags, String... baseArgs) {
+        if (!flags.hasMvnoColumns || !e.isMvno()) return baseArgs;
+        String[] out = new String[baseArgs.length + 2];
+        System.arraycopy(baseArgs, 0, out, 0, baseArgs.length);
+        out[baseArgs.length] = e.mvnoType;
+        out[baseArgs.length + 1] = e.mvnoMatchData;
+        return out;
+    }
+
+    private static void putMvnoFields(ContentValues cv, CarrierDb.Entry e, SchemaFlags flags) {
+        if (!flags.hasMvnoColumns) return;
+        cv.put("mvno_type", e.isMvno() ? e.mvnoType : "");
+        cv.put("mvno_match_data", e.isMvno() ? e.mvnoMatchData : "");
     }
 
     private static List<Long> queryIds(ContentResolver cr, String where, String[] args) {
@@ -150,10 +175,11 @@ public final class ApnProvisioner {
 
     private static long upsertInternetApn(ContentResolver cr, int subId, CarrierDb.Entry e,
                                           CarrierDb.ApnSpec spec, SchemaFlags flags) {
+        String mvnoSql = mvnoWhereSuffix(e, flags);
         List<Long> ids = queryIds(
                 cr,
-                "numeric=? AND LOWER(type) LIKE '%default%' AND LOWER(apn)!='ims'",
-                new String[] { e.numeric });
+                "numeric=? AND LOWER(type) LIKE '%default%' AND LOWER(apn)!='ims'" + mvnoSql,
+                withMvnoArgs(e, flags, e.numeric));
 
         long keepId = ids.isEmpty() ? -1L : ids.get(0);
         for (int i = 1; i < ids.size(); i++) {
@@ -167,6 +193,7 @@ public final class ApnProvisioner {
         cv.put("mnc", e.mnc);
         cv.put("apn", spec.apn);
         putOptionalFields(cv, spec, flags);
+        putMvnoFields(cv, e, flags);
         cv.put("authtype", spec.authtype);
         cv.put("type", spec.type);
         cv.put("protocol", spec.protocol);
@@ -200,17 +227,18 @@ public final class ApnProvisioner {
         }
         List<Long> check = queryIds(
                 cr,
-                "numeric=? AND LOWER(apn)=LOWER(?) AND LOWER(type) LIKE '%default%'",
-                new String[] { e.numeric, spec.apn });
+                "numeric=? AND LOWER(apn)=LOWER(?) AND LOWER(type) LIKE '%default%'" + mvnoSql,
+                withMvnoArgs(e, flags, e.numeric, spec.apn));
         return check.isEmpty() ? -1L : check.get(0);
     }
 
     private static long upsertImsApn(ContentResolver cr, int subId, CarrierDb.Entry e,
                                      CarrierDb.ApnSpec spec, SchemaFlags flags) {
+        String mvnoSql = mvnoWhereSuffix(e, flags);
         List<Long> ids = queryIds(
                 cr,
-                "numeric=? AND (LOWER(apn)=LOWER(?) OR LOWER(type) LIKE '%ims%')",
-                new String[] { e.numeric, spec.apn });
+                "numeric=? AND (LOWER(apn)=LOWER(?) OR LOWER(type) LIKE '%ims%')" + mvnoSql,
+                withMvnoArgs(e, flags, e.numeric, spec.apn));
 
         long keepId = ids.isEmpty() ? -1L : ids.get(0);
         for (int i = 1; i < ids.size(); i++) {
@@ -227,6 +255,7 @@ public final class ApnProvisioner {
         cv.put("mnc", e.mnc);
         cv.put("apn", spec.apn);
         putOptionalFields(cv, spec, flags);
+        putMvnoFields(cv, e, flags);
         cv.put("type", "ims");
         cv.put("protocol", spec.protocol);
         cv.put("roaming_protocol", spec.roamingProtocol);
@@ -259,17 +288,18 @@ public final class ApnProvisioner {
         }
         List<Long> check = queryIds(
                 cr,
-                "numeric=? AND (LOWER(apn)=LOWER(?) OR LOWER(type) LIKE '%ims%')",
-                new String[] { e.numeric, spec.apn });
+                "numeric=? AND (LOWER(apn)=LOWER(?) OR LOWER(type) LIKE '%ims%')" + mvnoSql,
+                withMvnoArgs(e, flags, e.numeric, spec.apn));
         return check.isEmpty() ? -1L : check.get(0);
     }
 
     private static long upsertExtraApn(ContentResolver cr, int subId, CarrierDb.Entry e,
                                        CarrierDb.ApnSpec spec, SchemaFlags flags) {
+        String mvnoSql = mvnoWhereSuffix(e, flags);
         List<Long> ids = queryIds(
                 cr,
-                "numeric=? AND (LOWER(type)=LOWER(?) OR (LOWER(apn)=LOWER(?) AND LOWER(type)=LOWER(?)))",
-                new String[] { e.numeric, spec.type, spec.apn, spec.type });
+                "numeric=? AND (LOWER(type)=LOWER(?) OR (LOWER(apn)=LOWER(?) AND LOWER(type)=LOWER(?)))" + mvnoSql,
+                withMvnoArgs(e, flags, e.numeric, spec.type, spec.apn, spec.type));
 
         long keepId = ids.isEmpty() ? -1L : ids.get(0);
         for (int i = 1; i < ids.size(); i++) {
@@ -283,6 +313,7 @@ public final class ApnProvisioner {
         cv.put("mnc", e.mnc);
         cv.put("apn", spec.apn);
         putOptionalFields(cv, spec, flags);
+        putMvnoFields(cv, e, flags);
         cv.put("authtype", spec.authtype);
         cv.put("type", spec.type);
         cv.put("protocol", spec.protocol);
@@ -316,8 +347,8 @@ public final class ApnProvisioner {
         }
         List<Long> check = queryIds(
                 cr,
-                "numeric=? AND LOWER(apn)=LOWER(?) AND LOWER(type)=LOWER(?)",
-                new String[] { e.numeric, spec.apn, spec.type });
+                "numeric=? AND LOWER(apn)=LOWER(?) AND LOWER(type)=LOWER(?)" + mvnoSql,
+                withMvnoArgs(e, flags, e.numeric, spec.apn, spec.type));
         return check.isEmpty() ? -1L : check.get(0);
     }
 

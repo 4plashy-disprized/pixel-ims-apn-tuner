@@ -157,7 +157,7 @@ ADB が準備完了の状態で SIM カードの **「リセット」** をタ�
 <summary><b>必要なファイルと入手方法</b></summary>
 
 1. **Google Pixel 側ファイル**（`./firmware/pixel/CarrierSettings/`）：`carrier_list.pb`、`others.pb`、`*.pb` — Root 不要で実機から `adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings` で取得するか、公式 Pixel ファクトリーイメージ（[developers.google.com/android/images](https://developers.google.com/android/images)）の `product.img` から展開します。
-2. **Samsung One UI（Exynos / Shannon モデム機）側ファイル**（`./firmware/samsung/`）：`/system/etc/apns-conf.xml`、`/system/build.prop`（任意）、および `/system/priv-app/imsservice/imsservice.apk` 内の `res/raw/{mnomap,imsswitch,imsprofile}.json` — Exynos 版 Galaxy（S24/S25/S26 の `B` 型番など）から Root 不要で `adb pull` するか、`Bifrost` / `samloader` 等で取得した公式ファームウェア（`SM-S942B` など）の `system.img` から展開します。
+2. **Samsung One UI（Exynos / Shannon モデム機）側ファイル**（`./firmware/samsung/`）：`/system/etc/apns-conf.xml`、`/system/build.prop`（任意）、および `/system/priv-app/imsservice/imsservice.apk` 内の `res/raw/{mnomap,imsswitch,imsprofile,globalsettings}.json` — Exynos 版 Galaxy（S24/S25/S26 の `B` 型番など）から Root 不要で `adb pull` するか、`Bifrost` / `samloader` 等で取得した公式ファームウェア（`SM-S942B` など）の `system.img` から展開します。
 3. **実行：** `./generate-carrier-db.py --update && ./build.sh`（`./firmware/` は `.gitignore` 済みです。ライセンス保護のため生ファームウェアは Git にコミットしないでください）。
 </details>
 

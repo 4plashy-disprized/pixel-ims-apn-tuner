@@ -157,7 +157,7 @@ ADB가 준비된 상태에서 SIM 카드의 **「재설정」** 버튼을 누르
 <summary><b>필요한 파일 목록 및 추출 방법</b></summary>
 
 1. **Google Pixel 파일** (`./firmware/pixel/CarrierSettings/`): `carrier_list.pb`, `others.pb`, `*.pb` — 루팅 없이 Pixel 기기에서 `adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings`로 가져오거나, 공식 Pixel 팩토리 이미지([developers.google.com/android/images](https://developers.google.com/android/images))의 `product.img`에서 추출합니다.
-2. **Samsung One UI (Exynos / Shannon 모뎀 기기) 파일** (`./firmware/samsung/`): `/system/etc/apns-conf.xml`, `/system/build.prop`(선택), 그리고 `/system/priv-app/imsservice/imsservice.apk` 내부 `res/raw/`의 `mnomap.json`, `imsswitch.json`, `imsprofile.json` — 엑시노스 탑재 갤럭시(S24/S25/S26 `B` 모델 등)에서 루팅 없이 `adb pull` + `unzip`으로 추출하거나, `Bifrost` / `samloader`로 받은 공식 펌웨어(`SM-S942B` 등)의 `system.img`에서 추출합니다.
+2. **Samsung One UI (Exynos / Shannon 모뎀 기기) 파일** (`./firmware/samsung/`): `/system/etc/apns-conf.xml`, `/system/build.prop`(선택), 그리고 `/system/priv-app/imsservice/imsservice.apk` 내부 `res/raw/`의 `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `globalsettings.json` — 엑시노스 탑재 갤럭시(S24/S25/S26 `B` 모델 등)에서 루팅 없이 `adb pull` + `unzip`으로 추출하거나, `Bifrost` / `samloader`로 받은 공식 펌웨어(`SM-S942B` 등)의 `system.img`에서 추출합니다.
 3. **실행:** `./generate-carrier-db.py --update && ./build.sh` *(라이선스 보호를 위해 `./firmware/` 폴더는 `.gitignore`에 등록되어 있으며 Git에 커밋하면 안 됩니다).*
 </details>
 

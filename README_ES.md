@@ -157,7 +157,7 @@ Sin un APN `ims` dedicado (o con un APN creado a mano cuya máscara queda en `0`
 <summary><b>Archivos necesarios y cómo obtenerlos</b></summary>
 
 1. **Google Pixel** (`./firmware/pixel/CarrierSettings/`): `carrier_list.pb`, `others.pb` y `*.pb` — extráelos por ADB sin Root desde cualquier Pixel (`adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings`) o desde la imagen oficial de Pixel (`product.img` en [developers.google.com/android/images](https://developers.google.com/android/images)).
-2. **Samsung One UI con módem Exynos/Shannon** (`./firmware/samsung/`): `apns-conf.xml`, `build.prop` (opcional) y `mnomap.json`, `imsswitch.json`, `imsprofile.json` (dentro de `res/raw/` en `/system/priv-app/imsservice/imsservice.apk`) — mediante `adb pull` sin Root desde un Galaxy Exynos (S24/S25/S26 serie `B`) o extrayendo `system.img` del firmware oficial (`SM-S942B` con `Bifrost` / `samloader`).
+2. **Samsung One UI con módem Exynos/Shannon** (`./firmware/samsung/`): `apns-conf.xml`, `build.prop` (opcional) y `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `globalsettings.json` (dentro de `res/raw/` en `/system/priv-app/imsservice/imsservice.apk`) — mediante `adb pull` sin Root desde un Galaxy Exynos (S24/S25/S26 serie `B`) o extrayendo `system.img` del firmware oficial (`SM-S942B` con `Bifrost` / `samloader`).
 3. **Ejecutar:** `./generate-carrier-db.py --update && ./build.sh` *(la carpeta `./firmware/` está en `.gitignore`; no subas volcados de firmware a Git).*
 </details>
 

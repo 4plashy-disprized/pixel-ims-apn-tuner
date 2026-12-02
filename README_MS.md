@@ -157,7 +157,7 @@ Tanpa APN `ims` khusus (atau APN manual dengan bitmask `0` = semua rangkaian ter
 <summary><b>Fail yang diperlukan &amp; cara mendapatkannya</b></summary>
 
 1. **Google Pixel** (`./firmware/pixel/CarrierSettings/`): `carrier_list.pb`, `others.pb` dan `*.pb` — salin melalui ADB tanpa Root dari Pixel (`adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings`) atau ekstrak `product.img` daripada imej rasmi Pixel ([developers.google.com/android/images](https://developers.google.com/android/images)).
-2. **Samsung One UI bermodem Exynos/Shannon** (`./firmware/samsung/`): `apns-conf.xml`, `build.prop` (pilihan) serta `mnomap.json`, `imsswitch.json`, `imsprofile.json` (di dalam `res/raw/` bagi `/system/priv-app/imsservice/imsservice.apk`) — melalui `adb pull` tanpa Root daripada Galaxy Exynos (S24/S25/S26 siri `B`) atau daripada arkib perisian tegar rasmi (`SM-S942B` melalui `Bifrost` / `samloader`).
+2. **Samsung One UI bermodem Exynos/Shannon** (`./firmware/samsung/`): `apns-conf.xml`, `build.prop` (pilihan) serta `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `globalsettings.json` (di dalam `res/raw/` bagi `/system/priv-app/imsservice/imsservice.apk`) — melalui `adb pull` tanpa Root daripada Galaxy Exynos (S24/S25/S26 siri `B`) atau daripada arkib perisian tegar rasmi (`SM-S942B` melalui `Bifrost` / `samloader`).
 3. **Jalankan:** `./generate-carrier-db.py --update && ./build.sh` *(folder `./firmware/` disenaraikan dalam `.gitignore` — jangan sesekali komit fail perisian tegar ke Git).*
 </details>
 

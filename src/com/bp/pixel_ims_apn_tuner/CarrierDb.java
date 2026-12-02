@@ -79,6 +79,50 @@ public final class CarrierDb {
     public static final EvsSpec DEFAULT_EVS_SPEC =
             new EvsSpec(112, 5, 0, 6, 255, 0, -1, -1, true, true);
 
+    /** Per-carrier Supplementary Services (UT / XCAP & BSF / GBA) settings from S26 `globalsettings.json`. */
+    public static final class UtSpec {
+        public final String fqdn;
+        public final int port;
+        public final boolean tls;
+        public final String bsfFqdn;
+        public final int bsfPort;
+        public final Boolean gba;
+        public final boolean cwNet;
+        public final boolean roam;
+
+        public UtSpec(String fqdn, int port, boolean tls, String bsfFqdn,
+                      int bsfPort, Boolean gba, boolean cwNet, boolean roam) {
+            this.fqdn = fqdn == null ? "" : fqdn.trim();
+            this.port = (port >= 1 && port <= 65535) ? port : (tls ? 443 : 80);
+            this.tls = tls || this.port == 443;
+            this.bsfFqdn = bsfFqdn == null ? "" : bsfFqdn.trim();
+            this.bsfPort = (bsfPort >= 1 && bsfPort <= 65535) ? bsfPort : 80;
+            this.gba = gba;
+            this.cwNet = cwNet;
+            this.roam = roam;
+        }
+    }
+
+    public static final UtSpec DEFAULT_UT_SPEC =
+            new UtSpec("", 80, false, "", 80, null, false, true);
+
+    /** Per-carrier AMR-WB / AMR-NB modesets & custom DTMF payload numbers from S26 `imsprofile.json`. */
+    public static final class AmrSpec {
+        public final int[] wbModes;
+        public final int[] nbModes;
+        public final int dtmfWb;
+        public final int dtmfNb;
+
+        public AmrSpec(int[] wbModes, int[] nbModes, int dtmfWb, int dtmfNb) {
+            this.wbModes = (wbModes != null && wbModes.length > 0) ? wbModes : null;
+            this.nbModes = (nbModes != null && nbModes.length > 0) ? nbModes : null;
+            this.dtmfWb = (dtmfWb >= 96 && dtmfWb <= 127) ? dtmfWb : 96;
+            this.dtmfNb = (dtmfNb >= 96 && dtmfNb <= 127 && dtmfNb != this.dtmfWb) ? dtmfNb : 97;
+        }
+    }
+
+    public static final AmrSpec DEFAULT_AMR_SPEC = new AmrSpec(null, null, 96, 97);
+
     public static final class ApnSpec {
         public final String name;
         public final String apn;
@@ -139,6 +183,8 @@ public final class CarrierDb {
         public final String mcc;
         public final String mnc;
         public final String mnoName;
+        public final String mvnoType;
+        public final String mvnoMatchData;
         public final String imsName;
         public final String imsApn;
         public final String imsIp;
@@ -153,17 +199,33 @@ public final class CarrierDb {
         public final boolean evsEnabled;
         public final EvsSpec evsSpec;
         public final int sipMtu;
+        public final UtSpec utSpec;
+        public final String confUri;
+        public final boolean ect;
+        public final boolean smsIms;
+        public final boolean ussi;
+        public final boolean oipFrom;
+        public final int ringSec;
+        public final int ringbackSec;
+        public final int sessExp;
+        public final int minSe;
+        public final AmrSpec amrSpec;
         public final List<ApnSpec> apns;
 
-        Entry(String numeric, String mnoName, String imsName, String imsApn,
-              String imsIp, String ratMode, String inetName, String inetApn,
-              String inetUser, String inetPass, int inetAuth, String inetIp,
-              String imsUserAgent, boolean evsEnabled, EvsSpec evsSpec,
-              int sipMtu, List<ApnSpec> apns) {
+        Entry(String numeric, String mnoName, String mvnoType, String mvnoMatchData,
+              String imsName, String imsApn, String imsIp, String ratMode,
+              String inetName, String inetApn, String inetUser, String inetPass,
+              int inetAuth, String inetIp, String imsUserAgent,
+              boolean evsEnabled, EvsSpec evsSpec, int sipMtu,
+              UtSpec utSpec, String confUri, boolean ect, boolean smsIms,
+              boolean ussi, boolean oipFrom, int ringSec, int ringbackSec,
+              int sessExp, int minSe, AmrSpec amrSpec, List<ApnSpec> apns) {
             this.numeric = numeric;
             this.mcc = numeric.length() >= 3 ? numeric.substring(0, 3) : "";
             this.mnc = numeric.length() > 3 ? numeric.substring(3) : "";
             this.mnoName = mnoName;
+            this.mvnoType = mvnoType == null ? "" : mvnoType.trim().toLowerCase(java.util.Locale.ROOT);
+            this.mvnoMatchData = mvnoMatchData == null ? "" : mvnoMatchData.trim();
             this.imsName = (imsName == null || imsName.isEmpty()) ? (mnoName + " IMS") : imsName;
             this.imsApn = (imsApn == null || imsApn.isEmpty()) ? "ims" : imsApn;
             this.imsIp = (imsIp == null || imsIp.isEmpty()) ? "IPV4V6" : imsIp;
@@ -179,11 +241,29 @@ public final class CarrierDb {
             this.evsEnabled = evsEnabled;
             this.evsSpec = evsSpec != null ? evsSpec : DEFAULT_EVS_SPEC;
             this.sipMtu = (sipMtu >= 576 && sipMtu <= 1500) ? sipMtu : DEFAULT_SIP_MTU;
+            this.utSpec = utSpec != null ? utSpec : DEFAULT_UT_SPEC;
+            this.confUri = confUri == null ? "" : confUri.trim();
+            this.ect = ect;
+            this.smsIms = smsIms;
+            this.ussi = ussi;
+            this.oipFrom = oipFrom;
+            this.ringSec = (ringSec >= 15 && ringSec <= 240) ? ringSec : 0;
+            this.ringbackSec = (ringbackSec >= 15 && ringbackSec <= 240) ? ringbackSec : 0;
+            this.sessExp = (sessExp >= 180 && sessExp <= 7200) ? sessExp : 0;
+            this.minSe = (minSe >= 90 && minSe <= 3600) ? minSe : 0;
+            this.amrSpec = amrSpec != null ? amrSpec : DEFAULT_AMR_SPEC;
             this.apns = Collections.unmodifiableList(apns);
         }
 
+        public boolean isMvno() {
+            return !mvnoType.isEmpty() && !mvnoMatchData.isEmpty();
+        }
+
         public String capabilityTag() {
-            return evsEnabled ? (ratMode + ", EVS") : ratMode;
+            StringBuilder sb = new StringBuilder(ratMode);
+            if (evsEnabled) sb.append(", EVS");
+            if (isMvno()) sb.append(", MVNO");
+            return sb.toString();
         }
 
         public int imsNetmask() {
@@ -219,16 +299,28 @@ public final class CarrierDb {
         }
     }
 
-    private static volatile Map<String, Entry> cache;
+    private static final class PlmnBucket {
+        final Entry baseEntry;
+        final List<Entry> mvnos;
 
-    private static Map<String, Entry> load(Context ctx) {
-        Map<String, Entry> existing = cache;
+        PlmnBucket(Entry baseEntry, List<Entry> mvnos) {
+            this.baseEntry = baseEntry;
+            this.mvnos = mvnos;
+        }
+    }
+
+    private static volatile Map<String, PlmnBucket> cache;
+    private static volatile int cachedProfileCount = 0;
+
+    private static Map<String, PlmnBucket> load(Context ctx) {
+        Map<String, PlmnBucket> existing = cache;
         if (existing != null) return existing;
 
-        Map<String, Entry> map = new HashMap<>(512);
+        Map<String, PlmnBucket> map = new HashMap<>(512);
+        int totalProfiles = 0;
         try (InputStream is = ctx.getResources().openRawResource(R.raw.carrier_db);
              BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-            StringBuilder sb = new StringBuilder(65536);
+            StringBuilder sb = new StringBuilder(131072);
             char[] buf = new char[8192];
             int n;
             while ((n = br.read(buf)) > 0) {
@@ -240,77 +332,190 @@ public final class CarrierDb {
                 String numeric = keys.next().trim();
                 if (numeric.length() < 5) continue;
                 JSONObject obj = root.optJSONObject(numeric);
-                if (obj == null) continue;
+                if (obj == null || map.containsKey(numeric)) continue;
 
-                String mnoName = obj.optString("mno_name", "").trim();
-                String ratMode = obj.optString("rat_mode", "LTE_ONLY").trim();
-                JSONArray apnsArr = obj.optJSONArray("apns");
+                boolean mvnoOnly = obj.optBoolean("mvno_only", false);
+                Entry baseEntry = mvnoOnly ? null : parseEntry(numeric, obj, null, "", "");
+                if (baseEntry != null) totalProfiles++;
 
-                List<ApnSpec> specs = new ArrayList<>();
-                ApnSpec inetSpec = null;
-                ApnSpec imsSpec = null;
-
-                if (apnsArr != null) {
-                    for (int i = 0; i < apnsArr.length(); i++) {
-                        JSONObject a = apnsArr.optJSONObject(i);
-                        if (a == null) continue;
-                        String type = a.optString("type", "default,supl").trim();
-                        int defaultAuth = "ims".equalsIgnoreCase(type) ? -1 : 0;
-                        String proto = a.optString("protocol", "IP").trim();
-                        String roamProto = a.optString("roaming_protocol", "").trim();
-                        ApnSpec spec = new ApnSpec(
-                                a.optString("name", "").trim(),
-                                a.optString("apn", "").trim(),
-                                type,
-                                a.optString("user", "").trim(),
-                                a.optString("password", "").trim(),
-                                a.optInt("authtype", defaultAuth),
-                                proto,
-                                roamProto,
-                                a.optString("mmsc", "").trim(),
-                                a.optString("mmsproxy", "").trim(),
-                                a.optString("mmsport", "").trim(),
-                                a.optString("proxy", "").trim(),
-                                a.optString("port", "").trim(),
-                                a.optInt("mtu", 0)
-                        );
-                        specs.add(spec);
-                        if (imsSpec == null && spec.isIms()) {
-                            imsSpec = spec;
-                        } else if (inetSpec == null && spec.isDefault()) {
-                            inetSpec = spec;
-                        }
+                List<Entry> mvnoList = new ArrayList<>();
+                JSONArray mvArr = obj.optJSONArray("mvnos");
+                if (mvArr != null) {
+                    for (int i = 0; i < mvArr.length(); i++) {
+                        JSONObject mvObj = mvArr.optJSONObject(i);
+                        if (mvObj == null) continue;
+                        String mt = mvObj.optString("mvno_type", "").trim();
+                        String md = mvObj.optString("mvno_match_data", "").trim();
+                        if (mt.isEmpty() || md.isEmpty()) continue;
+                        boolean ownProfile = mvObj.optBoolean("own_profile", false);
+                        Entry inheritFrom = ownProfile ? null : baseEntry;
+                        Entry mvEntry = parseEntry(numeric, mvObj, inheritFrom, mt, md);
+                        mvnoList.add(mvEntry);
+                        totalProfiles++;
                     }
                 }
 
-                String inetName = inetSpec != null ? inetSpec.name : (mnoName + " Internet");
-                String inetApn  = inetSpec != null ? inetSpec.apn : "internet";
-                String inetUser = inetSpec != null ? inetSpec.user : "";
-                String inetPass = inetSpec != null ? inetSpec.password : "";
-                int inetAuth    = inetSpec != null ? inetSpec.authtype : 0;
-                String inetIp   = inetSpec != null ? inetSpec.protocol : "IP";
-
-                String imsName  = imsSpec != null ? imsSpec.name : (mnoName + " IMS");
-                String imsApn   = imsSpec != null ? imsSpec.apn : "ims";
-                String imsIp    = imsSpec != null ? imsSpec.protocol : "IPV4V6";
-                String imsUa    = obj.optString("ims_ua", SAMSUNG_S26_IMS_UA).trim();
-                boolean evsEnabled = obj.optBoolean("evs", false);
-                EvsSpec evsSpec = parseEvsSpec(obj.optJSONObject("evs_cfg"));
-                int sipMtu = obj.optInt("sip_mtu", DEFAULT_SIP_MTU);
-
-                Entry entry = new Entry(
-                        numeric, mnoName, imsName, imsApn, imsIp, ratMode,
-                        inetName, inetApn, inetUser, inetPass, inetAuth, inetIp,
-                        imsUa, evsEnabled, evsSpec, sipMtu, specs);
-                if (!map.containsKey(numeric)) {
-                    map.put(numeric, entry);
+                if (baseEntry != null || !mvnoList.isEmpty()) {
+                    map.put(numeric, new PlmnBucket(baseEntry, Collections.unmodifiableList(mvnoList)));
                 }
             }
         } catch (Throwable t) {
             Log.e(VolteInstrumentation.TAG, "Failed to load CARRIER_DB JSON", t);
         }
+        cachedProfileCount = totalProfiles;
         cache = map;
         return map;
+    }
+
+    private static Entry parseEntry(String numeric, JSONObject obj, Entry parent,
+                                    String mvnoType, String mvnoMatchData) {
+        String mnoName = obj.optString("mno_name", parent != null ? parent.mnoName : "").trim();
+        String ratMode = obj.has("rat_mode")
+                ? obj.optString("rat_mode", "LTE_ONLY").trim()
+                : (parent != null ? parent.ratMode : "LTE_ONLY");
+
+        JSONArray apnsArr = obj.optJSONArray("apns");
+        List<ApnSpec> specs = new ArrayList<>();
+        ApnSpec inetSpec = null;
+        ApnSpec imsSpec = null;
+
+        if (apnsArr != null) {
+            for (int i = 0; i < apnsArr.length(); i++) {
+                JSONObject a = apnsArr.optJSONObject(i);
+                if (a == null) continue;
+                String type = a.optString("type", "default,supl").trim();
+                int defaultAuth = "ims".equalsIgnoreCase(type) ? -1 : 0;
+                String proto = a.optString("protocol", "IP").trim();
+                String roamProto = a.optString("roaming_protocol", "").trim();
+                ApnSpec spec = new ApnSpec(
+                        a.optString("name", "").trim(),
+                        a.optString("apn", "").trim(),
+                        type,
+                        a.optString("user", "").trim(),
+                        a.optString("password", "").trim(),
+                        a.optInt("authtype", defaultAuth),
+                        proto,
+                        roamProto,
+                        a.optString("mmsc", "").trim(),
+                        a.optString("mmsproxy", "").trim(),
+                        a.optString("mmsport", "").trim(),
+                        a.optString("proxy", "").trim(),
+                        a.optString("port", "").trim(),
+                        a.optInt("mtu", 0)
+                );
+                specs.add(spec);
+                if (imsSpec == null && spec.isIms()) {
+                    imsSpec = spec;
+                } else if (inetSpec == null && spec.isDefault()) {
+                    inetSpec = spec;
+                }
+            }
+        } else if (parent != null) {
+            specs.addAll(parent.apns);
+            for (ApnSpec spec : specs) {
+                if (imsSpec == null && spec.isIms()) imsSpec = spec;
+                else if (inetSpec == null && spec.isDefault()) inetSpec = spec;
+            }
+        }
+
+        String inetName = inetSpec != null ? inetSpec.name : (mnoName + " Internet");
+        String inetApn  = inetSpec != null ? inetSpec.apn : "internet";
+        String inetUser = inetSpec != null ? inetSpec.user : "";
+        String inetPass = inetSpec != null ? inetSpec.password : "";
+        int inetAuth    = inetSpec != null ? inetSpec.authtype : 0;
+        String inetIp   = inetSpec != null ? inetSpec.protocol : "IP";
+
+        String imsName  = imsSpec != null ? imsSpec.name : (mnoName + " IMS");
+        String imsApn   = imsSpec != null ? imsSpec.apn : "ims";
+        String imsIp    = imsSpec != null ? imsSpec.protocol : "IPV4V6";
+
+        String imsUa = obj.has("ims_ua")
+                ? obj.optString("ims_ua", SAMSUNG_S26_IMS_UA).trim()
+                : (parent != null ? parent.imsUserAgent : SAMSUNG_S26_IMS_UA);
+        boolean evsEnabled = obj.has("evs")
+                ? obj.optBoolean("evs", false)
+                : (parent != null && parent.evsEnabled);
+        EvsSpec evsSpec = obj.has("evs_cfg")
+                ? parseEvsSpec(obj.optJSONObject("evs_cfg"))
+                : (parent != null ? parent.evsSpec : DEFAULT_EVS_SPEC);
+        int sipMtu = obj.has("sip_mtu")
+                ? obj.optInt("sip_mtu", DEFAULT_SIP_MTU)
+                : (parent != null ? parent.sipMtu : DEFAULT_SIP_MTU);
+        UtSpec utSpec = obj.has("ut_cfg")
+                ? parseUtSpec(obj.optJSONObject("ut_cfg"))
+                : (parent != null ? parent.utSpec : DEFAULT_UT_SPEC);
+        String confUri = obj.has("conf_uri")
+                ? obj.optString("conf_uri", "").trim()
+                : (parent != null ? parent.confUri : "");
+        boolean ect = obj.has("ect")
+                ? obj.optBoolean("ect", false)
+                : (parent != null && parent.ect);
+        boolean smsIms = obj.has("sms_ims")
+                ? obj.optBoolean("sms_ims", true)
+                : (parent == null || parent.smsIms);
+        boolean ussi = obj.has("ussi")
+                ? obj.optBoolean("ussi", false)
+                : (parent != null && parent.ussi);
+        boolean oipFrom = obj.has("oip_from")
+                ? obj.optBoolean("oip_from", false)
+                : (parent != null && parent.oipFrom);
+        int ringSec = obj.has("ring_sec")
+                ? obj.optInt("ring_sec", 0)
+                : (parent != null ? parent.ringSec : 0);
+        int ringbackSec = obj.has("ringback_sec")
+                ? obj.optInt("ringback_sec", 0)
+                : (parent != null ? parent.ringbackSec : 0);
+        int sessExp = obj.has("sess_exp")
+                ? obj.optInt("sess_exp", 0)
+                : (parent != null ? parent.sessExp : 0);
+        int minSe = obj.has("min_se")
+                ? obj.optInt("min_se", 0)
+                : (parent != null ? parent.minSe : 0);
+        AmrSpec amrSpec = obj.has("amr_cfg")
+                ? parseAmrSpec(obj.optJSONObject("amr_cfg"))
+                : (parent != null ? parent.amrSpec : DEFAULT_AMR_SPEC);
+
+        return new Entry(
+                numeric, mnoName, mvnoType, mvnoMatchData,
+                imsName, imsApn, imsIp, ratMode,
+                inetName, inetApn, inetUser, inetPass, inetAuth, inetIp,
+                imsUa, evsEnabled, evsSpec, sipMtu,
+                utSpec, confUri, ect, smsIms, ussi, oipFrom,
+                ringSec, ringbackSec, sessExp, minSe, amrSpec, specs);
+    }
+
+    private static UtSpec parseUtSpec(JSONObject u) {
+        if (u == null) return DEFAULT_UT_SPEC;
+        Boolean gba = u.has("gba") ? Boolean.valueOf(u.optBoolean("gba", true)) : null;
+        boolean tls = u.optBoolean("tls", false);
+        int port = u.optInt("port", tls ? 443 : 80);
+        return new UtSpec(
+                u.optString("fqdn", ""),
+                port,
+                tls,
+                u.optString("bsf_fqdn", ""),
+                u.optInt("bsf_port", 80),
+                gba,
+                u.optBoolean("cw_net", false),
+                u.optBoolean("roam", true));
+    }
+
+    private static AmrSpec parseAmrSpec(JSONObject a) {
+        if (a == null) return DEFAULT_AMR_SPEC;
+        return new AmrSpec(
+                parseIntArray(a.optJSONArray("wb_modes")),
+                parseIntArray(a.optJSONArray("nb_modes")),
+                a.optInt("dtmf_wb", 96),
+                a.optInt("dtmf_nb", 97));
+    }
+
+    private static int[] parseIntArray(JSONArray arr) {
+        if (arr == null || arr.length() == 0) return null;
+        int[] out = new int[arr.length()];
+        for (int i = 0; i < arr.length(); i++) {
+            out[i] = arr.optInt(i, 0);
+        }
+        return out;
     }
 
     private static EvsSpec parseEvsSpec(JSONObject c) {
@@ -351,7 +556,7 @@ public final class CarrierDb {
      */
     public static String resolvePlmn(Context ctx, int subId, String mcc, String mnc) {
         String primary = normalizePlmn(mcc, mnc);
-        if (!primary.isEmpty() && lookup(ctx, primary) != null) {
+        if (!primary.isEmpty() && lookup(ctx, subId, primary) != null) {
             return primary;
         }
         try {
@@ -360,7 +565,7 @@ public final class CarrierDb {
                 String simOp = tm.createForSubscriptionId(subId).getSimOperator();
                 if (simOp != null) {
                     simOp = simOp.trim();
-                    if (simOp.length() >= 5 && (lookup(ctx, simOp) != null || primary.isEmpty())) {
+                    if (simOp.length() >= 5 && (lookup(ctx, subId, simOp) != null || primary.isEmpty())) {
                         return simOp;
                     }
                 }
@@ -374,17 +579,86 @@ public final class CarrierDb {
         return resolvePlmn(ctx, si.getSubscriptionId(), si.getMccString(), si.getMncString());
     }
 
-    public static Entry lookup(Context ctx, String plmn) {
+    public static Entry lookup(Context ctx, int subId, String plmn) {
         if (plmn == null || plmn.isEmpty()) return null;
-        return load(ctx).get(plmn.trim());
+        PlmnBucket bucket = load(ctx).get(plmn.trim());
+        if (bucket == null) return null;
+        if (!bucket.mvnos.isEmpty() && subId >= 0) {
+            String spn = "";
+            String gid1 = "";
+            String imsi = "";
+            try {
+                TelephonyManager tm = ctx.getSystemService(TelephonyManager.class);
+                if (tm != null) {
+                    TelephonyManager subTm = tm.createForSubscriptionId(subId);
+                    if (subTm != null) {
+                        try { spn = safeTrim(subTm.getSimOperatorName()); } catch (Throwable ignored) {}
+                        try { gid1 = safeTrim(subTm.getGroupIdLevel1()); } catch (Throwable ignored) {}
+                        try { imsi = safeTrim(subTm.getSubscriberId()); } catch (Throwable ignored) {}
+                    }
+                }
+            } catch (Throwable ignored) {}
+
+            for (Entry mv : bucket.mvnos) {
+                if (mvnoMatches(mv.mvnoType, mv.mvnoMatchData, spn, gid1, imsi)) {
+                    return mv;
+                }
+            }
+        }
+        return bucket.baseEntry;
+    }
+
+    public static Entry lookup(Context ctx, String plmn) {
+        return lookup(ctx, -1, plmn);
     }
 
     public static Entry lookup(Context ctx, String mcc, String mnc) {
-        return lookup(ctx, normalizePlmn(mcc, mnc));
+        return lookup(ctx, -1, normalizePlmn(mcc, mnc));
+    }
+
+    private static String safeTrim(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    private static boolean mvnoMatches(String type, String matchData,
+                                       String spn, String gid1, String imsi) {
+        if (type == null || matchData == null || matchData.isEmpty()) return false;
+        if ("spn".equals(type)) {
+            return !spn.isEmpty() && spn.equalsIgnoreCase(matchData);
+        }
+        if ("gid".equals(type)) {
+            if (gid1.isEmpty()) return false;
+            String s = gid1.toUpperCase(java.util.Locale.ROOT);
+            String sStripped = stripTrailingF(s);
+            if (sStripped.isEmpty()) return false; // Ignore all-FF blank GID1
+            String r = matchData.toUpperCase(java.util.Locale.ROOT);
+            String rStripped = stripTrailingF(r);
+            if (rStripped.isEmpty()) rStripped = r;
+            return s.startsWith(r) || s.startsWith(rStripped);
+        }
+        if ("imsi".equals(type)) {
+            if (imsi.isEmpty() || imsi.length() < matchData.length()) return false;
+            for (int i = 0; i < matchData.length(); i++) {
+                char rc = matchData.charAt(i);
+                if (rc == 'x' || rc == 'X') continue;
+                if (imsi.charAt(i) != rc) return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static String stripTrailingF(String hex) {
+        int end = hex.length();
+        while (end > 0 && hex.charAt(end - 1) == 'F') {
+            end--;
+        }
+        return hex.substring(0, end);
     }
 
     public static int count(Context ctx) {
-        return load(ctx).size();
+        load(ctx);
+        return cachedProfileCount;
     }
 
     private CarrierDb() {}

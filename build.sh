@@ -49,20 +49,16 @@ first_semver_tag() {
     return 1
 }
 
-# Resolve VERSION_NAME (env -> exact semver tag on HEAD -> newer of merged git tag & AndroidManifest.xml)
+# Resolve VERSION_NAME (env -> newer of AndroidManifest.xml and highest reachable/HEAD semver git tag)
 if [[ -z "${VERSION_NAME:-}" ]]; then
+    MF_VER="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
+    MF_VER="${MF_VER:-1.0.6}"
     HEAD_VER="$(git tag --points-at HEAD --sort=-v:refname 2>/dev/null | first_semver_tag || true)"
-    if [[ -n "$HEAD_VER" ]]; then
-        VERSION_NAME="$HEAD_VER"
+    TAG_VER="${HEAD_VER:-$(git tag --merged HEAD --sort=-v:refname 2>/dev/null | first_semver_tag || true)}"
+    if [[ -n "$TAG_VER" && "$(semver_code "$TAG_VER")" -gt "$(semver_code "$MF_VER")" ]]; then
+        VERSION_NAME="$TAG_VER"
     else
-        MF_VER="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
-        MF_VER="${MF_VER:-1.0.4}"
-        TAG_VER="$(git tag --merged HEAD --sort=-v:refname 2>/dev/null | first_semver_tag || true)"
-        if [[ -n "$TAG_VER" && "$(semver_code "$TAG_VER")" -gt "$(semver_code "$MF_VER")" ]]; then
-            VERSION_NAME="$TAG_VER"
-        else
-            VERSION_NAME="$MF_VER"
-        fi
+        VERSION_NAME="$MF_VER"
     fi
 fi
 
@@ -73,7 +69,7 @@ if [[ -z "${VERSION_CODE:-}" ]]; then
         VERSION_CODE="$CALC_CODE"
     else
         VERSION_CODE="$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
-        VERSION_CODE="${VERSION_CODE:-10004}"
+        VERSION_CODE="${VERSION_CODE:-10006}"
     fi
 fi
 

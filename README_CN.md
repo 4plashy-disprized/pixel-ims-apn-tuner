@@ -159,7 +159,7 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 <summary><b>脚本所需的输入文件与获取方式</b></summary>
 
 1. **Google Pixel 文件**（`./firmware/pixel/CarrierSettings/`）：`carrier_list.pb`、`others.pb` 及所有 `*.pb` —— 可免 Root 直接通过 USB ADB 从任意 Pixel 手机提取（`adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings`），或从 Google 官方工厂镜像（[developers.google.com/android/images](https://developers.google.com/android/images)）解包 `product.img` 获取。
-2. **Samsung One UI（猎户座 Exynos / Shannon 基带机型）文件**（`./firmware/samsung/`）：`/system/etc/apns-conf.xml`、可选的 `/system/build.prop`，以及 `/system/priv-app/imsservice/imsservice.apk` 内 `res/raw/` 目录下的 `mnomap.json`、`imsswitch.json`、`imsprofile.json` —— 可免 Root 直接从猎户座版三星 Galaxy（如 S24/S25/S26 `B` 版）执行 `adb pull` 并 `unzip` 提取，或使用 `Bifrost` / `samloader` 下载官方固件（如 `SM-S942B`）解包 `system.img` 提取。
+2. **Samsung One UI（猎户座 Exynos / Shannon 基带机型）文件**（`./firmware/samsung/`）：`/system/etc/apns-conf.xml`、可选的 `/system/build.prop`，以及 `/system/priv-app/imsservice/imsservice.apk` 内 `res/raw/` 目录下的 `mnomap.json`、`imsswitch.json`、`imsprofile.json`、`globalsettings.json` —— 可免 Root 直接从猎户座版三星 Galaxy（如 S24/S25/S26 `B` 版）执行 `adb pull` 并 `unzip` 提取，或使用 `Bifrost` / `samloader` 下载官方固件（如 `SM-S942B`）解包 `system.img` 提取。
 3. **运行生成并重新打包：** `./generate-carrier-db.py --update && ./build.sh` *（`./firmware/` 已加入 `.gitignore`，切勿将原始固件文件提交到 Git 仓库）。*
 </details>
 
