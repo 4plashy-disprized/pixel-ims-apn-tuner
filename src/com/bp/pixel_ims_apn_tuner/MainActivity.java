@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
 
     private static final int REQ_PHONE = 1001;
     private static final int REQ_NOTIF = 1002;
+    private static final int REQ_PAIR  = 1003;
 
     private LinearLayout root;
     private LinearLayout adbBox;
@@ -51,6 +52,8 @@ public class MainActivity extends Activity {
     private boolean busy = false;
     private boolean probing = false;
     private boolean queryingIms = false;
+    private boolean awaitingPermDialog = false;
+    private String pendingPairCode = null;
     private volatile boolean visible = false;
     private volatile boolean destroyed = false;
     private Boolean adbOk = null;   // null = not probed yet
@@ -93,11 +96,20 @@ public class MainActivity extends Activity {
         logCard.addView(logView);
         root.addView(logCard);
 
+        List<String> startupPerms = new ArrayList<>();
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
                 != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[] { Manifest.permission.READ_PHONE_STATE }, REQ_PHONE);
+            startupPerms.add(Manifest.permission.READ_PHONE_STATE);
         }
-        probeAdb();
+        if (Config.needsLocalNetworkPermission(this)) {
+            startupPerms.add(Config.PERM_LOCAL_NETWORK);
+        }
+        if (!startupPerms.isEmpty()) {
+            awaitingPermDialog = true;
+            requestPermissions(startupPerms.toArray(new String[0]), REQ_PHONE);
+        } else {
+            probeAdb();
+        }
     }
 
     @Override protected void onStart() {
@@ -111,7 +123,7 @@ public class MainActivity extends Activity {
         render();
         // When returning to the app after entering the pairing code in the notification shade,
         // the channel may have just become ready; re-probe so the UI updates automatically.
-        if (!probing && !Boolean.TRUE.equals(adbOk)) {
+        if (!awaitingPermDialog && !probing && !Boolean.TRUE.equals(adbOk)) {
             probeAdb();
         } else if (Boolean.TRUE.equals(adbOk) && !busy && !queryingIms && pollingSubs.isEmpty()) {
             queryImsLive();
@@ -138,13 +150,45 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         super.onRequestPermissionsResult(req, p, r);
-        if (req == REQ_NOTIF && r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) {
-            PairReceiver.prompt(this);
-            openWirelessDebugging();
-            log(getString(R.string.pair_notif_posted));
+        awaitingPermDialog = false;
+        if (req == REQ_NOTIF) {
+            if (!Config.needsLocalNetworkPermission(this)
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                            == PackageManager.PERMISSION_GRANTED) {
+                PairReceiver.prompt(this);
+                openWirelessDebugging();
+                log(getString(R.string.pair_notif_posted));
+            } else if (Config.needsLocalNetworkPermission(this)
+                    && !shouldShowRequestPermissionRationale(Config.PERM_LOCAL_NETWORK)) {
+                openAppPermissionSettings();
+            }
+        } else if (req == REQ_PAIR) {
+            String codeToPair = pendingPairCode;
+            pendingPairCode = null;
+            if (!Config.needsLocalNetworkPermission(this) && codeToPair != null) {
+                runManualPair(codeToPair);
+                return;
+            } else if (Config.needsLocalNetworkPermission(this)
+                    && !shouldShowRequestPermissionRationale(Config.PERM_LOCAL_NETWORK)) {
+                openAppPermissionSettings();
+            }
         }
-        render();
-        if (req == REQ_PHONE && Boolean.TRUE.equals(adbOk)) queryImsLive();
+        if (!Boolean.TRUE.equals(adbOk) && !probing) {
+            adbOk = null;
+            render();
+            probeAdb();
+        } else {
+            render();
+            if (req == REQ_PHONE && Boolean.TRUE.equals(adbOk)) queryImsLive();
+        }
+    }
+
+    private void openAppPermissionSettings() {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", getPackageName(), null));
+            startActivity(i);
+        } catch (Throwable ignored) {}
     }
 
     // ---------------- ADB channel ----------------
@@ -241,10 +285,17 @@ public class MainActivity extends Activity {
         go.setText(getString(R.string.start_pairing));
         go.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                List<String> needed = new ArrayList<>();
                 if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                         != PackageManager.PERMISSION_GRANTED) {
-                    requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS },
-                            REQ_NOTIF);
+                    needed.add(Manifest.permission.POST_NOTIFICATIONS);
+                }
+                if (Config.needsLocalNetworkPermission(MainActivity.this)) {
+                    needed.add(Config.PERM_LOCAL_NETWORK);
+                }
+                if (!needed.isEmpty()) {
+                    awaitingPermDialog = true;
+                    requestPermissions(needed.toArray(new String[0]), REQ_NOTIF);
                     return;
                 }
                 PairReceiver.prompt(MainActivity.this);
@@ -267,37 +318,47 @@ public class MainActivity extends Activity {
             @Override public void onClick(View v) {
                 final String s = code.getText().toString().trim();
                 if (s.isEmpty()) { log(getString(R.string.enter_code_first)); return; }
-                log(getString(R.string.pairing));
-                new Thread(new Runnable() {
-                    @Override public void run() {
-                        String msg;
-                        boolean ok = false;
-                        try {
-                            Adb.pair(MainActivity.this, s);
-                            ok = Adb.check(MainActivity.this);
-                            msg = ok ? getString(R.string.paired_ok)
-                                    : getString(R.string.paired_recheck);
-                        } catch (Throwable t) {
-                            String m = t.getMessage();
-                            msg = getString(R.string.pair_failed, (m == null || m.isEmpty())
-                                    ? t.getClass().getSimpleName() : m);
-                        }
-                        final String fm = msg;
-                        final boolean fo = ok;
-                        ui.post(new Runnable() {
-                            @Override public void run() {
-                                adbOk = fo;
-                                log(fm);
-                                render();
-                                if (fo) queryImsLive();
-                            }
-                        });
-                    }
-                }).start();
+                if (Config.needsLocalNetworkPermission(MainActivity.this)) {
+                    pendingPairCode = s;
+                    awaitingPermDialog = true;
+                    requestPermissions(new String[] { Config.PERM_LOCAL_NETWORK }, REQ_PAIR);
+                    return;
+                }
+                runManualPair(s);
             }
         });
         c.addView(pair);
         return c;
+    }
+
+    private void runManualPair(final String s) {
+        log(getString(R.string.pairing));
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String msg;
+                boolean ok = false;
+                try {
+                    Adb.pair(MainActivity.this, s);
+                    ok = Adb.check(MainActivity.this);
+                    msg = ok ? getString(R.string.paired_ok)
+                            : getString(R.string.paired_recheck);
+                } catch (Throwable t) {
+                    String m = t.getMessage();
+                    msg = getString(R.string.pair_failed, (m == null || m.isEmpty())
+                            ? t.getClass().getSimpleName() : m);
+                }
+                final String fm = msg;
+                final boolean fo = ok;
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        adbOk = fo;
+                        log(fm);
+                        render();
+                        if (fo) queryImsLive();
+                    }
+                });
+            }
+        }).start();
     }
 
     // ---------------- Rendering ----------------

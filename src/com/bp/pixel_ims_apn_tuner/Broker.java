@@ -234,6 +234,11 @@ public final class Broker {
                 }
             } catch (Throwable ignored) {}
         }
+        if (Config.needsLocalNetworkPermission(ctx)) {
+            try {
+                Adb.exec(ctx, "pm grant " + pkg + " " + Config.PERM_LOCAL_NETWORK);
+            } catch (Throwable ignored) {}
+        }
     }
 
     public static void grantPhonePermission(Context ctx) {

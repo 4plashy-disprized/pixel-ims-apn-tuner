@@ -35,7 +35,7 @@ Los teléfonos Google Pixel solo traen activados VoLTE, VoWiFi y 5G de fábrica 
 3. **Activa la «Depuración inalámbrica»**:
    Ve a **Ajustes → Sistema → Opciones para desarrolladores → Depuración inalámbrica**, actívala y marca *«Permitir siempre en esta red»*.
 4. **Vincula la aplicación**:
-   - Abre **Pixel IMS & APN Tuner** y concede los permisos de Teléfono y Notificaciones.
+   - Abre **Pixel IMS & APN Tuner** y concede los permisos solicitados (Teléfono, Notificaciones y, en Android 17+, Red local / Dispositivos cercanos).
    - Pulsa **«Iniciar vinculación»** — aparecerá una notificación y se abrirá «Depuración inalámbrica».
    - Pulsa **«Vincular dispositivo con código de vinculación»** — verás un código de **6 dígitos**.
    - **Sin cerrar ese cuadro**, desliza la barra de notificaciones, pulsa en la notificación de la app, escribe los 6 dígitos y envíalos.

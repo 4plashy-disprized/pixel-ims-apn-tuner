@@ -35,7 +35,7 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 3. **Kabelloses Debugging einschalten**:
    **Einstellungen → System → Entwickleroptionen → Kabelloses Debugging** aktivieren und *„In diesem Netzwerk immer zulassen"* bestätigen.
 4. **App koppeln**:
-   - **Pixel IMS & APN Tuner** öffnen und Berechtigungen für Telefon & Benachrichtigungen erteilen.
+   - **Pixel IMS & APN Tuner** öffnen und die angeforderten Berechtigungen erteilen (Telefon, Benachrichtigungen sowie unter Android 17+ Lokales Netzwerk / Geräte in der Nähe).
    - Auf **„Kopplung starten"** tippen — die App zeigt eine Benachrichtigung an und öffnet das Menü „Kabelloses Debugging".
    - Auf **„Gerät über Kopplungscode koppeln"** tippen — ein Dialog mit einem **6-stelligen Code** erscheint.
    - **Den Dialog geöffnet lassen**, die Benachrichtigungsleiste herunterziehen, in der Benachrichtigung den 6-stelligen Code eingeben und absenden.

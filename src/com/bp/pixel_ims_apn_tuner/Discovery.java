@@ -27,6 +27,7 @@ public final class Discovery {
 
     /** Returns the port for the given service on this device, or -1 if not found. */
     public static int find(Context ctx, final String type, long timeoutMs) {
+        if (Config.needsLocalNetworkPermission(ctx)) return -1;
         final NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
         if (nsd == null) return -1;
 

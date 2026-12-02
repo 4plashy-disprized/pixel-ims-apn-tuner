@@ -35,7 +35,7 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 3. **Ative a «Depuração por Wi‑Fi»**:
    Vá em **Configurações → Sistema → Opções do desenvolvedor → Depuração por Wi‑Fi**, ative a chave e marque *«Sempre permitir nesta rede»*.
 4. **Faça o pareamento no aplicativo**:
-   - Abra o **Pixel IMS & APN Tuner** e conceda as permissões de Telefone e Notificações.
+   - Abra o **Pixel IMS & APN Tuner** e conceda as permissões solicitadas (Telefone, Notificações e, no Android 17+, Rede local / Dispositivos por perto).
    - Toque em **«Iniciar pareamento»** — o app exibirá uma notificação e abrirá a tela de Depuração por Wi‑Fi.
    - Toque em **«Parear dispositivo com código de pareamento»** — aparecerá um código de **6 dígitos**.
    - **Sem fechar essa janela**, puxe a barra de notificações, toque na notificação do app, digite os 6 dígitos e envie.

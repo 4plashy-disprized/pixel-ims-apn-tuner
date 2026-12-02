@@ -35,7 +35,7 @@ Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app 
 3. **I-on ang «Wireless debugging»**:
    Pumunta sa **Settings → System → Developer options → Wireless debugging**, i-on ito, at i-check ang *"Always allow on this network"*.
 4. **I-pair ang app**:
-   - Buksan ang **Pixel IMS & APN Tuner** at payagan ang Phone at Notification permissions.
+   - Buksan ang **Pixel IMS & APN Tuner** at payagan ang mga hinihinging permission (Phone, Notifications, at Local network / Nearby devices sa Android 17+).
    - Pindutin ang **«Simulan ang pag-pair»** — maglalabas ito ng notification at bubuksan ang Wireless debugging.
    - Pindutin ang **«Pair device with pairing code»** — may lalabas na **6-digit code**.
    - **Huwag isara ang dialog na iyon**, hilahin pababa ang notification bar, pindutin ang notification ng app, i-type ang 6 na numero, at ipadala.

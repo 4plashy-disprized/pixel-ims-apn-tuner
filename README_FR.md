@@ -35,7 +35,7 @@ Les smartphones Google Pixel n'activent par défaut la VoLTE, les appels Wi‑Fi
 3. **Activez le « Débogage sans fil »** :
    Allez dans **Paramètres → Système → Options pour les développeurs → Débogage sans fil**, activez-le et cochez *« Toujours autoriser sur ce réseau »*.
 4. **Associez l'application** :
-   - Ouvrez **Pixel IMS & APN Tuner** et accordez les autorisations Téléphone et Notifications.
+   - Ouvrez **Pixel IMS & APN Tuner** et accordez les autorisations demandées (Téléphone, Notifications, ainsi que Réseau local / Appareils à proximité sous Android 17+).
    - Appuyez sur **« Démarrer l'association »** — une notification s'affiche et l'écran « Débogage sans fil » s'ouvre.
    - Appuyez sur **« Associer l'appareil avec un code d'association »** — un code à **6 chiffres** s'affiche.
    - **Laissez cette boîte ouverte**, déroulez le volet des notifications, appuyez sur la notification de l'application, saisissez les 6 chiffres et envoyez.

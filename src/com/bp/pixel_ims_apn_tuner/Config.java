@@ -53,8 +53,30 @@ public final class Config {
     public static String keyOrigEndcOff(int subId)    { return "orig_endc_off_" + subId; }
     public static String keyOrigRilCaOff(int subId)   { return "orig_ril_ca_off_" + subId; }
 
+    public static final String PERM_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK";
+
     public static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /**
+     * Returns true on Android 17+ (or any OS defining ACCESS_LOCAL_NETWORK as a dangerous
+     * runtime permission) when this app does not yet hold ACCESS_LOCAL_NETWORK, which is
+     * required by NsdManager to discover Wireless Debugging mDNS ports.
+     */
+    public static boolean needsLocalNetworkPermission(Context c) {
+        if (c == null || android.os.Build.VERSION.SDK_INT < 36) return false;
+        try {
+            android.content.pm.PermissionInfo pi =
+                    c.getPackageManager().getPermissionInfo(PERM_LOCAL_NETWORK, 0);
+            if ((pi.getProtection() & android.content.pm.PermissionInfo.PROTECTION_DANGEROUS) == 0) {
+                return false;
+            }
+        } catch (Throwable t) {
+            return false;
+        }
+        return c.checkSelfPermission(PERM_LOCAL_NETWORK)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 
     /**

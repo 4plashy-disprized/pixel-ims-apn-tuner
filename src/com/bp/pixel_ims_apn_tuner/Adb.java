@@ -87,6 +87,7 @@ public final class Adb {
      * trusted Wi-Fi BSSID/SSID checks before opening a port.
      */
     public static boolean recoverWirelessDebugging(Context ctx) {
+        if (Config.needsLocalNetworkPermission(ctx)) return false;
         if (!isWifiConnected(ctx) || !canWriteSecureSettings(ctx)) return false;
         if (Config.prefs(ctx).getInt(K_PORT, -1) <= 0) return false;
         long now = SystemClock.elapsedRealtime();

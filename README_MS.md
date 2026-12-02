@@ -35,7 +35,7 @@ Telefon Google Pixel hanya mendayakan VoLTE, Panggilan Wi‑Fi (VoWiFi) dan 5G s
 3. **Dayakan «Penyahpepijatan wayarles»**:
    Buka **Tetapan → Sistem → Pilihan pembangun → Penyahpepijatan wayarles**, hidupkan suis dan tandakan *«Sentiasa benarkan pada rangkaian ini»*.
 4. **Gandakan aplikasi**:
-   - Buka **Pixel IMS & APN Tuner** dan berikan kebenaran Telefon & Pemberitahuan.
+   - Buka **Pixel IMS & APN Tuner** dan berikan kebenaran yang diminta (Telefon, Pemberitahuan serta Rangkaian tempatan / Peranti berdekatan pada Android 17+).
    - Ketik **«Mulakan penggandingan»** — pemberitahuan akan dipaparkan dan skrin Penyahpepijatan wayarles dibuka.
    - Ketik **«Gandakan peranti dengan kod penggandingan»** — dialog dengan **kod 6 digit** akan muncul.
    - **Biarkan dialog itu terbuka**, tarik talam pemberitahuan ke bawah, ketik **«Masukkan kod»**, taip 6 digit tersebut dan hantar.

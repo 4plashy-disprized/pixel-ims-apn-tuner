@@ -35,7 +35,7 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi‑Fi (V
 3. **Aktifkan «Proses debug nirkabel»**:
    Buka **Setelan → Sistem → Opsi developer → Proses debug nirkabel**, nyalakan tombolnya dan centang *«Selalu izinkan di jaringan ini»*.
 4. **Pasangkan aplikasi**:
-   - Buka **Pixel IMS & APN Tuner** dan izinkan akses Telepon & Notifikasi.
+   - Buka **Pixel IMS & APN Tuner** dan izinkan akses yang diminta (Telepon, Notifikasi, serta Jaringan lokal / Perangkat di sekitar pada Android 17+).
    - Ketuk **«Mulai pemasangan»** — notifikasi akan muncul dan layar Proses debug nirkabel terbuka.
    - Ketuk **«Pasangkan perangkat dengan kode pemasangan»** — muncul **kode 6 digit**.
    - **Jangan tutup kotak kode tersebut**, tarik panel notifikasi ke bawah, ketuk notifikasi aplikasi, ketik 6 angka tersebut, lalu kirim.

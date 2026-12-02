@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.bp.pixel_ims_apn_tuner"
-    android:versionCode="10008"
-    android:versionName="1.0.8">
+    android:versionCode="10009"
+    android:versionName="1.0.9">
 
     <!-- Socket & local network permissions required to connect to local loopback ADB & mDNS (Android 12–17) -->
     <uses-permission android:name="android.permission.INTERNET" />

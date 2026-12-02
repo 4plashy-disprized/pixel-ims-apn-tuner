@@ -35,7 +35,7 @@ Google Pixel phones only enable VoLTE, VoWiFi, and 5G out of the box for carrier
 3. **Enable Wireless debugging**:
    Go to **Settings → System → Developer options → Wireless debugging**, turn it **ON**, check *"Always allow on this network"*, and tap *Allow*.
 4. **Pair the app**:
-   - Open **Pixel IMS & APN Tuner** and grant the Phone & Notification permissions.
+   - Open **Pixel IMS & APN Tuner** and grant the requested permissions (Phone, Notifications, and Local network / Nearby devices on Android 17+).
    - Tap **Start pairing** in the top ADB card — the app posts a pairing notification and opens Wireless debugging.
    - Tap **Pair device with pairing code** — a dialog with a **6-digit code** appears.
    - **Keep that dialog open**, pull down the notification shade, tap **Enter code** on the *Pixel IMS & APN Tuner* notification, type the 6 digits, and send.
