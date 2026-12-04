@@ -64,7 +64,7 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 | Opção | O que faz de forma simples |
 | :--- | :--- |
 | **VoLTE (chamadas 4G)** | Ligações em voz HD pelo 4G LTE sem cair para 3G/2G e sem cortar a internet móvel durante a chamada. **Sempre recomendado.** |
-| **VoWiFi (chamadas Wi‑Fi + ícone)** | Permite fazer e receber ligações e SMS por qualquer Wi‑Fi onde não há sinal de celular (subsolos, áreas internas ou viagens internacionais). *Ative se sua operadora oferecer Chamadas Wi‑Fi.* |
+| **VoWiFi (chamadas Wi‑Fi + ícone)** | Permite fazer e receber ligações e SMS por qualquer Wi‑Fi onde não há sinal de celular (subsolos, áreas internas ou viagens internacionais), definindo **Ligar por Wi‑Fi** como padrão sem sobrescrever sua escolha manual nos ajustes do SIM. *Ative se sua operadora oferecer Chamadas Wi‑Fi.* |
 | **VoNR (chamadas 5G)** | Mantém as chamadas de voz diretamente na rede 5G sem voltar para o 4G. |
 | **5G (NSA / SA + limites de sinal NR)** | Habilita no Android **5G NSA e 5G SA** (`[1, 2]`), abre as máscaras de rede NR (`USER` / `CARRIER`) e o `EN-DC` (5G NSA), impede que a pilha IMS desative o 5G SA sem VoNR (`ims.sa_disable_policy_int = 0`) e alinha a **escala de barras de sinal 5G (`SS-RSRP`)** da barra de status com a escala padrão do 4G LTE (`[-128, -118, -108, -98]` dBm em vez de `[-110, -90, -80, -65]` dBm, que exibe 0 barras em `-111` dBm). |
 | **Perfis de APN (Internet, IMS, MMS, XCAP) do CARRIER_DB** | Grava os APNs verificados do Samsung S26 (`Internet`, `MMS`, `IMS` protegido contra travamentos de 30 min no 3G e `XCAP`), incluindo L3 **`MTU` sincronizado (`mtu`, `mtu_v4` e `mtu_v6` para IPv4/IPv6 no Android 13–17)**. **Ficam salvos permanentemente mesmo após reiniciar.** |
@@ -73,13 +73,13 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 
 | Opção avançada | Para que serve |
 | :--- | :--- |
-| **IMS User-Agent do Samsung S26 (Shannon)** | Identifica o modem na rede da operadora como um **Samsung Galaxy S26** homologado (incluindo 75 perfis específicos, como Claro/AMX). Resolve bloqueios de VoLTE/VoWiFi em Pixels não homologados. |
+| **IMS User-Agent do Samsung S26 (Shannon)** | Identifica o modem na rede da operadora como um **Samsung Galaxy S26** homologado (incluindo 75 perfis específicos, como Claro/AMX). Resolve bloqueios de VoLTE/VoWiFi em Pixels não homologados. *Marcado por padrão apenas quando a `CARRIER_DB` possui um `User-Agent` Samsung específico para a operadora; desmarcado nos demais.* |
 | **Codec EVS (HD+ Voice)** | Configura o perfil por operadora do codec **3GPP EVS (até 32 kHz `nb-swb`, `5.9–24.4 kbps`, extraído do `imsprofile.json` do Samsung Galaxy S26)** tanto no **Pixel 6–10 (`ShannonImsService`)** quanto no **Pixel 11 (`com.android.imsstack` / MediaTek M90)** com fallback automático para `AMR-WB` / `AMR-NB`, limite **MTU SIP `UDP → TCP` (`mss_size`, limitado a `≤ 1200` bytes no VoWiFi para o túnel IPsec de `1280` MTU do Pixel)** e proteções SIP (ao desmarcar no Pixel 11 também desativa o `EVS/127` de fábrica). *Ativado automaticamente para as operadoras compatíveis com EVS na `CARRIER_DB`.* |
-| **ViLTE (videochamadas 4G/5G)** | Ativa videochamadas nativas pelo discador padrão via rede móvel. |
+| **ViLTE (videochamadas 4G/5G)** | Ativa videochamadas nativas pelo discador padrão via rede móvel. *Desmarcado por padrão (exceto se já ativo no perfil original do Pixel).* |
 | **VoWiFi em roaming** | Permite usar Chamadas Wi‑Fi no exterior e libera a preferência em roaming. |
 | **Serviços suplementares (UT / XCAP)** | Permite configurar encaminhamento, chamada em espera e restrição de chamadas direto pelo 4G/5G/Wi‑Fi sem cair para 2G/3G (com servidores e portas `XCAP`/`BSF`, URIs de conferência VoLTE a 3, SMS sobre IMS e temporizadores SIP do Samsung S26). |
 | **USSD via IMS (4G / Wi-Fi, reserva 3G)** | Envia códigos USSD diretamente por 4G/5G/VoWiFi (`USSD_OVER_IMS_PREFERRED`) sem cair para o 3G, mantendo reserva automática em 3G/2G se o IMS estiver indisponível (*pré-selecionado via `CARRIER_DB`*). |
-| **Cross-SIM / Chamadas de reserva** | Com dois chips, permite que um SIM sem sinal faça ligações e receba SMS **usando a internet móvel do segundo SIM** (ótimo com eSIM de viagem). |
+| **Cross-SIM / Chamadas de reserva** | Com dois chips, permite que um SIM sem sinal faça ligações e receba SMS **usando a internet móvel do segundo SIM** (ótimo com eSIM de viagem). *Desmarcado por padrão.* |
 | **LTE+ / 4G+ (agregação e ícone)** | Remove o limite oculto de largura de banda do Pixel para exibir `LTE+` / `4G+` em qualquer agregação de frequências e verifica/ativa o nó Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) nos Pixel Tensor (Pixel 6–10) caso esteja desativado. |
 | **Permitir adicionar APNs nas configurações** | Desbloqueia a criação e edição manual de APNs nas configurações do Android. |
 

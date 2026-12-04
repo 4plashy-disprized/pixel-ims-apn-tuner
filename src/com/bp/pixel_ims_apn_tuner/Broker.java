@@ -55,13 +55,14 @@ public final class Broker {
         boolean sa = p.getBoolean(Config.keySa(subId), false);
         boolean vowifi = p.getBoolean(Config.keyVowifi(subId), false);
         boolean wfcRoaming = p.getBoolean(Config.keyWfcRoaming(subId), true);
-        boolean vt = p.getBoolean(Config.keyVt(subId), true);
+        boolean baseVt = p.getBoolean(Config.keyBaseVt(subId), false);
+        boolean vt = p.getBoolean(Config.keyVt(subId), baseVt);
         boolean ut = p.getBoolean(Config.keyUt(subId), true);
-        boolean crossSim = p.getBoolean(Config.keyCrossSim(subId), true);
+        boolean crossSim = p.getBoolean(Config.keyCrossSim(subId), false);
         boolean allowApn = p.getBoolean(Config.keyAllowApn(subId), true);
         boolean ltePlus = p.getBoolean(Config.keyLtePlus(subId), true);
         String s26Ua = p.contains(Config.keyS26Ua(subId))
-                ? String.valueOf(p.getBoolean(Config.keyS26Ua(subId), true)) : "";
+                ? String.valueOf(p.getBoolean(Config.keyS26Ua(subId), false)) : "";
         String evs = p.contains(Config.keyEvs(subId))
                 ? String.valueOf(p.getBoolean(Config.keyEvs(subId), false)) : "";
         String ussdIms = p.contains(Config.keyUssdIms(subId))

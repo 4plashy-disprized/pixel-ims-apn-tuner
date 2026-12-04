@@ -9,6 +9,8 @@
       "bsf_fqdn": "bsf.ims.mnc010.mcc202.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf@ims.wind.gr",
     "amr_cfg": {
       "wb_modes": [
@@ -63,6 +65,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf-factory@ims.mnc002.mcc204.3gppnetwork.org",
     "apns": [
       {
@@ -462,6 +466,8 @@
         "rat_mode": "LTE_WIFI",
         "evs": true,
         "sms_ims": false,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "mmtel@conf-factory.ims.truphone.net",
         "amr_cfg": {
           "wb_modes": [
@@ -513,6 +519,7 @@
       "bsf_port": 443,
       "gba": true
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "KPN Internet",
@@ -563,6 +570,7 @@
           "bsf_fqdn": "bsf.mnc005.mcc206.pub.3gppnetwork.org",
           "gba": true
         },
+        "qos_lte": true,
         "sess_exp": 900,
         "apns": [
           {
@@ -611,6 +619,8 @@
     "sip_mtu": 1400,
     "sms_ims": false,
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "oip_from": true,
     "ring_sec": 45,
     "ringback_sec": 45,
@@ -650,6 +660,8 @@
           "gba": true
         },
         "sms_ims": false,
+        "qos_lte": true,
+        "qos_wifi": true,
         "ring_sec": 40,
         "ringback_sec": 40,
         "apns": [
@@ -686,6 +698,8 @@
           "gba": true
         },
         "sms_ims": false,
+        "qos_lte": true,
+        "qos_wifi": true,
         "ring_sec": 40,
         "ringback_sec": 40,
         "apns": [
@@ -724,6 +738,8 @@
         "own_profile": true,
         "rat_mode": "LTE_WIFI",
         "sms_ims": false,
+        "qos_lte": true,
+        "qos_wifi": true,
         "apns": [
           {
             "name": "Coriolis web",
@@ -785,6 +801,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -850,6 +868,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -915,6 +935,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -980,6 +1002,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -1045,6 +1069,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -1110,6 +1136,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -1175,6 +1203,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -1240,6 +1270,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -1305,6 +1337,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -1370,6 +1404,8 @@
           "gba": true
         },
         "ussi": true,
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "n-way_voice@ims.mnc340.mcc313.3gppnetwork.org",
         "amr_cfg": {
           "dtmf_nb": 101
@@ -1418,6 +1454,8 @@
         "own_profile": true,
         "rat_mode": "LTE_WIFI",
         "sms_ims": false,
+        "qos_lte": true,
+        "qos_wifi": true,
         "apns": [
           {
             "name": "Coriolis web",
@@ -1457,6 +1495,8 @@
     "ut_cfg": {
       "roam": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "sess_exp": 3600,
     "apns": [
       {
@@ -1484,6 +1524,8 @@
     "mno_name": "Free_FR",
     "rat_mode": "LTE_WIFI",
     "evs": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "apns": [
@@ -1525,6 +1567,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -1582,6 +1626,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -1639,6 +1685,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -1693,6 +1741,8 @@
     "ut_cfg": {
       "roam": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "sess_exp": 3600,
     "apns": [
       {
@@ -1743,6 +1793,7 @@
   "208500": {
     "mno_name": "EDF_FR",
     "rat_mode": "LTE_ONLY",
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -1790,6 +1841,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -1843,6 +1896,7 @@
     "ut_cfg": {
       "roam": false
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "Internet",
@@ -1871,6 +1925,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 40,
     "ringback_sec": 40,
     "apns": [
@@ -1904,6 +1960,8 @@
         "mno_name": "Avatel_ES",
         "own_profile": true,
         "rat_mode": "LTE_WIFI",
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "mmtel@conf-factory.ims.mnc014.mcc214.3gppnetwork.org",
         "ect": true,
         "apns": [
@@ -1931,6 +1989,8 @@
         "mno_name": "Avatel_ES",
         "own_profile": true,
         "rat_mode": "LTE_WIFI",
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "mmtel@conf-factory.ims.mnc014.mcc214.3gppnetwork.org",
         "ect": true,
         "apns": [
@@ -1958,6 +2018,8 @@
         "mno_name": "Avatel_ES",
         "own_profile": true,
         "rat_mode": "LTE_WIFI",
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "mmtel@conf-factory.ims.mnc014.mcc214.3gppnetwork.org",
         "ect": true,
         "apns": [
@@ -1985,6 +2047,8 @@
         "mno_name": "Avatel_ES",
         "own_profile": true,
         "rat_mode": "LTE_WIFI",
+        "qos_lte": true,
+        "qos_wifi": true,
         "conf_uri": "mmtel@conf-factory.ims.mnc014.mcc214.3gppnetwork.org",
         "ect": true,
         "apns": [
@@ -2027,6 +2091,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "amr_cfg": {
       "wb_modes": [
@@ -2413,6 +2479,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "sess_exp": 7200,
     "apns": [
@@ -2953,6 +3021,8 @@
   "21415": {
     "mno_name": "PTV_ES",
     "rat_mode": "LTE_WIFI",
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "apns": [
       {
@@ -2981,6 +3051,7 @@
     "ut_cfg": {
       "gba": false
     },
+    "qos_lte": true,
     "amr_cfg": {
       "wb_modes": [
         0,
@@ -3032,6 +3103,7 @@
     "ut_cfg": {
       "gba": false
     },
+    "qos_lte": true,
     "amr_cfg": {
       "wb_modes": [
         0,
@@ -3119,6 +3191,7 @@
       "cw_net": true
     },
     "sms_ims": false,
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -3163,6 +3236,7 @@
     "rat_mode": "LTE_ONLY",
     "evs": true,
     "sms_ims": false,
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -3212,6 +3286,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "oip_from": true,
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -3252,6 +3328,7 @@
     "mno_name": "IPKO_XK",
     "rat_mode": "LTE_ONLY",
     "sms_ims": false,
+    "qos_lte": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc02.mcc221.3gppnetwork.org",
     "ring_sec": 180,
     "ringback_sec": 180,
@@ -3339,6 +3416,8 @@
       "ch_aw_recv": 2
     },
     "sip_mtu": 1280,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -3389,6 +3468,7 @@
     "rat_mode": "LTE_ONLY",
     "sip_mtu": 1280,
     "sms_ims": false,
+    "qos_lte": true,
     "sess_exp": 900,
     "apns": [
       {
@@ -3413,6 +3493,7 @@
     "mno_name": "Plintron_IT",
     "rat_mode": "LTE_ONLY",
     "sms_ims": false,
+    "qos_lte": true,
     "ringback_sec": 30,
     "sess_exp": 900,
     "apns": [
@@ -3467,6 +3548,7 @@
       "bsf_port": 8081,
       "gba": true
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "SBB Mobile",
@@ -3507,6 +3589,8 @@
       "bsf_fqdn": "bsf.mnc053.mcc228.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 180,
     "ringback_sec": 180,
     "apns": [
@@ -3547,6 +3631,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf-factory@ims.mnc007.mcc240.3gppnetwork.org",
     "apns": [
       {
@@ -3750,6 +3836,7 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -3797,6 +3884,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 130,
     "ringback_sec": 130,
@@ -3870,6 +3959,8 @@
       "bsf_fqdn": "bsf.mnc010.mcc234.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "sess_exp": 900,
     "apns": [
       {
@@ -3897,6 +3988,7 @@
     "mno_name": "Airtel_GB",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "mmtel@tas-001.na.em.syniverse.3gppnetwork.org",
     "sess_exp": 900,
     "apns": [
@@ -3930,6 +4022,8 @@
       "bsf_fqdn": "bsf.mnc015.mcc234.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -4100,6 +4194,8 @@
           "bsf_fqdn": "bsf-test.mnc010.mcc234.pub.3gppnetwork.org",
           "gba": true
         },
+        "qos_lte": true,
+        "qos_wifi": true,
         "sess_exp": 900,
         "apns": [
           {
@@ -4141,6 +4237,8 @@
           "bsf_fqdn": "bsf-test.mnc010.mcc234.pub.3gppnetwork.org",
           "gba": true
         },
+        "qos_lte": true,
+        "qos_wifi": true,
         "sess_exp": 900,
         "apns": [
           {
@@ -4241,6 +4339,8 @@
     "ut_cfg": {
       "gba": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "internet",
@@ -4326,6 +4426,8 @@
   "23455": {
     "mno_name": "Sure_GB",
     "rat_mode": "LTE_WIFI",
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "internet",
@@ -4465,6 +4567,8 @@
       "bsf_fqdn": "bsf.mnc020.mcc238.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 180,
     "ringback_sec": 180,
     "apns": [
@@ -4527,6 +4631,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf-factory@ims.mnc002.mcc238.3gppnetwork.org",
     "ect": true,
     "apns": [
@@ -4687,6 +4793,8 @@
           "gba": true,
           "roam": false
         },
+        "qos_lte": true,
+        "qos_wifi": true,
         "apns": [
           {
             "name": "Sky IE Internet",
@@ -4745,6 +4853,7 @@
   "24060": {
     "mno_name": "VGR_SE",
     "rat_mode": "LTE_ONLY",
+    "qos_lte": true,
     "apns": [
       {
         "name": "VGR Internet",
@@ -4769,6 +4878,7 @@
     "rat_mode": "LTE_ONLY",
     "evs": true,
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 2400,
@@ -4804,6 +4914,7 @@
     "rat_mode": "LTE_ONLY",
     "evs": true,
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 2400,
@@ -4839,6 +4950,7 @@
     "rat_mode": "LTE_ONLY",
     "evs": true,
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 2400,
@@ -4879,6 +4991,8 @@
     "sip_mtu": 1200,
     "ims_ua": "Samsung IMS 6.0 BZK1",
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "MTS Internet",
@@ -4921,6 +5035,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Megafon Internet",
@@ -5007,6 +5122,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Yota Internet",
@@ -5045,6 +5161,8 @@
       "port": 81
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Alfa Internet",
@@ -5082,6 +5200,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "T2 Internet",
@@ -5199,6 +5319,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 100,
     "ringback_sec": 100,
     "apns": [
@@ -5277,6 +5399,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Beeline Internet",
@@ -5329,6 +5453,8 @@
       "gba": true,
       "roam": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -5376,6 +5502,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Beeline-internet",
@@ -5419,6 +5547,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Kyivstar Internet",
@@ -5503,6 +5633,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "*28@ims.mnc001.mcc257.3gppnetwork.org",
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -5553,6 +5685,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "MTS.BY Internet",
@@ -5653,6 +5787,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "teleconferenceuri-factory@telefonica.de",
     "ring_sec": 180,
     "ringback_sec": 180,
@@ -5691,6 +5827,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "teleconferenceuri-factory@telefonica.de",
     "ring_sec": 180,
     "ringback_sec": 180,
@@ -5724,6 +5862,8 @@
       "ch_aw_recv": 0
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -5767,6 +5907,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -5815,6 +5957,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "sess_exp": 900,
     "apns": [
@@ -5860,6 +6004,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "epic internet",
@@ -5903,6 +6049,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "PrimeTel Internet",
@@ -5936,6 +6084,8 @@
     "rat_mode": "LTE_WIFI",
     "evs": true,
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -5987,6 +6137,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "VIVA Armenia Internet",
@@ -6038,6 +6190,8 @@
     },
     "sms_ims": false,
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "UCOM Internet",
@@ -6126,6 +6280,8 @@
       "bsf_fqdn": "bsf.ims.mnc064.mcc293.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "T-2 Internet",
@@ -6166,6 +6322,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -6203,6 +6361,8 @@
     "rat_mode": "LTE_WIFI",
     "evs": true,
     "sip_mtu": 1280,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "apns": [
       {
@@ -6239,6 +6399,7 @@
       "bsf_fqdn": "bsf.ims.mnc270.mcc302.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 50,
     "amr_cfg": {
       "wb_modes": [
@@ -6317,6 +6478,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@factory.ims.mnc510.mcc302.3gppnetwork.org",
     "ring_sec": 45,
     "ringback_sec": 45,
@@ -6395,6 +6558,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@factory.ims.mnc512.mcc302.3gppnetwork.org",
     "ring_sec": 45,
     "ringback_sec": 45,
@@ -6437,6 +6602,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@factory.ims.mnc520.mcc302.3gppnetwork.org",
     "ring_sec": 45,
     "ringback_sec": 45,
@@ -6517,6 +6684,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "conference@qa.ims.stb1.com",
     "ring_sec": 180,
     "ringback_sec": 182,
@@ -6567,6 +6735,8 @@
       "bsf_fqdn": "bsf.ims.mnc720.mcc302.pub.3gppnetwork.org",
       "gba": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc720.mcc302.3gppnetwork.org",
     "ringback_sec": 50,
     "apns": [
@@ -6642,6 +6812,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "conference@ibc.sasktel.com",
     "ring_sec": 180,
     "ringback_sec": 182,
@@ -6766,6 +6937,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "conference@ibc.sasktel.com",
     "ring_sec": 180,
     "ringback_sec": 182,
@@ -6878,6 +7050,7 @@
       "bsf_fqdn": "bsf.ims.mnc990.mcc302.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 50,
     "amr_cfg": {
       "wb_modes": [
@@ -6916,6 +7089,7 @@
     "rat_mode": "LTE_ONLY",
     "ims_ua": "PRD-IR92/13 Samsung/SM-S942B-BZK1 Phone mno-custom/308_03",
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "ring_sec": 180,
     "ringback_sec": 180,
@@ -6962,6 +7136,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf@imcns.spcsdns.net",
     "ect": true,
     "ring_sec": 120,
@@ -7435,6 +7611,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "n-way_voice@one.att.net",
     "ring_sec": 45,
     "ringback_sec": 180,
@@ -7508,6 +7686,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf@imcns.spcsdns.net",
     "ect": true,
     "ring_sec": 120,
@@ -7749,6 +7929,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "8881112663@msg.pc.t-mobile.com",
     "ring_sec": 110,
     "ringback_sec": 120,
@@ -7976,6 +8158,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "8881112663@msg.pc.t-mobile.com",
     "ring_sec": 110,
     "ringback_sec": 120,
@@ -8052,6 +8236,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "n-way_voice@one.att.net",
     "ring_sec": 45,
     "ringback_sec": 180,
@@ -8446,6 +8632,7 @@
       "bsf_port": 8090,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "apns": [
@@ -8766,6 +8953,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "8881112663@msg.pc.t-mobile.com",
     "ring_sec": 110,
     "ringback_sec": 120,
@@ -8831,6 +9020,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf@imcns.spcsdns.net",
     "ect": true,
     "ring_sec": 120,
@@ -8891,6 +9082,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf@imcns.spcsdns.net",
     "ect": true,
     "ring_sec": 120,
@@ -9202,6 +9395,7 @@
           "bsf_port": 8080,
           "gba": true
         },
+        "qos_lte": true,
         "apns": [
           {
             "name": "TRACFONE",
@@ -9244,6 +9438,8 @@
       "bsf_fqdn": "bsf.ims.mnc020.mcc334.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Internet",
@@ -9314,6 +9510,8 @@
       "bsf_port": 8443,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "ALU_CONF@ims.attmex.mx",
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -9373,6 +9571,8 @@
       "bsf_port": 8443,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "ALU_CONF@ims.attmex.mx",
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -9409,6 +9609,7 @@
     "mno_name": "Airbus_MX",
     "rat_mode": "LTE_ONLY",
     "sip_mtu": 1080,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Internet",
@@ -9672,6 +9873,7 @@
     "mno_name": "Altan_MX",
     "rat_mode": "LTE_ONLY",
     "sip_mtu": 1080,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Internet",
@@ -9708,6 +9910,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -9741,6 +9945,7 @@
     "mno_name": "OUTREMER_FR",
     "rat_mode": "LTE_ONLY",
     "evs": true,
+    "qos_lte": true,
     "oip_from": true,
     "amr_cfg": {
       "wb_modes": [
@@ -9800,6 +10005,7 @@
     "rat_mode": "LTE_ONLY",
     "sms_ims": false,
     "ussi": true,
+    "qos_lte": true,
     "sess_exp": 900,
     "amr_cfg": {
       "wb_modes": [
@@ -9843,6 +10049,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -10037,6 +10245,7 @@
       ]
     },
     "sms_ims": false,
+    "qos_lte": true,
     "apns": [
       {
         "name": "internet",
@@ -10068,6 +10277,7 @@
       ]
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "DIGICEL",
@@ -10349,6 +10559,7 @@
     "mno_name": "UTS_CW",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "mmtel@tas-001.na.em.syniverse.3gppnetwork.org",
     "sess_exp": 900,
     "amr_cfg": {
@@ -10395,6 +10606,7 @@
       ]
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "DIGICEL",
@@ -10440,6 +10652,7 @@
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1280,
     "sms_ims": false,
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -10573,6 +10786,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "apns": [
@@ -10615,6 +10830,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "CLARO INTERNET",
@@ -10646,6 +10863,7 @@
     "mno_name": "Viva_DO",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "mmtel@tas-001.na.em.syniverse.3gppnetwork.org",
     "sess_exp": 900,
     "amr_cfg": {
@@ -10692,6 +10910,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "amr_cfg": {
       "wb_modes": [
         8
@@ -10741,6 +10960,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc012.mcc374.3gppnetwork.org",
     "amr_cfg": {
       "wb_modes": [
@@ -10791,6 +11011,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc012.mcc374.3gppnetwork.org",
     "amr_cfg": {
       "wb_modes": [
@@ -10843,6 +11064,7 @@
       ]
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "DIGICEL",
@@ -10945,6 +11167,8 @@
       "bsf_fqdn": "bsf.mnc400.mcc001.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Azercell Internet",
@@ -10987,6 +11211,8 @@
     "mno_name": "Bakcell_AZ",
     "rat_mode": "LTE_WIFI",
     "evs": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "sess_exp": 7200,
     "apns": [
       {
@@ -11029,6 +11255,8 @@
     "mno_name": "Bakcell_AZ",
     "rat_mode": "LTE_WIFI",
     "evs": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "sess_exp": 7200,
     "apns": [
       {
@@ -11069,6 +11297,8 @@
   "40101": {
     "mno_name": "Beeline_KZ",
     "rat_mode": "LTE_WIFI",
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -11113,6 +11343,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Kcell Internet",
@@ -11136,6 +11368,8 @@
     "mno_name": "Altel_KZ",
     "rat_mode": "LTE_WIFI",
     "evs": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "ALTEL",
@@ -11167,6 +11401,8 @@
     "mno_name": "Tele2_KZ",
     "rat_mode": "LTE_WIFI",
     "evs": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Tele2 Internet",
@@ -11202,6 +11438,7 @@
       "bsf_fqdn": "bsf.ims.mnc011.mcc402.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "B-Mobile",
@@ -11237,6 +11474,7 @@
       "hf_only": 1,
       "dtx_recv": false
     },
+    "qos_lte": true,
     "ect": true,
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -11278,6 +11516,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11320,6 +11560,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11362,6 +11604,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11404,6 +11648,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11446,6 +11692,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11488,6 +11736,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11530,6 +11780,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11572,6 +11824,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11614,6 +11868,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11656,6 +11912,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11698,6 +11956,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11740,6 +12000,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11783,6 +12045,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11825,6 +12089,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11867,6 +12133,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11910,6 +12178,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11953,6 +12223,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -11996,6 +12268,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -12038,6 +12312,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -12080,6 +12356,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -12122,6 +12400,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -12164,6 +12444,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -12207,6 +12489,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -12250,6 +12534,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "apns": [
       {
@@ -12285,6 +12571,8 @@
     "mno_name": "Jazz_PK",
     "rat_mode": "LTE_WIFI",
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -12407,6 +12695,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -12443,6 +12733,8 @@
     "mno_name": "Telenor_PK",
     "rat_mode": "LTE_WIFI",
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "amr_cfg": {
       "wb_modes": [
         8
@@ -12494,6 +12786,8 @@
     "mno_name": "Jazz_PK",
     "rat_mode": "LTE_WIFI",
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -12532,6 +12826,7 @@
   "410092": {
     "mno_name": "MOD_PK",
     "rat_mode": "LTE_ONLY",
+    "qos_lte": true,
     "amr_cfg": {
       "wb_modes": [
         0,
@@ -12583,6 +12878,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Mobitel",
@@ -12694,6 +12991,7 @@
     },
     "sip_mtu": 1440,
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "mptnet",
@@ -12726,6 +13024,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -12755,6 +13054,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "U9 Internet",
@@ -12782,6 +13082,7 @@
       "bsf_fqdn": "bsf.ims.mnc006.mcc414.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "ATOM INTERNET",
@@ -12811,6 +13112,7 @@
       "cw_net": true
     },
     "sms_ims": false,
+    "qos_lte": true,
     "sess_exp": 900,
     "apns": [
       {
@@ -12848,6 +13150,7 @@
       "fqdn": "xcap.ims.mnc001.mcc415.pub.3gppnetwork.org"
     },
     "sms_ims": false,
+    "qos_lte": true,
     "ringback_sec": 120,
     "apns": [
       {
@@ -12886,6 +13189,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 45,
     "ringback_sec": 45,
     "apns": [
@@ -12918,6 +13222,7 @@
   "41601": {
     "mno_name": "Zain_JO",
     "rat_mode": "LTE_WIFI",
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -12957,6 +13262,8 @@
     "mno_name": "Umniah_JO",
     "rat_mode": "LTE_WIFI",
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -12992,6 +13299,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 180,
     "ringback_sec": 180,
     "apns": [
@@ -13043,6 +13351,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 180,
     "ringback_sec": 180,
     "sess_exp": 3600,
@@ -13094,6 +13404,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Zain IQ Internet",
@@ -13127,6 +13439,7 @@
     "mno_name": "Korektel_IQ",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -13173,6 +13486,7 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
     "conf_uri": "conference@ims.mnc003.mcc419.3gppnetwork.org",
     "ring_sec": 95,
     "ringback_sec": 95,
@@ -13224,6 +13538,7 @@
         6
       ]
     },
+    "qos_lte": true,
     "conf_uri": "conference@ims.mnc009.mcc419.3gppnetwork.org",
     "ring_sec": 45,
     "ringback_sec": 45,
@@ -13299,6 +13614,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@ims.mnc005.mcc420.3gppnetwork.org",
     "sess_exp": 900,
     "apns": [
@@ -13332,6 +13649,7 @@
   "42006": {
     "mno_name": "MOBILY_SA",
     "rat_mode": "LTE_WIFI",
+    "qos_lte": true,
     "conf_uri": "conf-factory.ims.mnc003.mcc420.3gppnetwork.org",
     "apns": [
       {
@@ -13364,6 +13682,7 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
     "ringback_sec": 30,
     "apns": [
       {
@@ -13406,6 +13725,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "internet",
@@ -13450,6 +13770,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "YMDATA",
@@ -13480,6 +13801,8 @@
   "42202": {
     "mno_name": "Omantel_OM",
     "rat_mode": "LTE_WIFI",
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf_uri@ims.mnc002.mcc422.3gppnetwork.org",
     "apns": [
       {
@@ -13521,6 +13844,7 @@
     "ut_cfg": {
       "cw_net": true
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "OOREDOO",
@@ -13563,6 +13887,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "1234@ims.du.ae",
     "apns": [
       {
@@ -13825,6 +14151,8 @@
       "port": 8090
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -13875,6 +14203,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "sess_exp": 2400,
     "apns": [
       {
@@ -13926,6 +14256,8 @@
       "gba": false
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "we",
@@ -13973,6 +14305,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -14011,6 +14344,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "AZI",
@@ -14046,6 +14381,8 @@
       "bsf_fqdn": "bsf.ims.mnc021.mcc425.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 40,
     "ringback_sec": 40,
     "apns": [
@@ -14085,6 +14422,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 190,
     "ringback_sec": 190,
     "sess_exp": 7200,
@@ -14124,6 +14463,8 @@
       "fqdn": "xcap.ims.mnc026.mcc425.pub.3gppnetwork.org",
       "gba": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "internet",
@@ -14167,6 +14508,7 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Zain Internet",
@@ -14309,6 +14651,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "VFQ Mobile Internet",
@@ -14359,6 +14702,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "ringback_sec": 45,
     "apns": [
@@ -14399,6 +14744,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "MOD_QA Internet",
@@ -14466,6 +14812,7 @@
     "mno_name": "GMobile_MN",
     "rat_mode": "LTE_ONLY",
     "sms_ims": false,
+    "qos_lte": true,
     "apns": [
       {
         "name": "G-Mobile Internet",
@@ -14640,6 +14987,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "ringback_sec": 60,
     "apns": [
@@ -14676,6 +15025,8 @@
     "mno_name": "Ncell_NP",
     "rat_mode": "LTE_WIFI",
     "evs": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -14713,6 +15064,7 @@
   "43211": {
     "mno_name": "Mcci_IR",
     "rat_mode": "LTE_ONLY",
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -14747,6 +15099,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -14838,6 +15191,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "UCELL Internet",
@@ -14944,6 +15299,7 @@
     "mno_name": "Megafon_TJ",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "MegaFon TJ Internet",
@@ -14975,6 +15331,7 @@
     "mno_name": "Babilon_TJ",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "BM Internet",
@@ -15017,6 +15374,8 @@
     "mno_name": "Beeline_KG",
     "rat_mode": "LTE_WIFI",
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Beeline Internet",
@@ -15048,6 +15407,7 @@
     "mno_name": "Megacom_KG",
     "rat_mode": "LTE_ONLY",
     "sms_ims": false,
+    "qos_lte": true,
     "ring_sec": 60,
     "apns": [
       {
@@ -15086,6 +15446,8 @@
     },
     "sms_ims": false,
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc001.mcc542.3gppnetwork.org",
     "apns": [
       {
@@ -15133,6 +15495,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc051.mcc440.3gppnetwork.org",
     "amr_cfg": {
       "wb_modes": [
@@ -15226,6 +15590,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc051.mcc440.3gppnetwork.org",
     "amr_cfg": {
       "wb_modes": [
@@ -15614,6 +15980,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "sess_exp": 5400,
@@ -15674,6 +16042,7 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "sess_exp": 900,
     "apns": [
@@ -15724,6 +16093,7 @@
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1260,
     "sms_ims": false,
+    "qos_lte": true,
     "sess_exp": 900,
     "apns": [
       {
@@ -15770,6 +16140,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "sess_exp": 5400,
@@ -16116,6 +16488,7 @@
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc000.mcc454.pub.3gppnetwork.org"
         },
+        "qos_lte": true,
         "ring_sec": 40,
         "ringback_sec": 40,
         "sess_exp": 3600,
@@ -17768,6 +18141,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@conference.ims.cmhk.net",
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -17807,6 +18182,7 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -17864,6 +18240,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@conference.ims.cmhk.net",
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -17971,6 +18349,8 @@
     "mno_name": "Cellcard_KH",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1460,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "CELLCARD INTERNET",
@@ -18015,6 +18395,7 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -18053,6 +18434,8 @@
     "mno_name": "Metfone_KH",
     "rat_mode": "LTE_WIFI",
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 40,
     "ringback_sec": 40,
     "apns": [
@@ -18159,6 +18542,7 @@
     },
     "sip_mtu": 1440,
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -18189,6 +18573,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -18227,6 +18612,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18267,6 +18653,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18307,6 +18694,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18348,6 +18736,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc011.mcc460.3gppnetwork.org",
     "ring_sec": 120,
     "ringback_sec": 125,
@@ -18394,6 +18784,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18461,6 +18852,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18501,6 +18893,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18541,6 +18934,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18581,6 +18975,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18621,6 +19016,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18662,6 +19058,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 125,
     "min_se": 1800,
@@ -18708,6 +19106,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc011.mcc460.3gppnetwork.org",
     "ring_sec": 120,
     "ringback_sec": 125,
@@ -18754,6 +19154,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18794,6 +19195,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 125,
     "ringback_sec": 125,
     "apns": [
@@ -18823,6 +19225,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18863,6 +19266,7 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 80,
     "ringback_sec": 80,
     "apns": [
@@ -18904,6 +19308,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc011.mcc460.3gppnetwork.org",
     "ring_sec": 120,
     "ringback_sec": 125,
@@ -18980,6 +19386,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "apns": [
@@ -19032,6 +19440,8 @@
       "bsf_port": 8090,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 180,
     "ringback_sec": 180,
     "apns": [
@@ -19085,6 +19495,8 @@
       "bsf_fqdn": "bsf.ims.taiwanmobile.com",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf-factory@ims.taiwanmobile.com",
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -19144,6 +19556,8 @@
       "bsf_fqdn": "bsf.ims.taiwanmobile.com",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf-factory@ims.taiwanmobile.com",
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -19200,6 +19614,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "oip_from": true,
     "ring_sec": 120,
@@ -19249,6 +19665,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "apns": [
       {
@@ -19284,6 +19702,7 @@
     "mno_name": "ROBI_BD",
     "rat_mode": "LTE_ONLY",
     "ims_ua": "SM-S942B-BZK1 Android 17 Samsung IMS 6.0",
+    "qos_lte": true,
     "ringback_sec": 30,
     "sess_exp": 900,
     "apns": [
@@ -19326,6 +19745,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Dhiraagu",
@@ -19349,6 +19770,7 @@
     "mno_name": "Ooredoo_MV",
     "rat_mode": "LTE_WIFI",
     "ussi": true,
+    "qos_lte": true,
     "amr_cfg": {
       "wb_modes": [
         8
@@ -19393,6 +19815,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ringback_sec": 95,
     "sess_exp": 3600,
     "apns": [
@@ -19431,6 +19855,8 @@
     "evs": true,
     "sip_mtu": 1440,
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference-factory@yes.my",
     "apns": [
       {
@@ -19455,6 +19881,7 @@
     "mno_name": "P1_MY",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1280,
+    "qos_lte": true,
     "apns": [
       {
         "name": "unifi",
@@ -19545,6 +19972,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ringback_sec": 95,
     "sess_exp": 3600,
     "apns": [
@@ -19696,6 +20125,8 @@
       "bsf_port": 443,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@factory.ims.vodafone.com.au",
     "sess_exp": 900,
     "apns": [
@@ -19744,6 +20175,8 @@
       "bsf_fqdn": "bsf.mnc001.mcc505.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "oip_from": true,
     "ring_sec": 65,
     "ringback_sec": 65,
@@ -19788,6 +20221,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -19961,6 +20395,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 45,
     "ringback_sec": 40,
     "sess_exp": 900,
@@ -19997,6 +20433,7 @@
     "evs": true,
     "sip_mtu": 1240,
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Smart Internet",
@@ -20030,6 +20467,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "apns": [
@@ -20077,6 +20516,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf@ims.mnc003.mcc520.3gppnetwork.org",
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -20114,6 +20555,7 @@
     "mno_name": "Mybynt_TH",
     "rat_mode": "LTE_ONLY",
     "evs": true,
+    "qos_lte": true,
     "oip_from": true,
     "amr_cfg": {
       "nb_modes": [
@@ -20160,6 +20602,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf@ims.mnc003.mcc520.3gppnetwork.org",
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -20216,6 +20660,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf-factory.ics.mnc004.mcc520.3gppnetwork.org",
     "sess_exp": 900,
     "apns": [
@@ -20276,6 +20722,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 75,
     "ringback_sec": 75,
     "apns": [
@@ -20326,6 +20774,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf@ims.mnc003.mcc520.3gppnetwork.org",
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -20385,6 +20835,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conf@ims.mnc003.mcc520.3gppnetwork.org",
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -20505,6 +20957,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@factory.ims.mnc001.mcc528.3gppnetwork.org",
     "apns": [
       {
@@ -20611,6 +21065,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@factory.ims.mnc002.mcc528.3gppnetwork.org",
     "apns": [
       {
@@ -20678,6 +21134,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@factory.ims.mnc003.mcc528.3gppnetwork.org",
     "apns": [
       {
@@ -20720,6 +21178,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@factory.ims.mnc011.mcc528.3gppnetwork.org",
     "apns": [
       {
@@ -20762,6 +21222,7 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
     "ringback_sec": 170,
     "amr_cfg": {
       "wb_modes": [
@@ -20812,6 +21273,7 @@
         6
       ]
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "PNG WAP",
@@ -20898,6 +21360,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "VF PNG Internet",
@@ -20958,6 +21421,7 @@
       "dtx": false,
       "dtx_recv": false
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "Vodafone VU",
@@ -21030,6 +21494,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "VF Fiji Internet",
@@ -21061,6 +21526,7 @@
     "mno_name": "VodafoneTahiti_NZ",
     "rat_mode": "LTE_ONLY",
     "evs": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Vodafone Mobile",
@@ -21096,6 +21562,7 @@
       "bw": 7,
       "ch_aw_recv": 0
     },
+    "qos_lte": true,
     "ect": true,
     "ring_sec": 60,
     "ringback_sec": 60,
@@ -21145,6 +21612,8 @@
       "cw_net": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 40,
     "ringback_sec": 40,
     "apns": [
@@ -21195,6 +21664,8 @@
     "rat_mode": "LTE_WIFI",
     "evs": true,
     "sip_mtu": 1280,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Etisalat WEB",
@@ -21228,6 +21699,7 @@
       "bsf_port": 8091,
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 65,
     "ringback_sec": 65,
     "sess_exp": 900,
@@ -21270,6 +21742,8 @@
       "roam": false
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "apns": [
       {
@@ -21352,6 +21826,7 @@
     "mno_name": "INWI_MA",
     "rat_mode": "LTE_ONLY",
     "evs": true,
+    "qos_lte": true,
     "conf_uri": "conf_uri@ims.mnc002.mcc604.3gppnetwork.org",
     "sess_exp": 900,
     "apns": [
@@ -21388,6 +21863,7 @@
     "mno_name": "INWI_MA",
     "rat_mode": "LTE_ONLY",
     "evs": true,
+    "qos_lte": true,
     "conf_uri": "conf_uri@ims.mnc002.mcc604.3gppnetwork.org",
     "sess_exp": 900,
     "apns": [
@@ -21429,6 +21905,7 @@
       "bsf_fqdn": "bsf.ims.mnc001.mcc605.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 180,
     "ringback_sec": 180,
     "amr_cfg": {
@@ -21490,6 +21967,7 @@
       "gba": true,
       "roam": false
     },
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -21530,6 +22008,7 @@
       "gba": true,
       "roam": false
     },
+    "qos_lte": true,
     "sess_exp": 3600,
     "apns": [
       {
@@ -21582,6 +22061,7 @@
       "gba": true,
       "roam": false
     },
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -21626,6 +22106,7 @@
       "gba": true,
       "roam": false
     },
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -21668,6 +22149,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -21718,6 +22200,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "apns": [
       {
@@ -21771,6 +22255,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "apns": [
       {
@@ -21816,6 +22302,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 180,
     "ringback_sec": 180,
     "amr_cfg": {
@@ -21868,6 +22355,7 @@
       "ch_aw_recv": 0
     },
     "sms_ims": false,
+    "qos_lte": true,
     "ring_sec": 180,
     "ringback_sec": 180,
     "sess_exp": 1200,
@@ -21923,6 +22411,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -21948,6 +22438,7 @@
     "mno_name": "Telecom_MU",
     "rat_mode": "LTE_ONLY",
     "sms_ims": false,
+    "qos_lte": true,
     "apns": [
       {
         "name": "my.t",
@@ -21972,6 +22463,7 @@
     "mno_name": "Emtel_MU",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "EMTEL Web",
@@ -21996,6 +22488,7 @@
     "mno_name": "Orange_LR",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -22021,6 +22514,7 @@
     "mno_name": "Vodafone_GH",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "mmtel@tas-001.na.em.syniverse.3gppnetwork.org",
     "sess_exp": 900,
     "apns": [
@@ -22097,6 +22591,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Spectranet",
@@ -22127,6 +22622,7 @@
       "bsf_port": 443,
       "gba": true
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "Unitel Internet",
@@ -22185,6 +22681,7 @@
     "evs_cfg": {
       "hf_only": 1
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "zain Sudan",
@@ -22211,6 +22708,8 @@
     "evs_cfg": {
       "hf_only": 1
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "sudaninet",
@@ -22244,6 +22743,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -22275,6 +22775,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -22304,6 +22805,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "sess_exp": 3600,
@@ -22347,6 +22849,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "etc",
@@ -22382,6 +22885,7 @@
       "bw": 7
     },
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -22410,6 +22914,7 @@
       "bw": 7
     },
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -22440,6 +22945,7 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Evatis",
@@ -22478,6 +22984,8 @@
       ]
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "sess_exp": 3600,
     "apns": [
       {
@@ -22523,6 +23031,8 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -22565,6 +23075,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Faiba",
@@ -22604,6 +23116,8 @@
       "bsf_fqdn": "bsf.mnc002.mcc640.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "tiGO Internet",
@@ -22635,6 +23149,8 @@
       "bsf_fqdn": "bsf.mnc003.mcc640.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Zantel Internet",
@@ -22663,6 +23179,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -22705,6 +23222,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Airtel Internet TZ",
@@ -22735,6 +23254,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "apns": [
       {
@@ -22760,6 +23281,7 @@
     "rat_mode": "LTE_ONLY",
     "evs": true,
     "ussi": true,
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -22790,6 +23312,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "apns": [
       {
@@ -22815,6 +23339,7 @@
     "rat_mode": "LTE_ONLY",
     "evs": true,
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 40,
     "ringback_sec": 40,
     "apns": [
@@ -22841,6 +23366,8 @@
     "rat_mode": "LTE_ONLY",
     "evs": true,
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "oip_from": true,
     "apns": [
       {
@@ -22900,6 +23427,8 @@
       "bw": 6
     },
     "sip_mtu": 1220,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "apns": [
@@ -22976,6 +23505,7 @@
     "mno_name": "SFR_RE",
     "rat_mode": "LTE_ONLY",
     "evs": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "SFR webphone",
@@ -23057,6 +23587,7 @@
     "rat_mode": "LTE_WIFI",
     "evs": true,
     "sms_ims": false,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Econet",
@@ -23079,6 +23610,8 @@
   "64901": {
     "mno_name": "MTC_NA",
     "rat_mode": "LTE_ONLY",
+    "qos_lte": true,
+    "qos_wifi": true,
     "ect": true,
     "apns": [
       {
@@ -23121,6 +23654,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Internet",
@@ -23161,6 +23696,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc010.mcc655.3gppnetwork.org",
     "apns": [
       {
@@ -23201,6 +23737,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "ETL",
@@ -23231,6 +23769,7 @@
       "bsf_port": 443,
       "gba": true
     },
+    "qos_lte": true,
     "conf_uri": "conf-factory.ims.mnc001.mcc652.3gppnetwork.org",
     "ect": true,
     "ring_sec": 60,
@@ -23257,6 +23796,7 @@
   "65204": {
     "mno_name": "BTC_BW",
     "rat_mode": "LTE_ONLY",
+    "qos_lte": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -23281,6 +23821,7 @@
   "65302": {
     "mno_name": "EMobile_SZ",
     "rat_mode": "LTE_ONLY",
+    "qos_lte": true,
     "ect": true,
     "apns": [
       {
@@ -23334,6 +23875,8 @@
     "rat_mode": "LTE_WIFI",
     "evs": true,
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "1428@ims.vodacom.co.za",
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -23379,6 +23922,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -25862,6 +26407,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ringback_sec": 30,
     "sess_exp": 3600,
     "apns": [
@@ -25949,6 +26496,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "rain internet",
@@ -25987,6 +26535,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "rain internet",
@@ -26025,6 +26574,7 @@
       "roam": false
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "rain internet",
@@ -26060,6 +26610,8 @@
       "bsf_fqdn": "bsf.ims.mnc067.mcc702.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -26125,6 +26677,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Internet",
@@ -26155,6 +26709,8 @@
       "cw_net": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "apns": [
@@ -26215,6 +26771,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Internet",
@@ -26245,6 +26803,7 @@
       ]
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Digicel Internet",
@@ -26281,6 +26840,7 @@
     "sip_mtu": 1500,
     "ims_ua": "Samsung IMS 6.0",
     "ussi": true,
+    "qos_lte": true,
     "amr_cfg": {
       "wb_modes": [
         0,
@@ -26364,6 +26924,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Internet",
@@ -26394,6 +26956,7 @@
       "bsf_port": 443,
       "gba": true
     },
+    "qos_lte": true,
     "amr_cfg": {
       "wb_modes": [
         0,
@@ -26475,6 +27038,7 @@
       "bsf_port": 443,
       "gba": true
     },
+    "qos_lte": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc002.mcc708.3gppnetwork.org",
     "amr_cfg": {
       "wb_modes": [
@@ -26566,6 +27130,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Internet",
@@ -26795,6 +27361,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Internet",
@@ -26954,6 +27522,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "WEB Claro",
@@ -26985,6 +27555,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "apns": [
@@ -27029,6 +27601,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "apns": [
@@ -27169,6 +27743,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "oip_from": true,
     "ring_sec": 60,
     "ringback_sec": 70,
@@ -27207,6 +27783,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "oip_from": true,
     "ring_sec": 60,
     "ringback_sec": 70,
@@ -27247,6 +27825,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "oip_from": true,
     "ring_sec": 60,
     "ringback_sec": 70,
@@ -27310,6 +27890,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc007.mcc722.3gppnetwork.org",
     "oip_from": true,
     "ring_sec": 60,
@@ -27360,6 +27942,8 @@
       "bsf_port": 8080,
       "gba": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc310.mcc722.3gppnetwork.org",
     "apns": [
       {
@@ -27392,6 +27976,8 @@
       "bsf_port": 8080,
       "gba": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Claro AR",
@@ -27424,6 +28010,7 @@
     "mno_name": "Personal_AR",
     "rat_mode": "LTE_WIFI",
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -27462,6 +28049,7 @@
     "mno_name": "Personal_AR",
     "rat_mode": "LTE_WIFI",
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc034.mcc722.3gppnetwork.org",
     "ring_sec": 120,
     "ringback_sec": 120,
@@ -27509,6 +28097,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc005.mcc724.3gppnetwork.org",
     "apns": [
       {
@@ -27549,6 +28139,8 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Internet",
@@ -27636,6 +28228,8 @@
     "mno_name": "Arqia_BR",
     "rat_mode": "LTE_WIFI",
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "amr_cfg": {
       "wb_modes": [
         0,
@@ -27790,6 +28384,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "min_se": 1800,
     "amr_cfg": {
       "wb_modes": [
@@ -28126,6 +28721,8 @@
       "gba": true,
       "cw_net": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "min_se": 600,
     "apns": [
       {
@@ -28195,6 +28792,8 @@
       "bsf_port": 10080,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "sess_exp": 3600,
     "apns": [
       {
@@ -28280,6 +28879,8 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "conference@ims.mnc002.mcc730.3gppnetwork.org",
     "ringback_sec": 30,
     "apns": [
@@ -28330,6 +28931,8 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "BAM Claro",
@@ -28364,6 +28967,7 @@
     "mno_name": "VTR_CL",
     "rat_mode": "LTE_ONLY",
     "ussi": true,
+    "qos_lte": true,
     "conf_uri": "mmtel@tas-001.na.em.syniverse.3gppnetwork.org",
     "sess_exp": 900,
     "amr_cfg": {
@@ -28403,6 +29007,7 @@
   "73009": {
     "mno_name": "Wom_CL",
     "rat_mode": "LTE_WIFI",
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -28443,6 +29048,8 @@
       "bsf_port": 10080,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc001.mcc730.3gppnetwork.org",
     "sess_exp": 3600,
     "apns": [
@@ -28529,6 +29136,8 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "conf_uri": "mmtel@conf-factory.ims.mnc003.mcc730.3gppnetwork.org",
     "apns": [
       {
@@ -28556,6 +29165,8 @@
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1080,
     "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX COL",
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "WEB Comcel 3GSM",
@@ -28608,6 +29219,7 @@
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc101.mcc732.pub.3gppnetwork.org"
         },
+        "qos_lte": true,
         "ring_sec": 40,
         "ringback_sec": 40,
         "sess_exp": 3600,
@@ -28668,6 +29280,8 @@
       "cw_net": true,
       "roam": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "TIGO WEB",
@@ -28813,6 +29427,8 @@
       "cw_net": true,
       "roam": false
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "TIGO WEB",
@@ -28863,6 +29479,7 @@
       "gba": true
     },
     "sms_ims": false,
+    "qos_lte": true,
     "conf_uri": "conference@ims.mnc123.mcc732.3gppnetwork.org",
     "oip_from": true,
     "ring_sec": 180,
@@ -29365,6 +29982,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -29391,6 +30009,8 @@
     "mno_name": "Digitel_VE",
     "rat_mode": "LTE_WIFI",
     "sms_ims": false,
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Digitel412",
@@ -29474,6 +30094,7 @@
       "bsf_fqdn": "bsf.mnc002.mcc736.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
     "apns": [
       {
         "name": "ENTEL4G",
@@ -29510,6 +30131,7 @@
       "gba": true
     },
     "ussi": true,
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -29571,6 +30193,7 @@
       ]
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "DIGICEL",
@@ -29607,6 +30230,7 @@
       "gba": false
     },
     "sms_ims": false,
+    "qos_lte": true,
     "oip_from": true,
     "ringback_sec": 25,
     "apns": [
@@ -29651,6 +30275,8 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Claro Internet",
@@ -29694,6 +30320,7 @@
   "74002": {
     "mno_name": "ALE_EC",
     "rat_mode": "LTE_WIFI",
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "amr_cfg": {
@@ -29738,6 +30365,8 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Claro PY",
@@ -29773,6 +30402,7 @@
       "bsf_fqdn": "bsf.ims.mnc004.mcc744.pub.3gppnetwork.org",
       "gba": true
     },
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "apns": [
@@ -29837,6 +30467,7 @@
       "cw_net": true,
       "roam": false
     },
+    "qos_lte": true,
     "ring_sec": 120,
     "ringback_sec": 120,
     "sess_exp": 900,
@@ -29891,6 +30522,7 @@
   "74602": {
     "mno_name": "Telesur_SR",
     "rat_mode": "LTE_ONLY",
+    "qos_lte": true,
     "apns": [
       {
         "name": "Telesur",
@@ -29937,6 +30569,7 @@
       ]
     },
     "ussi": true,
+    "qos_lte": true,
     "apns": [
       {
         "name": "DIGICEL",
@@ -29968,6 +30601,7 @@
     "mno_name": "Movistar_UY",
     "rat_mode": "LTE_WIFI",
     "sms_ims": false,
+    "qos_lte": true,
     "apns": [
       {
         "name": "Movistar INTERNET",
@@ -30000,6 +30634,8 @@
       "bsf_port": 8080,
       "gba": true
     },
+    "qos_lte": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "Claro UY",

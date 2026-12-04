@@ -65,7 +65,7 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 | 选项 | 通俗解释与开启建议 |
 | :--- | :--- |
 | **VoLTE（4G 通话）** | 通过 4G LTE 网络进行高清语音通话，接通快、不断网、不回落 2G/3G。**强烈建议始终开启。** |
-| **VoWiFi（Wi‑Fi 通话 + 状态栏图标）** | 在地下室、室内弱信号区或境外漫游时，只要连上 Wi‑Fi 就能按普通电话拨打/接听语音和收发短信。*仅在运营商支持 VoWiFi 时开启（数据库内运营商已自动按需勾选）。* |
+| **VoWiFi（Wi‑Fi 通话 + 状态栏图标）** | 在地下室、室内弱信号区或境外漫游时，只要连上 Wi‑Fi 就能按普通电话拨打/接听语音和收发短信（默认设为 **Wi‑Fi 优先**，同时保留 SIM 设置中的手动选择）。*仅在运营商支持 VoWiFi 时开启（数据库内运营商已自动按需勾选）。* |
 | **VoNR（5G 通话）** | 通话时直接驻留在 5G 网络，无需回落到 4G。 |
 | **5G（NSA / SA + NR 信号阈值）** | 在 Android 侧同时启用 **5G NSA 与 5G SA**（`[1, 2]`），打通 `USER` / `CARRIER` 的 NR 网络位掩码与 5G NSA 双连接（`EN-DC`），防止未开启 VoNR 时 IMS 协议栈自动关闭 5G SA（`ims.sa_disable_policy_int = 0`），并将状态栏 **5G 信号格数显示门限（`SS-RSRP`）** 对齐到标准 4G LTE 刻度（由 `-111` dBm 即显示 0 格的原厂 `[-110, -90, -80, -65]` dBm 调整为 `[-128, -118, -108, -98]` dBm）。 |
 | **来自 CARRIER_DB 的 APN 配置文件（Internet、IMS、MMS、XCAP）** | 自动写入源自三星 S26 的权威运营商 APN（含移动上网 `Internet`、彩信 `MMS`、防止 3G 下锁死 30 分钟的 `IMS`、补充业务 `XCAP`，以及 Android 13–17 IPv4/IPv6 同步 L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）。**永久保存在系统中，重启手机也不会丢失。** |
@@ -74,13 +74,13 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 
 | 高级选项 | 作用说明 |
 | :--- | :--- |
-| **Samsung S26 (Shannon) IMS User-Agent** | 将基带向运营商上报的 SIP `User-Agent` 伪装为经过认证的 **三星 Galaxy S26**（含 75 家严格运营商的专属格式）。可解决部分运营商拦截非认证 Pixel 手机注册 IMS 的问题。*非 Google 原生认证运营商默认开启。* |
+| **Samsung S26 (Shannon) IMS User-Agent** | 将基带向运营商上报的 SIP `User-Agent` 伪装为经过认证的 **三星 Galaxy S26**（含 75 家严格运营商的专属格式）。可解决部分运营商拦截非认证 Pixel 手机注册 IMS 的问题。*仅在 `CARRIER_DB` 中包含该运营商专属三星 `User-Agent` 时自动勾选，其余默认不勾选。* |
 | **EVS 语音编解码器 (HD+ 超清通话)** | 同时支持 **Pixel 6–10（`ShannonImsService`）** 与 **Pixel 11（`com.android.imsstack` / 联发科 M90）**，按 Samsung Galaxy S26 `imsprofile.json` 中的运营商专属参数协商 **3GPP EVS 超宽带语音（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）**，应用运营商专属 **SIP `UDP → TCP` MTU 门限（`mss_size`，开启 VoWiFi 时自动限制 `≤ 1200` 字节以适配 Pixel 的 `1280` MTU IPsec 隧道）** 与 SIP 兼容保护，不支持时自动回退至 `AMR-WB` / `AMR-NB`（在 Pixel 11 上取消勾选时也会彻底关闭原厂 `EVS/127`）。*对 `CARRIER_DB` 中支持 EVS 的运营商自动默认勾选。* |
-| **ViLTE（4G/5G 视频通话）** | 开启系统自带拨号盘的运营商原生视频通话功能（需运营商支持）。 |
+| **ViLTE（4G/5G 视频通话）** | 开启系统自带拨号盘的运营商原生视频通话功能（需运营商支持）。*默认不勾选（Pixel 原厂配置已开启的运营商除外）。* |
 | **漫游时启用 VoWiFi** | 允许在境外漫游时使用 Wi‑Fi 通话，并解锁漫游网络偏好选项。 |
 | **补充业务 (UT / XCAP)** | 允许在手机通话设置里直接通过 4G/5G/Wi‑Fi 设置**呼叫转移、呼叫等待、呼叫限制**（自动应用三星 S26 的运营商专属 `XCAP` / `BSF` 服务器地址与端口、三方 VoLTE 会议通话 URI、IMS 短信及 SIP 计时器）。 |
 | **通过 IMS 发送 USSD（4G / Wi-Fi，3G 回退）** | 启用 `USSD_OVER_IMS_PREFERRED (1)`，直接通过 4G/5G/VoWiFi 发送 USSD 代码而无需回落 3G，同时在无 IMS 时自动回退至 3G/2G（*按 `CARRIER_DB` 自动预选*）。 |
-| **跨卡通话 / 备份通话** | 双卡实用功能（Backup Calling）：当主卡无信号（例如在境外关闭漫游的国内卡）时，**直接借用副卡（如境外流量卡/eSIM）的移动数据流量来接打电话和收发短信**，效果等同于连着 Wi‑Fi！ |
+| **跨卡通话 / 备份通话** | 双卡实用功能（Backup Calling）：当主卡无信号（例如在境外关闭漫游的国内卡）时，**直接借用副卡（如境外流量卡/eSIM）的移动数据流量来接打电话和收发短信**，效果等同于连着 Wi‑Fi！*默认不勾选。* |
 | **LTE+ / 4G+（载波聚合与图标）** | 移除 Pixel 隐藏的带宽门槛，只要开启载波聚合（CA）就如实显示 `LTE+` / `4G+` 图标，并在 Tensor 机型（Pixel 6–10）上检查并开启三星 Shannon RIL 的 `LTE_CA_ENABLEMENT`（`12300`）节点。 |
 | **允许在系统设置中添加 APN** | 解除部分运营商配置对手动新建、修改 APN 的锁定。 |
 

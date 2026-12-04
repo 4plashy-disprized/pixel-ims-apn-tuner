@@ -13,6 +13,7 @@ import android.os.IBinder;
 import android.os.Parcel;
 import android.os.PersistableBundle;
 import android.os.Process;
+import android.os.SystemClock;
 import android.telephony.CarrierConfigManager;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
@@ -24,7 +25,9 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Privileged worker launched via:
@@ -58,6 +61,15 @@ public class VolteInstrumentation extends Instrumentation {
     private static final int NR_DUAL_CONNECTIVITY_ENABLE = 1;
     private static final int NR_DUAL_CONNECTIVITY_DISABLE = 2;
 
+    // Allow CarrierConfigLoader's async handler (~50-300ms) to finish delivering CARRIER_CONFIG_CHANGED
+    // before opening NR bitmasks or resetting IMS, and enforce >= 2.2s between consecutive resetIms()
+    // calls on the same slot (back-to-back resets < 1s apart leave Pixel 11 ImsStack with mSmsTL == null).
+    private static final long CARRIER_CONFIG_SETTLE_MS = 300L;
+    private static final long MIN_IMS_RESET_INTERVAL_MS = 2_200L;
+    private static final Object IMS_RESET_LOCK = new Object();
+    private static final Map<Integer, Long> LAST_IMS_RESET_ELAPSED = new HashMap<>();
+    private static final Map<Integer, Integer> IMS_RESET_SEQ = new HashMap<>();
+
     @Override
     public void onCreate(final Bundle args) {
         super.onCreate(args);
@@ -70,9 +82,9 @@ public class VolteInstrumentation extends Instrumentation {
         final boolean vowifi = "true".equals(arg(args, "vowifi", "false"));
         final boolean apn = "true".equals(arg(args, "apn", "false"));
         final boolean wfcRoaming = "true".equals(arg(args, "wfc_roaming", "true"));
-        final boolean vt = "true".equals(arg(args, "vt", "true"));
+        final boolean vt = "true".equals(arg(args, "vt", "false"));
         final boolean ut = "true".equals(arg(args, "ut", "true"));
-        final boolean crossSim = "true".equals(arg(args, "cross_sim", "true"));
+        final boolean crossSim = "true".equals(arg(args, "cross_sim", "false"));
         final boolean allowApn = "true".equals(arg(args, "allow_apn", "true"));
         final boolean ltePlus = "true".equals(arg(args, "lte_plus", "true"));
         final String s26UaArg = arg(args, "s26_ua", "");
@@ -181,13 +193,14 @@ public class VolteInstrumentation extends Instrumentation {
             boolean sa = p.getBoolean(Config.keySa(sub), false);
             boolean vowifi = p.getBoolean(Config.keyVowifi(sub), false);
             boolean wfcRoaming = p.getBoolean(Config.keyWfcRoaming(sub), true);
-            boolean vt = p.getBoolean(Config.keyVt(sub), true);
+            boolean baseVt = p.getBoolean(Config.keyBaseVt(sub), false);
+            boolean vt = p.getBoolean(Config.keyVt(sub), baseVt);
             boolean ut = p.getBoolean(Config.keyUt(sub), true);
-            boolean crossSim = p.getBoolean(Config.keyCrossSim(sub), true);
+            boolean crossSim = p.getBoolean(Config.keyCrossSim(sub), false);
             boolean allowApn = p.getBoolean(Config.keyAllowApn(sub), true);
             boolean ltePlus = p.getBoolean(Config.keyLtePlus(sub), true);
             String s26UaArg = p.contains(Config.keyS26Ua(sub))
-                    ? String.valueOf(p.getBoolean(Config.keyS26Ua(sub), true)) : "";
+                    ? String.valueOf(p.getBoolean(Config.keyS26Ua(sub), false)) : "";
             String evsArg = p.contains(Config.keyEvs(sub))
                     ? String.valueOf(p.getBoolean(Config.keyEvs(sub), false)) : "";
             String ussdImsArg = p.contains(Config.keyUssdIms(sub))
@@ -294,12 +307,12 @@ public class VolteInstrumentation extends Instrumentation {
 
             // 4. CarrierConfig override (try persistent=true first, fall back to persistent=false)
             boolean inGoogle = (entry == null) && (baseVolte || baseVowifi);
-            boolean useS26Ua = s26UaArg.isEmpty() ? !inGoogle : "true".equals(s26UaArg);
+            boolean defaultS26Ua = (entry != null) && entry.hasCustomUa;
+            boolean useS26Ua = s26UaArg.isEmpty() ? defaultS26Ua : "true".equals(s26UaArg);
             boolean defaultEvs = (entry != null) && entry.evsEnabled;
             boolean useEvs = evsArg.isEmpty() ? defaultEvs : "true".equals(evsArg);
             boolean defaultUssdIms = (entry != null) ? entry.ussi : baseUssdIms;
             boolean useUssdIms = ussdImsArg.isEmpty() ? defaultUssdIms : "true".equals(ussdImsArg);
-            int sipMtu = entry != null ? entry.sipMtu : CarrierDb.DEFAULT_SIP_MTU;
             String imsUserAgent = (want && useS26Ua)
                     ? (entry != null ? entry.imsUserAgent : CarrierDb.SAMSUNG_S26_IMS_UA)
                     : null;
@@ -309,7 +322,7 @@ public class VolteInstrumentation extends Instrumentation {
                 // Revert persisted AIMS_PREF_AUDIO_CODEC_VAL in ShannonImsService SQLite DB back to AMR-WB/NB
                 try {
                     invokeOverrideConfig(ccm, subId, null);
-                    invokeOverrideConfig(ccm, subId, Config.buildEvsCleanup(plmn, vowifi, sipMtu));
+                    invokeOverrideConfig(ccm, subId, Config.buildEvsCleanup(plmn, vowifi, entry));
                     Thread.sleep(350L);
                 } catch (Throwable ignored) {}
             }
@@ -323,11 +336,30 @@ public class VolteInstrumentation extends Instrumentation {
                             allowApn, ltePlus, imsUserAgent, useEvs, shannonIms, entry, plmn)
                     : null;
             boolean persistent = applyCarrierConfig(ccm, subId, values);
+            long configAppliedAt = SystemClock.elapsedRealtime();
 
-            // Verify applied config version when enabling, and persist SIM applied state in prefs
+            // Verify applied config version when enabling, and persist SIM applied state & options in prefs
             if (want) {
-                if (subId > 0) {
-                    prefs.edit().putBoolean(Config.keyOn(subId), true).apply();
+                if (subId > 0 && plmnArg.isEmpty()) {
+                    SharedPreferences.Editor ed = prefs.edit()
+                            .putBoolean(Config.keyOn(subId), true)
+                            .putBoolean(Config.keyVolte(subId), volte)
+                            .putBoolean(Config.keyVowifi(subId), vowifi)
+                            .putBoolean(Config.keyVonr(subId), vonr)
+                            .putBoolean(Config.keySa(subId), sa)
+                            .putBoolean(Config.keyS26Ua(subId), useS26Ua)
+                            .putBoolean(Config.keyEvs(subId), useEvs)
+                            .putBoolean(Config.keyVt(subId), vt)
+                            .putBoolean(Config.keyWfcRoaming(subId), wfcRoaming)
+                            .putBoolean(Config.keyUt(subId), ut)
+                            .putBoolean(Config.keyUssdIms(subId), useUssdIms)
+                            .putBoolean(Config.keyCrossSim(subId), crossSim)
+                            .putBoolean(Config.keyLtePlus(subId), ltePlus)
+                            .putBoolean(Config.keyAllowApn(subId), allowApn);
+                    if (apn || !prefs.contains(Config.keyApn(subId))) {
+                        ed.putBoolean(Config.keyApn(subId), apn);
+                    }
+                    ed.apply();
                 }
                 try {
                     PersistableBundle verify = ccm.getConfigForSubId(subId, Config.CONFIG_VERSION_KEY);
@@ -337,14 +369,20 @@ public class VolteInstrumentation extends Instrumentation {
                 } catch (Throwable ignored) {}
             }
 
-            // 5. Radio-level LTE+ CA node (Tensor Shannon RIL 12300), IMS stack reset, and 5G NR radio gates
+            // Wait for CarrierConfigLoader's async CARRIER_CONFIG_CHANGED broadcast to settle
+            long settleWait = CARRIER_CONFIG_SETTLE_MS - (SystemClock.elapsedRealtime() - configAppliedAt);
+            if (settleWait > 0L) {
+                try { Thread.sleep(settleWait); } catch (InterruptedException ignored) {}
+            }
+
+            // 5. 5G NR radio gates, Tensor Shannon RIL LTE+ CA node (12300), and coalesced IMS stack reset
+            applyNrRadioGates(ctx, prefs, subId, wantNr, preUserMask, preCarrierMask);
             if (resolvedSlot >= 0) {
                 if (shannonIms) {
                     applyTensorRilLteCa(prefs, subId, resolvedSlot, want && ltePlus);
                 }
-                resetIms(ctx, subId, resolvedSlot);
+                resetImsCoalesced(ctx, prefs, subId, resolvedSlot);
             }
-            applyNrRadioGates(ctx, prefs, subId, wantNr, preUserMask, preCarrierMask);
 
             if (!want && subId > 0) {
                 Config.clearSimPrefs(ctx, subId);
@@ -455,6 +493,9 @@ public class VolteInstrumentation extends Instrumentation {
     /**
      * Enables VoWiFi and VoWiFi Roaming in siminfo via ImsMmTelManager and ProvisioningManager
      * (keys 27 = KEY_VOICE_OVER_WIFI_ENABLED_OVERRIDE, 26 = KEY_VOICE_OVER_WIFI_ROAMING_ENABLED_OVERRIDE).
+     * Leaves wfc_ims_mode / wfc_ims_roaming_mode in siminfo untouched so CarrierConfig's
+     * carrier_default_wfc_ims_mode_int = 2 (WIFI_PREFERRED) applies by default while preserving
+     * any mode manually selected by the user in SIM settings.
      */
     private void setPersistentVowifi(int subId, boolean enable, boolean enableRoaming) {
         boolean roam = enable && enableRoaming;
@@ -463,19 +504,6 @@ public class VolteInstrumentation extends Instrumentation {
             Object mmTel = mmTelClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
             mmTelClass.getMethod("setVoWiFiSettingEnabled", boolean.class).invoke(mmTel, enable);
             mmTelClass.getMethod("setVoWiFiRoamingSettingEnabled", boolean.class).invoke(mmTel, roam);
-            if (enable) {
-                // Initialize wfc_ims_mode in siminfo when unset (-1 / UNKNOWN), preserving any user choice (0..2)
-                try {
-                    int curMode = (Integer) mmTelClass.getMethod("getVoWiFiModeSetting").invoke(mmTel);
-                    int safeMode = (curMode >= 0 && curMode <= 2) ? curMode : 2; // 2 = WIFI_PREFERRED
-                    mmTelClass.getMethod("setVoWiFiModeSetting", int.class).invoke(mmTel, safeMode);
-                    if (roam) {
-                        int curRoam = (Integer) mmTelClass.getMethod("getVoWiFiRoamingModeSetting").invoke(mmTel);
-                        int safeRoam = (curRoam >= 0 && curRoam <= 2) ? curRoam : 2;
-                        mmTelClass.getMethod("setVoWiFiRoamingModeSetting", int.class).invoke(mmTel, safeRoam);
-                    }
-                } catch (Throwable ignored) {}
-            }
         } catch (Throwable t) {
             Log.w(TAG, "setVoWiFiSettingEnabled non-fatal failure: " + t.getMessage());
         }
@@ -567,9 +595,6 @@ public class VolteInstrumentation extends Instrumentation {
         final int reasonCarrier = TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_CARRIER;
 
         if (enableNr) {
-            // Allow Phone's CARRIER_CONFIG_CHANGED listener to finish recomputing CARRIER bitmask first
-            try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
-
             // 1. Enable NR Dual Connectivity (5G NSA EN-DC) if exposed by modem HAL
             try {
                 Method isCap = TelephonyManager.class.getMethod(
@@ -630,8 +655,6 @@ public class VolteInstrumentation extends Instrumentation {
                     || p.contains(Config.keyOrigNetCarrier(subId))
                     || p.getBoolean(Config.keyOrigEndcOff(subId), false);
             if (!hasSavedNr) return;
-
-            try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
 
             if (p.contains(Config.keyOrigNetCarrier(subId))) {
                 long origCarrier = p.getLong(Config.keyOrigNetCarrier(subId), -1L);
@@ -747,6 +770,55 @@ public class VolteInstrumentation extends Instrumentation {
             reply.recycle();
             data.recycle();
         }
+    }
+
+    /**
+     * Coalesces and rate-limits IMS stack resets per slot (>= 2.2s apart across both in-process
+     * and separate Instrumentation runs) so rapid Apply/Reset calls never trigger two back-to-back
+     * resets that leave Pixel 11 AOSP ImsStack with mSmsTL == null until reboot.
+     */
+    private void resetImsCoalesced(Context ctx, SharedPreferences prefs, int subId, int slot) {
+        final int mySeq;
+        long waitMs = 0L;
+        synchronized (IMS_RESET_LOCK) {
+            Integer prevSeq = IMS_RESET_SEQ.get(slot);
+            mySeq = (prevSeq == null ? 0 : prevSeq) + 1;
+            IMS_RESET_SEQ.put(slot, mySeq);
+
+            long now = SystemClock.elapsedRealtime();
+            Long memLast = LAST_IMS_RESET_ELAPSED.get(slot);
+            long prefLast = prefs != null ? prefs.getLong(Config.keyLastImsResetElapsed(slot), -1L) : -1L;
+            if (prefLast > now) prefLast = -1L; // Ignore stale value from an earlier OS boot
+            long last = Math.max(memLast != null ? memLast : -1L, prefLast);
+            if (last >= 0L) {
+                long elapsed = now - last;
+                if (elapsed >= 0L && elapsed < MIN_IMS_RESET_INTERVAL_MS) {
+                    waitMs = MIN_IMS_RESET_INTERVAL_MS - elapsed;
+                }
+            }
+        }
+        if (waitMs > 0L) {
+            Log.i(TAG, "Coalescing resetIms on slot=" + slot + ": waiting " + waitMs + "ms after previous reset");
+            try {
+                Thread.sleep(waitMs);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        synchronized (IMS_RESET_LOCK) {
+            Integer latestSeq = IMS_RESET_SEQ.get(slot);
+            if (latestSeq != null && latestSeq != mySeq) {
+                Log.i(TAG, "Skipping superseded resetIms on slot=" + slot);
+                return;
+            }
+            long now = SystemClock.elapsedRealtime();
+            LAST_IMS_RESET_ELAPSED.put(slot, now);
+            if (prefs != null) {
+                prefs.edit().putLong(Config.keyLastImsResetElapsed(slot), now).commit();
+            }
+        }
+        resetIms(ctx, subId, slot);
+        Log.i(TAG, "resetIms dispatched for subId=" + subId + ", slot=" + slot);
     }
 
     /** Trigger immediate IMS re-registration via TelephonyManager, with disableIms/enableIms fallback. */

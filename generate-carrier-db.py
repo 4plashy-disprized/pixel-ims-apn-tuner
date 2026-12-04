@@ -674,8 +674,9 @@ def resolve_operator_voice_extras(
 ) -> dict:
     """
     Extract per-carrier Conference URI, Explicit Call Transfer (ECT), SMS over IMS,
-    USSD over IMS (USSI), Caller-ID OIP header preference, SIP ringing/ringback/session
-    timers, and AMR/DTMF codec attributes from Samsung `imsprofile.json` + `globalsettings.json`.
+    USSD over IMS (USSI), RFC 3312 QoS Preconditions (`qos_lte` / `qos_wifi`),
+    Caller-ID OIP header preference, SIP ringing/ringback/session timers, and
+    AMR/DTMF codec attributes from Samsung `imsprofile.json` + `globalsettings.json`.
     """
     extras = {}
     candidates = exact_ims_profiles if exact_ims_profiles else all_ims_profiles
@@ -709,6 +710,18 @@ def resolve_operator_voice_extras(
 
     if prof is None:
         return extras
+
+    qos_lte = bool(prof.get("use_precondition", default_prof.get("use_precondition", False)))
+    qos_wifi = qos_lte and bool(
+        prof.get(
+            "wifi_precondition_enabled",
+            default_prof.get("wifi_precondition_enabled", False),
+        )
+    )
+    if qos_lte:
+        extras["qos_lte"] = True
+    if qos_wifi:
+        extras["qos_wifi"] = True
 
     mcc = mccmnc[:3]
     mnc3 = mccmnc[3:].zfill(3)
@@ -1187,6 +1200,17 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 evs_cfg = ovr.get("evs_cfg", evs_cfg if s_evs else None)
             if "sip_mtu" in ovr:
                 sip_mtu = int(ovr["sip_mtu"])
+            if "qos_lte" in ovr:
+                if ovr["qos_lte"]:
+                    voice_extras["qos_lte"] = True
+                else:
+                    voice_extras.pop("qos_lte", None)
+                    voice_extras.pop("qos_wifi", None)
+            if "qos_wifi" in ovr:
+                if ovr["qos_wifi"] and voice_extras.get("qos_lte"):
+                    voice_extras["qos_wifi"] = True
+                else:
+                    voice_extras.pop("qos_wifi", None)
 
         def build_mvno_apn_list(mv_raw_apns: list, fallback_ims_obj: dict, mv_label: str) -> list:
             mv_inet = [

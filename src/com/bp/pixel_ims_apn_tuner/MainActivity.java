@@ -247,7 +247,15 @@ public class MainActivity extends Activity {
                 != PackageManager.PERMISSION_GRANTED) return null;
         try {
             SubscriptionManager sm = getSystemService(SubscriptionManager.class);
-            return sm != null ? sm.getActiveSubscriptionInfoList() : null;
+            List<SubscriptionInfo> raw = sm != null ? sm.getActiveSubscriptionInfoList() : null;
+            if (raw == null) return null;
+            List<SubscriptionInfo> out = new ArrayList<>(raw.size());
+            for (SubscriptionInfo si : raw) {
+                if (!Config.isNonTerrestrialSim(si)) {
+                    out.add(si);
+                }
+            }
+            return out;
         } catch (Throwable ignored) {
             return null;
         }
@@ -480,16 +488,17 @@ public class MainActivity extends Activity {
         final boolean valSa     = lockSa     ? true  : p.getBoolean(Config.keySa(subId), defSa);
         final boolean valApn    = lockApn    ? false : p.getBoolean(Config.keyApn(subId), defApn);
 
-        final boolean defS26Ua      = !inGoogle;
+        final boolean defS26Ua      = inDb && dbEntry.hasCustomUa;
         final boolean defEvs        = inDb && dbEntry.evsEnabled;
+        final boolean defVt         = base.vt;
         final boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
         final boolean valS26Ua      = p.getBoolean(Config.keyS26Ua(subId), defS26Ua);
         final boolean valEvs        = p.getBoolean(Config.keyEvs(subId), defEvs);
-        final boolean valVt         = p.getBoolean(Config.keyVt(subId), true);
+        final boolean valVt         = p.getBoolean(Config.keyVt(subId), defVt);
         final boolean valWfcRoaming = p.getBoolean(Config.keyWfcRoaming(subId), true);
         final boolean valUt         = p.getBoolean(Config.keyUt(subId), true);
         final boolean valUssdIms    = p.getBoolean(Config.keyUssdIms(subId), defUssdIms);
-        final boolean valCrossSim   = p.getBoolean(Config.keyCrossSim(subId), true);
+        final boolean valCrossSim   = p.getBoolean(Config.keyCrossSim(subId), false);
         final boolean valLtePlus    = p.getBoolean(Config.keyLtePlus(subId), true);
         final boolean valAllowApn   = p.getBoolean(Config.keyAllowApn(subId), true);
 
@@ -862,7 +871,9 @@ public class MainActivity extends Activity {
         boolean lockVowifi = inGoogle && base.vowifi;
         boolean lockVonr   = inGoogle && base.vonr;
         boolean lockSa     = inGoogle && base.sa;
+        boolean defS26Ua   = inDb && dbEntry.hasCustomUa;
         boolean defEvs     = inDb && dbEntry.evsEnabled;
+        boolean defVt      = base.vt;
         boolean defUssdIms = inDb ? dbEntry.ussi : base.ussdIms;
 
         p.edit()
@@ -871,13 +882,13 @@ public class MainActivity extends Activity {
                 .putBoolean(Config.keyVonr(subId),       lockVonr   ? true  : p.getBoolean(Config.keyVonr(subId), defVonr))
                 .putBoolean(Config.keySa(subId),         lockSa     ? true  : p.getBoolean(Config.keySa(subId), defSa))
                 .putBoolean(Config.keyApn(subId),        lockApn    ? false : p.getBoolean(Config.keyApn(subId), defApn))
-                .putBoolean(Config.keyS26Ua(subId),      p.getBoolean(Config.keyS26Ua(subId), !inGoogle))
+                .putBoolean(Config.keyS26Ua(subId),      p.getBoolean(Config.keyS26Ua(subId), defS26Ua))
                 .putBoolean(Config.keyEvs(subId),        p.getBoolean(Config.keyEvs(subId), defEvs))
-                .putBoolean(Config.keyVt(subId),         p.getBoolean(Config.keyVt(subId), true))
+                .putBoolean(Config.keyVt(subId),         p.getBoolean(Config.keyVt(subId), defVt))
                 .putBoolean(Config.keyWfcRoaming(subId), p.getBoolean(Config.keyWfcRoaming(subId), true))
                 .putBoolean(Config.keyUt(subId),         p.getBoolean(Config.keyUt(subId), true))
                 .putBoolean(Config.keyUssdIms(subId),    p.getBoolean(Config.keyUssdIms(subId), defUssdIms))
-                .putBoolean(Config.keyCrossSim(subId),   p.getBoolean(Config.keyCrossSim(subId), true))
+                .putBoolean(Config.keyCrossSim(subId),   p.getBoolean(Config.keyCrossSim(subId), false))
                 .putBoolean(Config.keyLtePlus(subId),    p.getBoolean(Config.keyLtePlus(subId), true))
                 .putBoolean(Config.keyAllowApn(subId),   p.getBoolean(Config.keyAllowApn(subId), true))
                 .apply();

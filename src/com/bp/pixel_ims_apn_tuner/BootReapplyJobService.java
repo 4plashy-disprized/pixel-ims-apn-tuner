@@ -210,6 +210,7 @@ public class BootReapplyJobService extends JobService {
                 List<SubscriptionInfo> list = sm != null ? sm.getActiveSubscriptionInfoList() : null;
                 if (list != null) {
                     for (SubscriptionInfo si : list) {
+                        if (Config.isNonTerrestrialSim(si)) continue;
                         if (pp.getBoolean(Config.keyOn(si.getSubscriptionId()), false)) {
                             targets.add(si);
                         }

@@ -27,7 +27,7 @@ public final class Config {
     public static String keyVowifi(int subId)     { return "opt_vowifi_" + subId; }
     public static String keyVonr(int subId)       { return "opt_vonr_" + subId; }
     public static String keySa(int subId)         { return "opt_sa_" + subId; }
-    // Advanced per-SIM options (default true)
+    // Advanced per-SIM options
     public static String keyVt(int subId)         { return "opt_vt_" + subId; }
     public static String keyWfcRoaming(int subId) { return "opt_wfc_roaming_" + subId; }
     public static String keyUt(int subId)         { return "opt_ut_" + subId; }
@@ -45,6 +45,7 @@ public final class Config {
     public static String keyBaseVowifi(int subId)  { return "base_vowifi_" + subId; }
     public static String keyBaseVonr(int subId)    { return "base_vonr_" + subId; }
     public static String keyBaseSa(int subId)      { return "base_sa_" + subId; }
+    public static String keyBaseVt(int subId)      { return "base_vt_" + subId; }
     public static String keyBaseUssdIms(int subId) { return "base_ussd_ims_" + subId; }
 
     // Per-SIM pre-override radio gate state (restored when 5G / LTE+ is unchecked or on Reset)
@@ -52,6 +53,9 @@ public final class Config {
     public static String keyOrigNetCarrier(int subId) { return "orig_net_carrier_" + subId; }
     public static String keyOrigEndcOff(int subId)    { return "orig_endc_off_" + subId; }
     public static String keyOrigRilCaOff(int subId)   { return "orig_ril_ca_off_" + subId; }
+
+    // Per-slot monotonic elapsedRealtime timestamp of the last resetIms() call
+    public static String keyLastImsResetElapsed(int slot) { return "last_ims_reset_elapsed_" + slot; }
 
     public static final String PERM_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK";
 
@@ -190,6 +194,7 @@ public final class Config {
                 .remove(keyBaseVowifi(subId))
                 .remove(keyBaseVonr(subId))
                 .remove(keyBaseSa(subId))
+                .remove(keyBaseVt(subId))
                 .remove(keyBaseUssdIms(subId))
                 .remove(keyOrigNetUser(subId))
                 .remove(keyOrigNetCarrier(subId))
@@ -204,16 +209,18 @@ public final class Config {
         public final boolean vowifi;
         public final boolean vonr;
         public final boolean sa;
+        public final boolean vt;
         public final boolean ussdIms;
         public final String version;
         public final boolean hasOverride;
 
         public Baseline(boolean volte, boolean vowifi, boolean vonr, boolean sa,
-                        boolean ussdIms, String version, boolean hasOverride) {
+                        boolean vt, boolean ussdIms, String version, boolean hasOverride) {
             this.volte = volte;
             this.vowifi = vowifi;
             this.vonr = vonr;
             this.sa = sa;
+            this.vt = vt;
             this.ussdIms = ussdIms;
             this.version = version == null ? "" : version;
             this.hasOverride = hasOverride;
@@ -241,6 +248,7 @@ public final class Config {
                     "carrier_wfc_ims_available_bool",
                     "vonr_enabled_bool",
                     "carrier_nr_availabilities_int_array",
+                    "carrier_vt_available_bool",
                     "carrier_ussd_method_int");
             if (b != null) {
                 boolean hasOverride = b.getInt(CONFIG_VERSION_KEY, 0) > 0;
@@ -250,6 +258,7 @@ public final class Config {
                     boolean vowifi = b.getBoolean("carrier_wfc_ims_available_bool", false);
                     boolean vonr = b.getBoolean("vonr_enabled_bool", false);
                     boolean sa = hasNrSa(b.getIntArray("carrier_nr_availabilities_int_array"));
+                    boolean vt = b.getBoolean("carrier_vt_available_bool", false);
                     int ussdMethod = b.getInt("carrier_ussd_method_int", 0);
                     boolean ussdIms = (ussdMethod == 1 || ussdMethod == 3);
                     p.edit()
@@ -259,9 +268,10 @@ public final class Config {
                             .putBoolean(keyBaseVowifi(subId), vowifi)
                             .putBoolean(keyBaseVonr(subId), vonr)
                             .putBoolean(keyBaseSa(subId), sa)
+                            .putBoolean(keyBaseVt(subId), vt)
                             .putBoolean(keyBaseUssdIms(subId), ussdIms)
                             .apply();
-                    return new Baseline(volte, vowifi, vonr, sa, ussdIms, ver, false);
+                    return new Baseline(volte, vowifi, vonr, sa, vt, ussdIms, ver, false);
                 }
                 if (p.getBoolean(keyBaseSaved(subId), false)) {
                     return new Baseline(
@@ -269,11 +279,12 @@ public final class Config {
                             p.getBoolean(keyBaseVowifi(subId), false),
                             p.getBoolean(keyBaseVonr(subId), false),
                             p.getBoolean(keyBaseSa(subId), false),
+                            p.getBoolean(keyBaseVt(subId), false),
                             p.getBoolean(keyBaseUssdIms(subId), false),
                             p.getString(keyBaseVersion(subId), ver),
                             true);
                 }
-                return new Baseline(false, false, false, false, false, ver, true);
+                return new Baseline(false, false, false, false, false, false, ver, true);
             }
         } catch (Throwable ignored) {}
 
@@ -283,11 +294,12 @@ public final class Config {
                     p.getBoolean(keyBaseVowifi(subId), false),
                     p.getBoolean(keyBaseVonr(subId), false),
                     p.getBoolean(keyBaseSa(subId), false),
+                    p.getBoolean(keyBaseVt(subId), false),
                     p.getBoolean(keyBaseUssdIms(subId), false),
                     p.getString(keyBaseVersion(subId), ""),
                     p.getBoolean(keyOn(subId), false));
         }
-        return new Baseline(false, false, false, false, false, "", p.getBoolean(keyOn(subId), false));
+        return new Baseline(false, false, false, false, false, false, "", p.getBoolean(keyOn(subId), false));
     }
 
     private static boolean hasNrSa(int[] arr) {
@@ -378,6 +390,16 @@ public final class Config {
     }
 
     /**
+     * Resolves RFC 3312 voice QoS precondition support (`imsvoice.voice_qos_precondition_supported_bool`)
+     * from Samsung S26 `imsprofile.json` (`use_precondition` on cellular, `wifi_precondition_enabled`
+     * when VoWiFi is enabled), defaulting to `false` when unlisted.
+     */
+    public static boolean resolveVoiceQosPrecond(CarrierDb.Entry entry, boolean vowifi) {
+        if (entry == null) return false;
+        return vowifi ? (entry.qosPrecondLte && entry.qosPrecondWifi) : entry.qosPrecondLte;
+    }
+
+    /**
      * Build merged CarrierConfig overrides (volte-toggle + vvb2060/Ims v3.1 + Samsung S26 CARRIER_DB)
      * across Pixel 6–10 (`ShannonImsService`) and Pixel 11+ (`com.android.imsstack` / MediaTek M90).
      */
@@ -411,9 +433,11 @@ public final class Config {
                 b.putStringArray("vendor.ims.carrier_ignored_aosp_ims_carrierconfig_key_list_string_array",
                         buildShannonIgnoredKeys(entry, ut));
             }
-            // Prevent AOSP defaults from enabling mandatory RFC 3312 QoS Preconditions (which stall SIP
-            // INVITE on VoWiFi / European IMS cores), disabling 100rel PRACK, or enforcing a 5s MO timeout
-            b.putBoolean("imsvoice.voice_qos_precondition_supported_bool", false);
+            // Apply per-carrier RFC 3312 voice QoS Preconditions (`use_precondition` /
+            // `wifi_precondition_enabled` from Samsung S26 `imsprofile.json`), enable 100rel PRACK,
+            // and remove the 5s MO request timeout
+            b.putBoolean("imsvoice.voice_qos_precondition_supported_bool",
+                    resolveVoiceQosPrecond(entry, vowifi));
             b.putBoolean("imsvt.video_qos_precondition_supported_bool", false);
             b.putBoolean("imsrtt.text_qos_precondition_supported_bool", false);
             b.putBoolean("imsemergency.emergency_qos_precondition_supported_bool", false);
@@ -633,6 +657,13 @@ public final class Config {
             b.putBoolean("carrier_wfc_ims_roaming_available_bool", wfcRoaming);
             b.putBoolean("carrier_default_wfc_ims_enabled_bool", true);
             b.putBoolean("carrier_default_wfc_ims_roaming_enabled_bool", wfcRoaming);
+            // 2 = WIFI_MODE_WIFI_PREFERRED: prefer Wi-Fi by default (overrides 235+ stock .pb
+            // profiles that default to 1 = CELLULAR_PREFERRED, while any mode manually chosen
+            // by the user in SIM settings is stored in siminfo and takes precedence)
+            b.putInt("carrier_default_wfc_ims_mode_int", 2);
+            if (wfcRoaming) {
+                b.putInt("carrier_default_wfc_ims_roaming_mode_int", 2);
+            }
             b.putBoolean("carrier_wfc_ims_provisioned_bool", true);
             b.putBoolean("carrier_wfc_supports_wifi_only_bool", true);
             b.putBoolean("editable_wfc_mode_bool", true);
@@ -648,13 +679,15 @@ public final class Config {
      * persisted CpIms codec policy back to AMR-WB/AMR-NB (AIMS_PREF_AUDIO_CODEC_VAL = 1)
      * and clear AIMS_EVS_PAYLOAD_DESCRIPTION_BASE64 before AOSP IMS config mode is turned off.
      */
-    public static PersistableBundle buildEvsCleanup(String plmn, boolean vowifi, int carrierSipMtu) {
+    public static PersistableBundle buildEvsCleanup(String plmn, boolean vowifi, CarrierDb.Entry entry) {
+        int carrierSipMtu = entry != null ? entry.sipMtu : CarrierDb.DEFAULT_SIP_MTU;
         int sipMtu = resolveSipMtu(carrierSipMtu, vowifi);
         PersistableBundle b = new PersistableBundle();
         b.putBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", true);
         b.putStringArray("vendor.ims.carrier_ignored_aosp_ims_carrierconfig_key_list_string_array",
                 SHANNON_IGNORED_AOSP_KEYS);
-        b.putBoolean("imsvoice.voice_qos_precondition_supported_bool", false);
+        b.putBoolean("imsvoice.voice_qos_precondition_supported_bool",
+                resolveVoiceQosPrecond(entry, vowifi));
         b.putBoolean("imsvt.video_qos_precondition_supported_bool", false);
         b.putBoolean("imsrtt.text_qos_precondition_supported_bool", false);
         b.putBoolean("imsemergency.emergency_qos_precondition_supported_bool", false);

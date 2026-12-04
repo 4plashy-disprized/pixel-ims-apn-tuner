@@ -365,7 +365,8 @@ public final class ImsQueryTool {
             for (int s = 0; s <= 1; s++) {
                 try {
                     SubscriptionInfo info = sm.getActiveSubscriptionInfoForSimSlotIndex(s);
-                    if (info != null && info.getSubscriptionId() != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                    if (info != null && !Config.isNonTerrestrialSim(info)
+                            && info.getSubscriptionId() != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
                         if (info.getSubscriptionId() == subId) return s;
                         occupiedSlot = s;
                     }
@@ -374,6 +375,7 @@ public final class ImsQueryTool {
             List<SubscriptionInfo> list = sm.getActiveSubscriptionInfoList();
             if (list != null) {
                 for (SubscriptionInfo info : list) {
+                    if (Config.isNonTerrestrialSim(info)) continue;
                     if (info.getSubscriptionId() == subId && info.getSimSlotIndex() >= 0) {
                         return info.getSimSlotIndex();
                     }

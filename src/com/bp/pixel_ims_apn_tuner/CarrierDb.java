@@ -196,6 +196,7 @@ public final class CarrierDb {
         public final int inetAuth;
         public final String inetIp;
         public final String imsUserAgent;
+        public final boolean hasCustomUa;
         public final boolean evsEnabled;
         public final EvsSpec evsSpec;
         public final int sipMtu;
@@ -204,6 +205,8 @@ public final class CarrierDb {
         public final boolean ect;
         public final boolean smsIms;
         public final boolean ussi;
+        public final boolean qosPrecondLte;
+        public final boolean qosPrecondWifi;
         public final boolean oipFrom;
         public final int ringSec;
         public final int ringbackSec;
@@ -215,10 +218,11 @@ public final class CarrierDb {
         Entry(String numeric, String mnoName, String mvnoType, String mvnoMatchData,
               String imsName, String imsApn, String imsIp, String ratMode,
               String inetName, String inetApn, String inetUser, String inetPass,
-              int inetAuth, String inetIp, String imsUserAgent,
+              int inetAuth, String inetIp, String imsUserAgent, boolean hasCustomUa,
               boolean evsEnabled, EvsSpec evsSpec, int sipMtu,
               UtSpec utSpec, String confUri, boolean ect, boolean smsIms,
-              boolean ussi, boolean oipFrom, int ringSec, int ringbackSec,
+              boolean ussi, boolean qosPrecondLte, boolean qosPrecondWifi,
+              boolean oipFrom, int ringSec, int ringbackSec,
               int sessExp, int minSe, AmrSpec amrSpec, List<ApnSpec> apns) {
             this.numeric = numeric;
             this.mcc = numeric.length() >= 3 ? numeric.substring(0, 3) : "";
@@ -238,6 +242,7 @@ public final class CarrierDb {
             this.inetIp = (inetIp == null || inetIp.isEmpty()) ? "IP" : inetIp;
             this.imsUserAgent = (imsUserAgent == null || imsUserAgent.isEmpty())
                     ? SAMSUNG_S26_IMS_UA : imsUserAgent;
+            this.hasCustomUa = hasCustomUa && !SAMSUNG_S26_IMS_UA.equals(this.imsUserAgent);
             this.evsEnabled = evsEnabled;
             this.evsSpec = evsSpec != null ? evsSpec : DEFAULT_EVS_SPEC;
             this.sipMtu = (sipMtu >= 576 && sipMtu <= 1500) ? sipMtu : DEFAULT_SIP_MTU;
@@ -246,6 +251,8 @@ public final class CarrierDb {
             this.ect = ect;
             this.smsIms = smsIms;
             this.ussi = ussi;
+            this.qosPrecondLte = qosPrecondLte;
+            this.qosPrecondWifi = qosPrecondLte && qosPrecondWifi;
             this.oipFrom = oipFrom;
             this.ringSec = (ringSec >= 15 && ringSec <= 240) ? ringSec : 0;
             this.ringbackSec = (ringbackSec >= 15 && ringbackSec <= 240) ? ringbackSec : 0;
@@ -263,6 +270,7 @@ public final class CarrierDb {
             StringBuilder sb = new StringBuilder(ratMode);
             if (evsEnabled) sb.append(", EVS");
             if (ussi) sb.append(", USSI");
+            if (hasCustomUa) sb.append(", UA");
             if (isMvno()) sb.append(", MVNO");
             return sb.toString();
         }
@@ -430,6 +438,9 @@ public final class CarrierDb {
         String imsApn   = imsSpec != null ? imsSpec.apn : "ims";
         String imsIp    = imsSpec != null ? imsSpec.protocol : "IPV4V6";
 
+        boolean hasCustomUa = obj.has("ims_ua")
+                ? !obj.optString("ims_ua", "").trim().isEmpty()
+                : (parent != null && parent.hasCustomUa);
         String imsUa = obj.has("ims_ua")
                 ? obj.optString("ims_ua", SAMSUNG_S26_IMS_UA).trim()
                 : (parent != null ? parent.imsUserAgent : SAMSUNG_S26_IMS_UA);
@@ -457,6 +468,12 @@ public final class CarrierDb {
         boolean ussi = obj.has("ussi")
                 ? obj.optBoolean("ussi", false)
                 : (parent != null && parent.ussi);
+        boolean qosPrecondLte = obj.has("qos_lte")
+                ? obj.optBoolean("qos_lte", false)
+                : (parent != null && parent.qosPrecondLte);
+        boolean qosPrecondWifi = qosPrecondLte && (obj.has("qos_wifi")
+                ? obj.optBoolean("qos_wifi", false)
+                : (parent != null && parent.qosPrecondWifi));
         boolean oipFrom = obj.has("oip_from")
                 ? obj.optBoolean("oip_from", false)
                 : (parent != null && parent.oipFrom);
@@ -480,8 +497,8 @@ public final class CarrierDb {
                 numeric, mnoName, mvnoType, mvnoMatchData,
                 imsName, imsApn, imsIp, ratMode,
                 inetName, inetApn, inetUser, inetPass, inetAuth, inetIp,
-                imsUa, evsEnabled, evsSpec, sipMtu,
-                utSpec, confUri, ect, smsIms, ussi, oipFrom,
+                imsUa, hasCustomUa, evsEnabled, evsSpec, sipMtu,
+                utSpec, confUri, ect, smsIms, ussi, qosPrecondLte, qosPrecondWifi, oipFrom,
                 ringSec, ringbackSec, sessExp, minSe, amrSpec, specs);
     }
 
