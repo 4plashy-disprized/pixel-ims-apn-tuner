@@ -55,8 +55,10 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 #### Anzeigen auf der SIM-Karte
 
 - **`CARRIER_DB: ...`** — Ihre SIM wurde in der Datenbank (848 Profile: `546` MNOs + `302` MVNOs) erkannt (`LTE_WIFI` = VoLTE + VoWiFi; `LTE_ONLY` = nur VoLTE; `, EVS` = 3GPP EVS HD+ Voice unterstützt; `, USSI` = USSD über IMS; `, ePDG` = Samsung-S26-`Iwlan`/`ePDG`-IKEv2-Profil; `, MVNO` = virtueller Anbieter per `SPN` / `GID1` / `IMSI`).
+- **`Von Google zertifiziert (Standard-Pixel-Profil)`** — Ihr Anbieter besitzt bereits ein offizielles Google-`CarrierSettings`-Profil auf dem Pixel. Alle ab Werk aktivierten Funktionen (sowohl in den Haupt- als auch in den erweiterten Optionen) sind mit `(Systemprofil)` gesperrt, Samsung-S26-User-Agent und APN-Schreiben sind deaktiviert, und nur fehlende Funktionen (z. B. `5G NSA/SA`, `VoNR`, `ViLTE` oder `LTE+`) bleiben per gezieltem Delta-Override wählbar, ohne werkseitige ePDG-, XCAP-, Codec- oder MTU-Einstellungen anzutasten.
+- **`Nicht in CARRIER_DB (Standard-Pixel-APN bleibt erhalten)`** — der Anbieter ist weder in `CARRIER_DB` noch ab Werk von Google zertifiziert; bestehende APNs bleiben unangetastet und alle IMS-/5G-Schalter sind frei wählbar.
 - **`IMS: registriert (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `nicht registriert`** — zeigt live inklusive aktiver Funktechnologie an, ob das Telefon erfolgreich beim IMS-Sprachserver des Anbieters angemeldet ist.
-- **`Im System aktiv: ...`** — liest die tatsächlich aktiven System-Flags direkt aus Androids `CarrierConfigLoader` aus.
+- **`Im System aktiv: ...`** — liest die tatsächlich aktiven System-Flags (z. B. `VoLTE · VoWiFi · 5G NSA/SA · EVS`) direkt aus Androids `CarrierConfigLoader` aus.
 - **Ausgegraute Optionen mit `(Systemprofil)`** — bereits ab Werk von Google aktivierte Funktionen werden vor versehentlichem Ausschalten geschützt, während fehlende Optionen ergänzt werden können.
 
 #### Hauptoptionen
@@ -73,8 +75,8 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 
 | Erweiterte Option | Zweck |
 | :--- | :--- |
-| **Samsung S26 (Shannon) IMS-User-Agent** | Meldet das Modem gegenüber dem Netz als zertifiziertes **Samsung Galaxy S26** (inkl. spezifischer Profile für 75 strenge Anbieter). Löst Registrierungsfehler bei Anbietern, die unbekannte Pixel-Geräte blockieren. *Nur vorausgewählt, wenn `CARRIER_DB` einen anbieterspezifischen Samsung-`User-Agent` enthält; sonst standardmäßig deaktiviert.* |
-| **EVS-Codec (HD+ Voice)** | Konfiguriert den betreiberspezifischen **3GPP-EVS-Sprachcodec (bis 32 kHz `nb-swb`, `5.9–24.4 kbit/s` aus Samsung Galaxy S26 `imsprofile.json`)** sowohl auf **Pixel 6–10 (`ShannonImsService`)** als auch auf **Pixel 11 (`com.android.imsstack` / MediaTek M90)** mit automatischem Fallback auf `AMR-WB` / `AMR-NB`, betreiberspezifischer **SIP-`UDP → TCP`-MTU (`mss_size`, bei VoWiFi auf `≤ 1200` Byte für Pixels `1280`-MTU-IPsec-Tunnel begrenzt)** und SIP-Schutzmechanismen (deaktiviert abgewählt auf Pixel 11 zudem das werkseitige `EVS/127`). *Automatisch vorausgewählt für EVS-fähige Netzbetreiber in `CARRIER_DB`.* |
+| **Samsung S26 (Shannon) IMS-User-Agent** | Meldet das Modem gegenüber dem Netz als zertifiziertes **Samsung Galaxy S26** (inkl. spezifischer Profile für 75 MNOs und 57 MVNOs). Löst Registrierungsfehler bei Anbietern, die unbekannte Pixel-Geräte blockieren. *Nur vorausgewählt, wenn `CARRIER_DB` einen anbieterspezifischen Samsung-`User-Agent` enthält; sonst standardmäßig deaktiviert.* |
+| **EVS-Codec (HD+ Voice)** | Konfiguriert den betreiberspezifischen **3GPP-EVS-Sprachcodec (bis 32 kHz `nb-swb`, `5.9–24.4 kbit/s` aus Samsung Galaxy S26 `imsprofile.json` + `ts32profileupdate.json`)** auf **Pixel 6–10 (`ShannonImsService`)** und **Pixel 11 (`com.android.imsstack` / MediaTek M90)** mit automatischem Fallback auf `AMR-WB` / `AMR-NB`, betreiberspezifischer **SIP-`UDP → TCP`-MTU (`mss_size`, bei VoWiFi `≤ 1200` Byte)**, **RTP/RTCP- & Call-Hold-Abbruchschutz**, **SIP-Transport / IPsec / Chiffren / GRUU** (auf Pixel 11) sowie **SIP-Transaktions- (`T1`/`T2`/`T4`/`B`…`J`) & `reg_expires`-Timern**. *Automatisch vorausgewählt für EVS-fähige Profile in `CARRIER_DB` (417 Profile: 302 MNOs + 115 MVNOs).* |
 | **ViLTE (4G/5G-Videoanrufe)** | Aktiviert native Mobilfunk-Videoanrufe direkt in der Telefon-App (sofern vom Anbieter unterstützt). *Standardmäßig deaktiviert (außer im werkseitigen Pixel-Profil aktiviert).* |
 | **VoWiFi im Roaming** | Erlaubt WLAN-Anrufe im Ausland und schaltet die Roaming-Auswahl frei. |
 | **Zusatzdienste (UT / XCAP)** | Ermöglicht Rufweiterleitung, Anklopfen und Anrufsperren direkt über 4G/5G/WLAN statt 2G/3G (inklusive betreiberspezifischer `XCAP`-/`BSF`-Server & Ports, VoLTE-3er-Konferenz-URIs, SMS über IMS und SIP-Timern aus dem Samsung S26). |
@@ -89,7 +91,7 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 - **„Zurücksetzen"** — entfernt alle Überschreibungen und stellt die Werks-APNs wieder her.
 - **„SIM-Einstellungen öffnen"** — öffnet direkt das Android-Einstellungsmenü dieser SIM.
 - **„Auf alle SIMs anwenden"** *(bei 2 aktiven SIMs)* — konfiguriert beide SIMs mit einem Tippen.
-- **„Nach dem Start erneut anwenden"** *(empfohlen ab Android 16 QPR2 / Android 17)* — Basis-**VoLTE und APNs** bleiben dauerhaft erhalten; diese Option wartet nach einem Neustart auf WLAN, weckt bei Bedarf das kabellose Debugging automatisch auf und stellt auch `CarrierConfig`-Funktionen (**VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**) im Hintergrund wieder her.
+- **„Nach dem Start erneut anwenden"** *(empfohlen ab Android 16 QPR2 / Android 17+)* — Basis-**VoLTE und APNs** bleiben dauerhaft erhalten; diese Option wartet nach einem Neustart, App-Update oder SIM-Wechsel / eSIM-Umschaltung auf WLAN, weckt bei Bedarf das kabellose Debugging automatisch auf und stellt `CarrierConfig`-Funktionen (**VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**) im Hintergrund wieder her (bzw. bereinigt das Slot-Override der vorherigen SIM automatisch).
 
 ---
 

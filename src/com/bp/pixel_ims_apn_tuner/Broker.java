@@ -20,6 +20,9 @@ import java.util.Map;
 public final class Broker {
 
     static final String TARGET = "com.bp.pixel_ims_apn_tuner/com.bp.pixel_ims_apn_tuner.VolteInstrumentation";
+    // Serializes foreground (MainActivity) and background (BootReapplyJobService) instrumentation
+    // invocations so Android's ActivityManager never sees two concurrent am instrument runs.
+    private static final Object EXEC_LOCK = new Object();
 
     public static class Result {
         public final boolean ok;
@@ -52,6 +55,13 @@ public final class Broker {
 
     public static Result apply(Context ctx, int subId, int slot, boolean on,
                                Boolean apnOverride, boolean waitIms) {
+        synchronized (EXEC_LOCK) {
+            return applyLocked(ctx, subId, slot, on, apnOverride, waitIms);
+        }
+    }
+
+    private static Result applyLocked(Context ctx, int subId, int slot, boolean on,
+                                      Boolean apnOverride, boolean waitIms) {
         SharedPreferences p = Config.prefs(ctx);
         int resolvedSlot = ImsQueryTool.resolveSlot(ctx, subId, slot);
         boolean apn = apnOverride != null ? apnOverride : p.getBoolean(Config.keyApn(subId), false);
@@ -112,6 +122,7 @@ public final class Broker {
             .append(" ").append(TARGET);
 
         try {
+            Config.markApplyInFlight(ctx, 25_000L);
             if (detached) {
                 BootReceiver.notifyStatus(ctx,
                         L.s(ctx, R.string.detached_applying_title),
@@ -120,6 +131,7 @@ public final class Broker {
                 String cmd = "nohup " + args + " >/dev/null 2>&1 &";
                 Adb.Out out = Adb.exec(ctx, cmd);
                 if (out.code != 0) {
+                    Config.clearApplyInFlight(ctx);
                     return new Result(false, out.text.trim(), null, true);
                 }
                 return new Result(true, L.s(ctx, R.string.detached_applying_title), null, true);
@@ -143,6 +155,61 @@ public final class Broker {
         } catch (Throwable t) {
             String m = t.getMessage();
             return new Result(false, (m == null || m.isEmpty()) ? t.getClass().getSimpleName() : m, null);
+        } finally {
+            if (!detached) {
+                Config.markApplyInFlight(ctx, 2_000L);
+            }
+        }
+    }
+
+    /**
+     * Clears a previous SIM's stale slot-indexed `mOverrideConfigs[phoneId]` after a SIM hot-swap
+     * or eSIM switch, snapshots the new SIM's clean stock Google baseline, and resets IMS.
+     */
+    public static Result cleanStaleOverride(Context ctx, int subId, int slot) {
+        synchronized (EXEC_LOCK) {
+            return cleanStaleOverrideLocked(ctx, subId, slot);
+        }
+    }
+
+    private static Result cleanStaleOverrideLocked(Context ctx, int subId, int slot) {
+        int resolvedSlot = ImsQueryTool.resolveSlot(ctx, subId, slot);
+        boolean detached = ApplyMode.isDetached();
+        StringBuilder args = new StringBuilder("am instrument -w --no-hidden-api-checks");
+        if (!detached && Build.VERSION.SDK_INT >= 34) {
+            args.append(" --no-restart");
+        }
+        args.append(" -e action clean_stale")
+            .append(" -e sub ").append(subId)
+            .append(" -e slot ").append(resolvedSlot)
+            .append(" -e notify false ")
+            .append(TARGET);
+        try {
+            Config.markApplyInFlight(ctx, 20_000L);
+            if (detached) {
+                Adb.Out out = Adb.exec(ctx, "nohup " + args + " >/dev/null 2>&1 &");
+                if (out.code != 0) {
+                    Config.clearApplyInFlight(ctx);
+                    return new Result(false, out.text.trim(), null, true);
+                }
+                return new Result(true, "clean_stale", null, true);
+            }
+            Adb.Out out = Adb.exec(ctx, args.toString());
+            if (Build.VERSION.SDK_INT >= 34 && out.text.contains("setActiveInstrumentation")) {
+                out = Adb.exec(ctx, args.toString().replace(" --no-restart", ""));
+            }
+            String line = pick(out.text, "INSTRUMENTATION_RESULT: result=");
+            if (line != null && line.startsWith("ok:")) {
+                return new Result(true, line.substring(3), null, false);
+            }
+            return new Result(false, line != null ? line : out.text.trim(), null, false);
+        } catch (Throwable t) {
+            String m = t.getMessage();
+            return new Result(false, (m == null || m.isEmpty()) ? t.getClass().getSimpleName() : m, null);
+        } finally {
+            if (!detached) {
+                Config.markApplyInFlight(ctx, 2_000L);
+            }
         }
     }
 
@@ -151,7 +218,14 @@ public final class Broker {
      * so applying multiple SIMs cannot kill the caller mid-loop.
      */
     public static Result applyDetachedBatch(Context ctx, boolean bootOnly) {
+        synchronized (EXEC_LOCK) {
+            return applyDetachedBatchLocked(ctx, bootOnly);
+        }
+    }
+
+    private static Result applyDetachedBatchLocked(Context ctx, boolean bootOnly) {
         try {
+            Config.markApplyInFlight(ctx, 30_000L);
             if (!bootOnly) {
                 BootReceiver.notifyStatus(ctx,
                         L.s(ctx, R.string.detached_applying_title),

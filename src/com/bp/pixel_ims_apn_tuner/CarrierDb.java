@@ -336,16 +336,23 @@ public final class CarrierDb {
             this.user = user == null ? "" : user;
             this.password = password == null ? "" : password;
             this.authtype = authtype;
-            this.protocol = (protocol == null || protocol.isEmpty()) ? "IP" : protocol;
-            this.roamingProtocol = (roamingProtocol == null || roamingProtocol.isEmpty())
-                    ? ("IPV6".equals(this.protocol) ? "IPV4V6" : this.protocol)
-                    : roamingProtocol;
+            this.protocol = normalizeProtocol(protocol, "IP");
+            this.roamingProtocol = normalizeProtocol(roamingProtocol,
+                    "IPV6".equals(this.protocol) ? "IPV4V6" : this.protocol);
             this.mmsc = mmsc == null ? "" : mmsc;
             this.mmsproxy = mmsproxy == null ? "" : mmsproxy;
             this.mmsport = mmsport == null ? "" : mmsport;
             this.proxy = proxy == null ? "" : proxy;
             this.port = port == null ? "" : port;
             this.mtu = mtu;
+        }
+
+        private static String normalizeProtocol(String raw, String fallback) {
+            if (raw == null) return fallback;
+            String s = raw.trim().toUpperCase(java.util.Locale.US);
+            if (s.isEmpty()) return fallback;
+            if ("IPV4".equals(s)) return "IP";
+            return s;
         }
 
         public boolean isIms() {

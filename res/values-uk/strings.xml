@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">"Pixel IMS &amp; APN Tuner"</string>
-    <string name="intro">"Прописує постійні профілі APN (Internet, IMS, MMS, XCAP) з бази CARRIER_DB (захист від блокування invalid P-CSCF у 3G), вмикає Persistent VoLTE / VoWiFi (siminfo opt-in) і перевизначає CarrierConfig для VoLTE / VoWiFi / VoNR / 5G SA на Pixel 6–11."</string>
+    <string name="intro">"Прописує постійні профілі APN (Internet, IMS, MMS, XCAP) з бази CARRIER_DB (захист від блокування invalid P-CSCF у 3G), вмикає Persistent VoLTE / VoWiFi (siminfo opt-in) і перевизначає CarrierConfig для VoLTE / VoWiFi / VoNR / 5G NSA/SA на Pixel 6–11."</string>
     <string name="language">"Мова"</string>
     <string name="log_title">"Журнал"</string>
     <string name="adb_probe">"Перевірка локального каналу ADB …"</string>
@@ -32,7 +32,7 @@
     <string name="setup_title">"① Перше налаштування (один раз)"</string>
     <string name="setup_body">"1. Увімкніть Wi-Fi і підключіться до мережі.\n    ⚠️ Налагодження по Wi-Fi працює лише за підключеного Wi-Fi — обов\'язково.\n2. Увімкніть режим розробника:\n    Налаштування → Про телефон → натисніть «Номер збірки» 7 разів,\n    поки не з\'явиться «Ви стали розробником!».\n3. Увімкніть налагодження по Wi-Fi:\n    Налаштування → Система → Для розробників → Налагодження по Wi-Fi,\n    увімкніть і не вимикайте.\n4. Поверніться сюди, натисніть «Почати сполучення» в картці каналу ADB нижче\n    і введіть 6-значний код із системи у сповіщення.\n    Коли з\'явиться «Готово», сполучення виконано — повторювати не потрібно."</string>
     <string name="daily_title">"② Щоденне використання"</string>
-    <string name="daily_body">"1. Переконайтеся, що канал ADB нижче показує «Готово»\n    (якщо недоступний — зазвичай вимкнено Wi-Fi або налагодження по Wi-Fi).\n2. У картці кожної SIM позначте потрібні параметри (VoLTE, VoWiFi, VoNR, 5G SA, APN) —\n    значення за замовчуванням підтягуються з CARRIER_DB або системного профілю.\n3. Натисніть «Застосувати налаштування», щоб записати їх для цієї SIM,\n    або «Скинути», щоб повернути системний профіль.\n4. Після перезавантаження перевизначення CarrierConfig скидаються — натисніть «Застосувати налаштування» знову\n    або позначте «Застосовувати після завантаження» у «Параметрах» для автоматичного повтору."</string>
+    <string name="daily_body">"1. Переконайтеся, що канал ADB нижче показує «Готово»\n    (якщо недоступний — зазвичай вимкнено Wi-Fi або налагодження по Wi-Fi).\n2. У картці кожної SIM позначте потрібні параметри (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    значення за замовчуванням підтягуються з CARRIER_DB або системного профілю.\n3. Натисніть «Застосувати налаштування», щоб записати їх для цієї SIM,\n    або «Скинути», щоб повернути системний профіль.\n4. Після перезавантаження перевизначення CarrierConfig скидаються — натисніть «Застосувати налаштування» знову\n    або позначте «Застосовувати після завантаження» у «Параметрах» для автоматичного повтору."</string>
     <string name="options">"Параметри"</string>
     <string name="opt_apn">"Профілі APN (Internet, IMS, MMS, XCAP) з CARRIER_DB (%1$d операторів)"</string>
     <string name="opt_vonr">"VoNR (дзвінки 5G)"</string>
@@ -41,6 +41,7 @@
     <string name="opt_boot">"Застосовувати після завантаження"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
     <string name="sim_carrier_db_none">"Немає в CARRIER_DB (використовується заводський APN Pixel)"</string>
+    <string name="sim_google_certified">"Сертифіковано Google (заводський профіль Pixel)"</string>
     <string name="options_note">"Після зміни параметрів знову перемкніть SIM, щоб записати їх."</string>
     <string name="toggling_on">"Увімкнення sub %1$d …"</string>
     <string name="toggling_off">"Вимкнення sub %1$d …"</string>
@@ -87,9 +88,14 @@
     <string name="btn_sim_settings">"Відкрити налаштування SIM"</string>
     <string name="btn_apply_all">"Застосувати до всіх SIM"</string>
     <string name="applying_all">"Застосування налаштувань до всіх SIM …"</string>
-    <string name="boot_notif_channel">"Автозастосування після завантаження"</string>
+    <string name="boot_notif_channel">"Автозастосування налаштувань IMS"</string>
     <string name="boot_notif_title_ok">"Налаштування IMS застосовано після завантаження"</string>
     <string name="boot_notif_title_fail">"Автозастосування після завантаження: потрібна увага"</string>
+    <string name="swap_notif_title_ok">"SIM замінено: налаштування IMS застосовано"</string>
+    <string name="swap_notif_title_clean">"SIM замінено: відновлено системний профіль"</string>
+    <string name="swap_notif_title_fail">"SIM замінено: потрібна увага"</string>
+    <string name="update_notif_title_ok">"Налаштування IMS оновлено"</string>
+    <string name="update_notif_title_fail">"Оновлення налаштувань IMS: потрібна увага"</string>
     <string name="boot_notif_no_adb">"Локальний ADB недоступний — увімкніть Wi-Fi та налагодження по Wi-Fi, потім відкрийте застосунок"</string>
     <string name="eff_cfg_fmt">"Активно в системі: %1$s"</string>
     <string name="eff_cfg_none">"немає"</string>

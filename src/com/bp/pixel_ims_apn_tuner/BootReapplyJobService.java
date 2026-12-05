@@ -80,9 +80,13 @@ public class BootReapplyJobService extends JobService {
     public boolean onStartJob(final JobParameters params) {
         final Context app = getApplicationContext();
         Config.migratePrefsIfNeeded(app);
-        if (!Config.prefs(app).getBoolean(Config.K_BOOT, false)
-                || !Config.hasAnyEnabledSimPref(app)
-                || Config.isBootAlreadyApplied(app)) {
+        final SharedPreferences prefs = Config.prefs(app);
+        final boolean optBoot = prefs.getBoolean(Config.K_BOOT, false);
+        final boolean forceReapply = Config.isForceReapplyPending(app);
+        if (Config.isBootAlreadyApplied(app) && !forceReapply && !hasPendingSwapWork(app, optBoot)) {
+            return false;
+        }
+        if (!optBoot && !hasForeignOverrideOnActiveSim(app)) {
             return false;
         }
 
@@ -102,17 +106,47 @@ public class BootReapplyJobService extends JobService {
                         return;
                     }
 
-                    // Wait up to 20s for active SIM subscriptions to finish initializing after boot
-                    List<SubscriptionInfo> targets = waitForTargetSims(app, 20_000L);
+                    // Wait up to 20s for active SIM subscriptions to finish initializing
+                    List<SubscriptionInfo> activeSims = waitForActiveSims(app, 20_000L);
                     if (cancelled) {
                         needsReschedule = true;
                         return;
                     }
-                    if (targets.isEmpty()) {
-                        // SIM may still be PIN-locked right after boot; retry with backoff
-                        Log.d(VolteInstrumentation.TAG, "BootReapplyJobService: no active target SIMs yet, rescheduling");
-                        needsReschedule = true;
+                    if (activeSims.isEmpty()) {
+                        if (optBoot && Config.hasAnyEnabledSimPref(app)) {
+                            // SIM may still be PIN-locked right after boot; retry with backoff
+                            Log.d(VolteInstrumentation.TAG, "BootReapplyJobService: no active SIMs yet, rescheduling");
+                            needsReschedule = true;
+                        }
                         return;
+                    }
+
+                    SharedPreferences pp = Config.prefs(app);
+                    boolean curOptBoot = pp.getBoolean(Config.K_BOOT, false);
+                    boolean curForce = Config.isForceReapplyPending(app);
+                    List<SubscriptionInfo> toApply = new ArrayList<>();
+                    List<SubscriptionInfo> toClean = new ArrayList<>();
+                    for (SubscriptionInfo si : activeSims) {
+                        int sub = si.getSubscriptionId();
+                        Config.Baseline bl = Config.readBaseline(app, sub);
+                        boolean wantApply = curOptBoot && pp.getBoolean(Config.keyOn(sub), false)
+                                && (curForce || !bl.hasOverride);
+                        if (wantApply) {
+                            toApply.add(si);
+                        } else if (bl.foreignOverride) {
+                            toClean.add(si);
+                        }
+                    }
+
+                    if (toApply.isEmpty() && toClean.isEmpty()) {
+                        Config.setForceReapply(app, false);
+                        Config.markBootApplied(app);
+                        return;
+                    }
+
+                    String trigger = curForce ? Config.TRIGGER_UPDATE : Config.getReapplyTrigger(app);
+                    if (!curForce && !toClean.isEmpty()) {
+                        trigger = Config.TRIGGER_SWAP;
                     }
 
                     // Probe local ADB (Adb.exec automatically recovers stuck Wireless Debugging via WRITE_SECURE_SETTINGS)
@@ -132,10 +166,11 @@ public class BootReapplyJobService extends JobService {
                     }
 
                     if (!adbReady) {
-                        if (Adb.isWifiConnected(app) && !Config.isBootAttentionNotified(app)) {
+                        if ((!toApply.isEmpty() || !toClean.isEmpty())
+                                && Adb.isWifiConnected(app) && !Config.isBootAttentionNotified(app)) {
                             Config.markBootAttentionNotified(app);
                             BootReceiver.notifyBoot(app,
-                                    L.s(app, R.string.boot_notif_title_fail),
+                                    L.s(app, Config.failTitleResForTrigger(trigger)),
                                     L.s(app, R.string.boot_notif_no_adb));
                         }
                         // Keep rescheduling so connecting to a trusted Wi-Fi or enabling Wireless Debugging auto-applies
@@ -153,10 +188,12 @@ public class BootReapplyJobService extends JobService {
 
                     if (ApplyMode.isDetached()) {
                         // Mark before detached am instrument force-stops our process on Android 12-13
+                        Config.setForceReapply(app, false);
                         Config.markBootApplied(app);
                         Broker.Result r = Broker.applyDetachedBatch(app, true);
-                        if (!r.ok) {
-                            BootReceiver.notifyBoot(app, L.s(app, R.string.boot_notif_title_fail), r.text);
+                        if (!r.ok && (!toApply.isEmpty() || !toClean.isEmpty())) {
+                            BootReceiver.notifyBoot(app,
+                                    L.s(app, Config.failTitleResForTrigger(trigger)), r.text);
                         }
                         needsReschedule = false;
                         return;
@@ -164,21 +201,52 @@ public class BootReapplyJobService extends JobService {
 
                     StringBuilder body = new StringBuilder();
                     boolean allOk = true;
-                    for (SubscriptionInfo si : targets) {
+                    boolean anyApplied = false;
+                    for (SubscriptionInfo si : toClean) {
                         if (cancelled) {
                             needsReschedule = true;
                             return;
                         }
                         int sub = si.getSubscriptionId();
+                        if (!Config.readBaseline(app, sub).foreignOverride) {
+                            // Foreground MainActivity already reconciled this slot
+                            continue;
+                        }
                         int slot = ImsQueryTool.resolveSlot(app, sub, si.getSimSlotIndex());
                         CharSequence name = si.getDisplayName();
                         if (name == null || name.length() == 0) name = si.getCarrierName();
                         if (name == null || name.length() == 0) name = "sub " + sub;
 
-                        // APNs are already persistent in telephony.db; only replay CarrierConfig on boot
-                        Broker.Result r = Broker.apply(app, sub, slot, true, false);
+                        Broker.Result r = Broker.cleanStaleOverride(app, sub, slot);
                         Log.i(VolteInstrumentation.TAG,
-                                "Boot replay sub=" + sub + " -> " + r.ok + " " + r.text);
+                                "Cleaned foreign slot override for sub=" + sub + " -> " + r.ok + " " + r.text);
+                        if (!r.ok) allOk = false;
+                        if (body.length() > 0) body.append('\n');
+                        String label = slot >= 0 ? ("SIM " + (slot + 1) + " (" + name + ")") : String.valueOf(name);
+                        body.append(label).append(": ").append(r.text);
+                    }
+
+                    for (SubscriptionInfo si : toApply) {
+                        if (cancelled) {
+                            needsReschedule = true;
+                            return;
+                        }
+                        int sub = si.getSubscriptionId();
+                        Config.Baseline freshBl = Config.readBaseline(app, sub);
+                        if (!curForce && freshBl.hasOverride && !freshBl.foreignOverride) {
+                            // Foreground MainActivity already applied this SIM's profile
+                            continue;
+                        }
+                        int slot = ImsQueryTool.resolveSlot(app, sub, si.getSimSlotIndex());
+                        CharSequence name = si.getDisplayName();
+                        if (name == null || name.length() == 0) name = si.getCarrierName();
+                        if (name == null || name.length() == 0) name = "sub " + sub;
+
+                        // APNs are already persistent in telephony.db; only replay CarrierConfig on boot/swap
+                        Broker.Result r = Broker.apply(app, sub, slot, true, false);
+                        anyApplied = true;
+                        Log.i(VolteInstrumentation.TAG,
+                                "Boot/swap replay sub=" + sub + " -> " + r.ok + " " + r.text);
                         if (!r.ok) allOk = false;
                         if (body.length() > 0) body.append('\n');
                         String label = slot >= 0 ? ("SIM " + (slot + 1) + " (" + name + ")") : String.valueOf(name);
@@ -186,12 +254,23 @@ public class BootReapplyJobService extends JobService {
                     }
 
                     if (allOk) {
+                        Config.setForceReapply(app, false);
                         Config.markBootApplied(app);
                     } else {
                         needsReschedule = true;
                     }
-                    String title = L.s(app, allOk ? R.string.boot_notif_title_ok : R.string.boot_notif_title_fail);
-                    BootReceiver.notifyBoot(app, title, body.toString());
+                    if (body.length() == 0) {
+                        return;
+                    }
+                    int titleRes;
+                    if (!allOk) {
+                        titleRes = Config.failTitleResForTrigger(trigger);
+                    } else if (anyApplied) {
+                        titleRes = Config.okTitleResForTrigger(trigger);
+                    } else {
+                        titleRes = R.string.swap_notif_title_clean;
+                    }
+                    BootReceiver.notifyBoot(app, L.s(app, titleRes), body.toString());
                 } catch (Throwable t) {
                     Log.e(VolteInstrumentation.TAG, "BootReapplyJobService failed", t);
                     needsReschedule = true;
@@ -210,8 +289,12 @@ public class BootReapplyJobService extends JobService {
         cancelled = true;
         Thread w = worker;
         if (w != null) w.interrupt();
-        // Reschedule if Wi-Fi dropped before boot re-apply finished
-        return !Config.isBootAlreadyApplied(getApplicationContext());
+        Context app = getApplicationContext();
+        boolean optBoot = Config.prefs(app).getBoolean(Config.K_BOOT, false);
+        // Reschedule if Wi-Fi dropped before boot/update/swap work finished
+        return !Config.isBootAlreadyApplied(app)
+                || Config.isForceReapplyPending(app)
+                || hasPendingSwapWork(app, optBoot);
     }
 
     private static boolean isCallActive(Context app) {
@@ -235,24 +318,58 @@ public class BootReapplyJobService extends JobService {
         return false;
     }
 
-    private List<SubscriptionInfo> waitForTargetSims(Context app, long timeoutMs) {
+    private static boolean hasForeignOverrideOnActiveSim(Context app) {
+        try {
+            SubscriptionManager sm = app.getSystemService(SubscriptionManager.class);
+            List<SubscriptionInfo> list = sm != null ? sm.getActiveSubscriptionInfoList() : null;
+            if (list != null) {
+                for (SubscriptionInfo si : list) {
+                    if (Config.isNonTerrestrialSim(si)) continue;
+                    if (Config.readBaseline(app, si.getSubscriptionId()).foreignOverride) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static boolean hasPendingSwapWork(Context app, boolean optBoot) {
+        try {
+            SharedPreferences pp = Config.prefs(app);
+            SubscriptionManager sm = app.getSystemService(SubscriptionManager.class);
+            List<SubscriptionInfo> list = sm != null ? sm.getActiveSubscriptionInfoList() : null;
+            if (list != null) {
+                for (SubscriptionInfo si : list) {
+                    if (Config.isNonTerrestrialSim(si)) continue;
+                    int sub = si.getSubscriptionId();
+                    Config.Baseline bl = Config.readBaseline(app, sub);
+                    if (bl.foreignOverride) return true;
+                    if (optBoot && pp.getBoolean(Config.keyOn(sub), false) && !bl.hasOverride) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private List<SubscriptionInfo> waitForActiveSims(Context app, long timeoutMs) {
         long deadline = System.currentTimeMillis() + timeoutMs;
-        SharedPreferences pp = Config.prefs(app);
         SubscriptionManager sm = app.getSystemService(SubscriptionManager.class);
         while (System.currentTimeMillis() < deadline && !cancelled) {
-            List<SubscriptionInfo> targets = new ArrayList<>();
+            List<SubscriptionInfo> active = new ArrayList<>();
             try {
                 List<SubscriptionInfo> list = sm != null ? sm.getActiveSubscriptionInfoList() : null;
                 if (list != null) {
                     for (SubscriptionInfo si : list) {
-                        if (Config.isNonTerrestrialSim(si)) continue;
-                        if (pp.getBoolean(Config.keyOn(si.getSubscriptionId()), false)) {
-                            targets.add(si);
+                        if (!Config.isNonTerrestrialSim(si)) {
+                            active.add(si);
                         }
                     }
                 }
             } catch (Throwable ignored) {}
-            if (!targets.isEmpty()) return targets;
+            if (!active.isEmpty()) return active;
             try {
                 Thread.sleep(2000L);
             } catch (InterruptedException e) {

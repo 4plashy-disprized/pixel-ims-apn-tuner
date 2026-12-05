@@ -55,9 +55,10 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 #### SIM 卡卡片狀態說明
 
 - **`CARRIER_DB: ...`** —— 已在內建 848 個電信設定檔資料庫（`546` 家 MNO + `302` 家 MVNO）中找到你的 SIM 卡（`LTE_WIFI` = 同時支援 VoLTE 與 VoWiFi；`LTE_ONLY` = 僅支援 VoLTE；`, EVS` = 支援 3GPP EVS HD+ 超清通話；`, USSI` = 支援 IMS USSD；`, ePDG` = 含三星 S26 `Iwlan` / `ePDG` IKEv2 穩定設定；`, MVNO` = 依 `SPN` / `GID1` / `IMSI` 符合虛擬電信規則）。
-- **`不在 CARRIER_DB 中（保留 Pixel 預設 APN）`** —— 資料庫未收錄或該業者已受 Google 原生支援；既有 APN 保持不變，仍可自由開啟各項 IMS / 5G 選項。
+- **`Google 官方認證電信商（使用 Pixel 原廠設定檔）`** —— 你的電信業者已擁有 Google 官方 `CarrierSettings` 原廠設定檔。原廠已啟用的所有功能（包含主要選項與進階選項）皆以 `(系統設定檔)` 鎖定保護，三星 S26 User-Agent 偽裝與 APN 寫入會自動停用；僅原廠尚未啟用的功能（如 `5G NSA/SA`、`VoNR`、`ViLTE` 或 `LTE+`）可透過精準差量（Delta）方式按需補齊，絕不更動原廠 ePDG、XCAP、語音編解碼器或 MTU 參數。
+- **`不在 CARRIER_DB 中（保留 Pixel 預設 APN）`** —— 既不在 `CARRIER_DB` 中、也未獲 Google 原廠 IMS 認證；既有 APN 保持不變，仍可自由開啟各項 IMS / 5G 選項。
 - **`IMS：已註冊 (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `未註冊`** —— 最重要的成功指標（即時顯示目前實際註冊制式）。顯示 **「已註冊」** 代表手機已連上電信業者的語音伺服器。
-- **`系統目前生效：...`** —— 直接從 Android `CarrierConfigLoader` 讀取目前實際生效的系統旗標。
+- **`系統目前生效：...`** —— 直接從 Android `CarrierConfigLoader` 讀取目前實際生效的系統旗標（如 `VoLTE · VoWiFi · 5G NSA/SA · EVS`）。
 - **灰色鎖定的 `(系統設定檔)` 核取方塊** —— 保護原廠已支援的功能不被誤關，同時讓你補齊缺少的功能（例如 5G 或 VoWiFi）。
 
 #### 主要選項
@@ -74,8 +75,8 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 
 | 進階選項 | 用途說明 |
 | :--- | :--- |
-| **Samsung S26 (Shannon) IMS User-Agent** | 將數據機回報給電信業者的 SIP `User-Agent` 改為認證過的 **Samsung Galaxy S26**（含 75 家業者的專屬格式）。解決電信業者阻擋未認證 Pixel 註冊的問題。*僅在 `CARRIER_DB` 定義了該業者專屬的三星 `User-Agent` 時自動勾選，其餘預設不勾選。* |
-| **EVS 語音編解碼器 (HD+ 超清通話)** | 同時支援 **Pixel 6–10（`ShannonImsService`）** 與 **Pixel 11（`com.android.imsstack` / 聯發科 M90）**，依 Samsung Galaxy S26 `imsprofile.json` 中的電信商專屬參數協商 **3GPP EVS 超寬頻語音（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）**，套用電信商專屬 **SIP `UDP → TCP` MTU 門檻（`mss_size`，開啟 VoWiFi 時自動限制 `≤ 1200` 位元組以適配 Pixel 的 `1280` MTU IPsec 通道）** 與 SIP 相容保護，不支援時自動回退至 `AMR-WB` / `AMR-NB`（在 Pixel 11 取消勾選時亦會關閉原廠 `EVS/127`）。*針對 `CARRIER_DB` 中支援 EVS 的電信商自動預設勾選。* |
+| **Samsung S26 (Shannon) IMS User-Agent** | 將數據機回報給電信業者的 SIP `User-Agent` 改為認證過的 **Samsung Galaxy S26**（含 75 家 MNO 與 57 家 MVNO 的專屬格式）。解決電信業者阻擋未認證 Pixel 註冊的問題。*僅在 `CARRIER_DB` 定義了該業者專屬的三星 `User-Agent` 時自動勾選，其餘預設不勾選。* |
+| **EVS 語音編解碼器 (HD+ 超清通話)** | 同時支援 **Pixel 6–10（`ShannonImsService`）** 與 **Pixel 11（`com.android.imsstack` / 聯發科 M90）**，依 Samsung Galaxy S26 `imsprofile.json` + `ts32profileupdate.json` 中的電信商專屬參數協商 **3GPP EVS 超寬頻語音（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）**，套用電信商專屬 **SIP `UDP → TCP` MTU 門檻（`mss_size`，VoWiFi 下限制 `≤ 1200` 位元組）**、**RTP/RTCP 無流斷線與通話保留保護**、**SIP 傳輸 / IPsec / 加密演算法 / GRUU**（Pixel 11）以及 **SIP 交易計時器（`T1`/`T2`/`T4`/`B`…`J`）+ `reg_expires`**，不支援時自動回退至 `AMR-WB` / `AMR-NB`。*針對 `CARRIER_DB` 中支援 EVS 的 417 個設定檔（302 MNO + 115 MVNO）自動預設勾選。* |
 | **ViLTE（4G/5G 視訊通話）** | 啟用內建「電話」撥號程式的電信原生視訊通話（需業者支援）。*預設不勾選（Pixel 原廠設定檔已開啟者除外）。* |
 | **漫遊時啟用 VoWiFi** | 允許在國外漫遊時使用 Wi‑Fi 通話，並開放漫遊偏好設定。 |
 | **補充服務 (UT / XCAP)** | 可直接透過 4G/5G/Wi‑Fi 在手機選單設定**來電轉接、插播（通話等待）與通話限制**（自動套用三星 S26 的電信商專屬 `XCAP`/`BSF` 伺服器位址與連接埠、三方 VoLTE 會議通話 URI、IMS 簡訊及 SIP 計時器）。 |
@@ -90,7 +91,7 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 - **「重設」** —— 清除該 SIM 卡的所有覆寫，並還原原廠預設 APN 與 Google 設定檔。
 - **「開啟 SIM 卡設定」** —— 直接跳轉至該 SIM 卡的 Android 系統設定頁。
 - **「套用到所有 SIM 卡」** *(雙卡啟用時顯示)* —— 一鍵套用到兩張 SIM 卡。
-- **「開機後自動重新套用」** *(建議於 Android 16 QPR2+ 與 Android 17 開啟)* —— 基礎 **VoLTE 與所有 APN 皆為永久保存**；而關機時會重設的 `CarrierConfig` 進階項目（**VoWiFi、5G / VoNR、S26 User-Agent、跨卡通話**等），會在重開機連上熟識的 Wi‑Fi 時自動喚醒無線偵錯並在背景靜默還原。
+- **「開機後自動重新套用」** *(建議於 Android 16 QPR2+ 與 Android 17+ 開啟)* —— 基礎 **VoLTE 與所有 APN 皆為永久保存**；而關機時會重設的 `CarrierConfig` 進階項目（**VoWiFi、5G / VoNR、S26 User-Agent、跨卡通話**等），會在重開機、更新應用程式或熱插拔 SIM / 切換 eSIM 並連上熟識的 Wi‑Fi 時自動喚醒無線偵錯並在背景靜默還原（換入其他 SIM 卡時也會自動清除前一張卡殘留的卡槽覆寫）。
 - **右上角「語言」按鈕** —— 隨時切換 15 種介面語言。
 
 ---

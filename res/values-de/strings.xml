@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">"Pixel IMS &amp; APN Tuner"</string>
-    <string name="intro">"Konfiguriert dauerhafte APN-Profile (Internet, IMS, MMS, XCAP) aus CARRIER_DB (verhindert 3G-Sperren durch invalid P-CSCF), aktiviert dauerhaftes VoLTE / VoWiFi (siminfo opt-in) und überschreibt CarrierConfig für VoLTE / VoWiFi / VoNR / 5G SA auf Pixel 6–11."</string>
+    <string name="intro">"Konfiguriert dauerhafte APN-Profile (Internet, IMS, MMS, XCAP) aus CARRIER_DB (verhindert 3G-Sperren durch invalid P-CSCF), aktiviert dauerhaftes VoLTE / VoWiFi (siminfo opt-in) und überschreibt CarrierConfig für VoLTE / VoWiFi / VoNR / 5G NSA/SA auf Pixel 6–11."</string>
     <string name="language">"Sprache"</string>
     <string name="log_title">"Protokoll"</string>
     <string name="adb_probe">"Lokaler ADB-Kanal wird geprüft …"</string>
@@ -32,7 +32,7 @@
     <string name="setup_title">"① Ersteinrichtung (nur einmal)"</string>
     <string name="setup_body">"1. WLAN einschalten und mit einem Netzwerk verbinden.\n    ⚠️ Debugging über WLAN funktioniert nur mit verbundenem WLAN — erforderlich.\n2. Entwickleroptionen aktivieren:\n    Einstellungen → Über das Telefon → 7-mal auf „Build-Nummer“ tippen,\n    bis „Du bist jetzt Entwickler“ erscheint.\n3. Debugging über WLAN aktivieren:\n    Einstellungen → System → Entwickleroptionen → Debugging über WLAN\n    einschalten und eingeschaltet lassen.\n4. Hierher zurückkehren, in der ADB-Kanal-Karte auf „Kopplung starten“ tippen\n    und den 6-stelligen Code des Systems in die Benachrichtigung eingeben.\n    Sobald „Bereit“ angezeigt wird, ist die Kopplung fertig — nicht erneut nötig."</string>
     <string name="daily_title">"② Täglicher Gebrauch"</string>
-    <string name="daily_body">"1. Prüfen, dass der ADB-Kanal unten „Bereit“ anzeigt\n    (falls nicht verfügbar, sind meist WLAN oder Debugging über WLAN aus).\n2. In jeder SIM-Karte die gewünschten Optionen wählen (VoLTE, VoWiFi, VoNR, 5G SA, APN) —\n    Standardwerte werden aus CARRIER_DB oder dem Systemprofil übernommen.\n3. Auf „Einstellungen anwenden“ tippen, um sie für diese SIM zu schreiben,\n    oder auf „Zurücksetzen“, um das Systemprofil wiederherzustellen.\n4. Nach einem Neustart gehen CarrierConfig-Überschreibungen verloren — hier erneut anwenden\n    oder „Nach dem Start erneut anwenden“ unter Optionen anhaken."</string>
+    <string name="daily_body">"1. Prüfen, dass der ADB-Kanal unten „Bereit“ anzeigt\n    (falls nicht verfügbar, sind meist WLAN oder Debugging über WLAN aus).\n2. In jeder SIM-Karte die gewünschten Optionen wählen (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    Standardwerte werden aus CARRIER_DB oder dem Systemprofil übernommen.\n3. Auf „Einstellungen anwenden“ tippen, um sie für diese SIM zu schreiben,\n    oder auf „Zurücksetzen“, um das Systemprofil wiederherzustellen.\n4. Nach einem Neustart gehen CarrierConfig-Überschreibungen verloren — hier erneut anwenden\n    oder „Nach dem Start erneut anwenden“ unter Optionen anhaken."</string>
     <string name="options">"Optionen"</string>
     <string name="opt_apn">"APN-Profile (Internet, IMS, MMS, XCAP) aus CARRIER_DB (%1$d Anbieter)"</string>
     <string name="opt_vonr">"VoNR (5G-Anrufe)"</string>
@@ -41,6 +41,7 @@
     <string name="opt_boot">"Nach dem Start erneut anwenden"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
     <string name="sim_carrier_db_none">"Nicht in CARRIER_DB (Standard-Pixel-APN bleibt erhalten)"</string>
+    <string name="sim_google_certified">"Von Google zertifiziert (Standard-Pixel-Profil)"</string>
     <string name="options_note">"Nach dem Ändern der Optionen den SIM-Schalter erneut umlegen, damit sie geschrieben werden."</string>
     <string name="toggling_on">"sub %1$d wird aktiviert …"</string>
     <string name="toggling_off">"sub %1$d wird deaktiviert …"</string>
@@ -87,9 +88,14 @@
     <string name="btn_sim_settings">"SIM-Einstellungen öffnen"</string>
     <string name="btn_apply_all">"Auf alle SIMs anwenden"</string>
     <string name="applying_all">"Einstellungen werden auf alle SIMs angewendet …"</string>
-    <string name="boot_notif_channel">"Auto-Anwendung beim Start"</string>
+    <string name="boot_notif_channel">"Automatische IMS-Anwendung"</string>
     <string name="boot_notif_title_ok">"IMS-Einstellungen nach Neustart angewendet"</string>
-    <string name="boot_notif_title_fail">"Auto-Anwendung nach Neustart fehlgeschlagen"</string>
+    <string name="boot_notif_title_fail">"Auto-Anwendung nach Neustart erfordert Aufmerksamkeit"</string>
+    <string name="swap_notif_title_ok">"SIM gewechselt: IMS-Einstellungen angewendet"</string>
+    <string name="swap_notif_title_clean">"SIM gewechselt: Systemprofil wiederhergestellt"</string>
+    <string name="swap_notif_title_fail">"SIM gewechselt: Auto-Anwendung erfordert Aufmerksamkeit"</string>
+    <string name="update_notif_title_ok">"IMS-Einstellungen nach Update aktualisiert"</string>
+    <string name="update_notif_title_fail">"Auto-Anwendung nach Update erfordert Aufmerksamkeit"</string>
     <string name="boot_notif_no_adb">"Lokales ADB nicht verfügbar — WLAN und Kabelloses Debugging aktivieren, dann App öffnen"</string>
     <string name="eff_cfg_fmt">"Im System aktiv: %1$s"</string>
     <string name="eff_cfg_none">"keine"</string>

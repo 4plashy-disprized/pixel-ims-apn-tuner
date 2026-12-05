@@ -55,8 +55,10 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 #### Indicadores no cartão do SIM
 
 - **`CARRIER_DB: ...`** — sua operadora foi encontrada na base de 848 perfis (`546` MNOs + `302` MVNOs; `LTE_WIFI` = suporta VoLTE e VoWiFi; `LTE_ONLY` = apenas VoLTE; `, EVS` = compatível com 3GPP EVS HD+ Voice; `, USSI` = USSD sobre IMS; `, ePDG` = perfil `Iwlan` / `ePDG` IKEv2 do Samsung S26; `, MVNO` = operadora virtual reconhecida por `SPN` / `GID1` / `IMSI`).
+- **`Certificado pelo Google (perfil padrão do Pixel)`** — sua operadora já possui um perfil oficial `CarrierSettings` do Google no Pixel. Todos os recursos já ativos de fábrica (opções principais e avançadas) ficam bloqueados com `(perfil do sistema)`, o User-Agent Samsung S26 e a gravação de APN são desativados, e apenas os recursos ausentes (como `5G NSA/SA`, `VoNR`, `ViLTE` ou `LTE+`) permanecem selecionáveis via delta cirúrgico sem alterar ePDG, XCAP, codecs ou MTU de fábrica.
+- **`Não está no CARRIER_DB (APN padrão do Pixel mantido)`** — a operadora não está no `CARRIER_DB` nem é certificada pelo Google; os APNs existentes são mantidos e todas as opções IMS/5G ficam disponíveis.
 - **`IMS: registrado (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `não registrado`** — confirma em tempo real que o aparelho está conectado ao servidor de voz da operadora, indicando a tecnologia ativa.
-- **`Ativo no sistema: ...`** — mostra quais recursos estão realmente ativos no Android naquele momento.
+- **`Ativo no sistema: ...`** — mostra quais recursos estão realmente ativos no Android naquele momento (ex.: `VoLTE · VoWiFi · 5G NSA/SA · EVS`).
 - **Caixas cinzas `(perfil do sistema)`** — protegem funções que já funcionam de fábrica para esse chip, permitindo ativar as demais.
 
 #### Opções principais do SIM
@@ -73,8 +75,8 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 
 | Opção avançada | Para que serve |
 | :--- | :--- |
-| **IMS User-Agent do Samsung S26 (Shannon)** | Identifica o modem na rede da operadora como um **Samsung Galaxy S26** homologado (incluindo 75 perfis específicos, como Claro/AMX). Resolve bloqueios de VoLTE/VoWiFi em Pixels não homologados. *Marcado por padrão apenas quando a `CARRIER_DB` possui um `User-Agent` Samsung específico para a operadora; desmarcado nos demais.* |
-| **Codec EVS (HD+ Voice)** | Configura o perfil por operadora do codec **3GPP EVS (até 32 kHz `nb-swb`, `5.9–24.4 kbps`, extraído do `imsprofile.json` do Samsung Galaxy S26)** tanto no **Pixel 6–10 (`ShannonImsService`)** quanto no **Pixel 11 (`com.android.imsstack` / MediaTek M90)** com fallback automático para `AMR-WB` / `AMR-NB`, limite **MTU SIP `UDP → TCP` (`mss_size`, limitado a `≤ 1200` bytes no VoWiFi para o túnel IPsec de `1280` MTU do Pixel)** e proteções SIP (ao desmarcar no Pixel 11 também desativa o `EVS/127` de fábrica). *Ativado automaticamente para as operadoras compatíveis com EVS na `CARRIER_DB`.* |
+| **IMS User-Agent do Samsung S26 (Shannon)** | Identifica o modem na rede da operadora como um **Samsung Galaxy S26** homologado (incluindo perfis específicos para 75 MNOs e 57 MVNOs). Resolve bloqueios de VoLTE/VoWiFi em Pixels não homologados. *Marcado por padrão apenas quando a `CARRIER_DB` possui um `User-Agent` Samsung específico para a operadora; desmarcado nos demais.* |
+| **Codec EVS (HD+ Voice)** | Configura o perfil por operadora do codec **3GPP EVS (até 32 kHz `nb-swb`, `5.9–24.4 kbps`, extraído do `imsprofile.json` + `ts32profileupdate.json` do Samsung Galaxy S26)** no **Pixel 6–10 (`ShannonImsService`)** e **Pixel 11 (`com.android.imsstack` / MediaTek M90)** com fallback automático para `AMR-WB` / `AMR-NB`, limite **MTU SIP `UDP → TCP` (`mss_size`, limitado a `≤ 1200` bytes no VoWiFi)**, proteção contra queda por inatividade **RTP/RTCP e chamada em espera**, transporte **SIP / IPsec / cifras / GRUU** (no Pixel 11) e temporizadores **SIP (`T1`/`T2`/`T4`/`B`…`J`) + `reg_expires`**. *Ativado automaticamente para os 417 perfis com EVS na `CARRIER_DB` (302 MNOs + 115 MVNOs).* |
 | **ViLTE (videochamadas 4G/5G)** | Ativa videochamadas nativas pelo discador padrão via rede móvel. *Desmarcado por padrão (exceto se já ativo no perfil original do Pixel).* |
 | **VoWiFi em roaming** | Permite usar Chamadas Wi‑Fi no exterior e libera a preferência em roaming. |
 | **Serviços suplementares (UT / XCAP)** | Permite configurar encaminhamento, chamada em espera e restrição de chamadas direto pelo 4G/5G/Wi‑Fi sem cair para 2G/3G (com servidores e portas `XCAP`/`BSF`, URIs de conferência VoLTE a 3, SMS sobre IMS e temporizadores SIP do Samsung S26). |
@@ -89,7 +91,7 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 - **«Redefinir»** — limpa as alterações do SIM e restaura os APNs de fábrica.
 - **«Abrir configurações do SIM»** — abre diretamente as configurações do Android para esse SIM.
 - **«Aplicar a todos os SIMs»** *(com 2 SIMs ativos)* — aplica aos dois chips com um toque.
-- **«Reaplicar após iniciar»** *(recomendado no Android 16 QPR2+ e Android 17)* — o **VoLTE básico e os APNs** são permanentes; esta opção aguarda o Wi‑Fi após reiniciar, reativa sozinha a Depuração por Wi‑Fi se necessário e restaura em segundo plano os recursos do `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**).
+- **«Reaplicar após iniciar»** *(recomendado no Android 16 QPR2+ e Android 17+)* — o **VoLTE básico e os APNs** são permanentes; esta opção aguarda o Wi‑Fi após reiniciar, atualizar o app ou trocar de SIM / eSIM, reativa sozinha a Depuração por Wi‑Fi se necessário e restaura em segundo plano os recursos do `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**), limpando automaticamente qualquer perfil residual do SIM anterior no slot.
 
 ---
 

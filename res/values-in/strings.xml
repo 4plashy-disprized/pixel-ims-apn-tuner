@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">"Pixel IMS &amp; APN Tuner"</string>
-    <string name="intro">"Mengonfigurasi profil APN permanen (Internet, IMS, MMS, XCAP) dari CARRIER_DB (mencegah penguncian invalid P-CSCF di 3G), mengaktifkan Persistent VoLTE / VoWiFi (siminfo opt-in), dan menimpa CarrierConfig untuk VoLTE / VoWiFi / VoNR / 5G SA di Pixel 6–11."</string>
+    <string name="intro">"Mengonfigurasi profil APN permanen (Internet, IMS, MMS, XCAP) dari CARRIER_DB (mencegah penguncian invalid P-CSCF di 3G), mengaktifkan Persistent VoLTE / VoWiFi (siminfo opt-in), dan menimpa CarrierConfig untuk VoLTE / VoWiFi / VoNR / 5G NSA/SA di Pixel 6–11."</string>
     <string name="language">"Bahasa"</string>
     <string name="log_title">"Log"</string>
     <string name="adb_probe">"Memeriksa saluran ADB lokal …"</string>
@@ -32,7 +32,7 @@
     <string name="setup_title">"① Pengaturan awal (hanya sekali)"</string>
     <string name="setup_body">"1. Aktifkan Wi-Fi dan hubungkan ke jaringan.\n    ⚠️ Proses debug nirkabel hanya berfungsi saat terhubung ke Wi-Fi — wajib.\n2. Aktifkan Opsi developer:\n    Setelan → Tentang ponsel → ketuk \"Nomor versi\" 7 kali\n    hingga muncul \"Anda sekarang adalah developer\".\n3. Aktifkan Proses debug nirkabel:\n    Setelan → Sistem → Opsi developer → Proses debug nirkabel,\n    aktifkan dan biarkan tetap aktif.\n4. Kembali ke sini, ketuk \"Mulai pemasangan\" di kartu saluran ADB di bawah,\n    lalu masukkan kode 6 digit dari sistem ke dalam notifikasi.\n    Setelah menampilkan \"Siap\", pemasangan selesai — tidak perlu memasangkan lagi."</string>
     <string name="daily_title">"② Penggunaan sehari-hari"</string>
-    <string name="daily_body">"1. Pastikan saluran ADB di bawah menampilkan \"Siap\"\n    (jika tidak tersedia, biasanya Wi-Fi atau proses debug nirkabel mati).\n2. Di setiap kartu SIM, pilih opsi yang diinginkan (VoLTE, VoWiFi, VoNR, 5G SA, APN) —\n    nilai bawaan diisi otomatis dari CARRIER_DB atau profil sistem.\n3. Ketuk \"Terapkan setelan\" untuk menerapkannya pada SIM tersebut,\n    atau \"Reset\" untuk mengembalikan profil sistem.\n4. Penimpaan CarrierConfig hilang setelah mulai ulang — ketuk \"Terapkan setelan\" lagi di sini,\n    atau centang \"Terapkan ulang setelah boot\" di Opsi untuk menerapkannya secara otomatis."</string>
+    <string name="daily_body">"1. Pastikan saluran ADB di bawah menampilkan \"Siap\"\n    (jika tidak tersedia, biasanya Wi-Fi atau proses debug nirkabel mati).\n2. Di setiap kartu SIM, pilih opsi yang diinginkan (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    nilai bawaan diisi otomatis dari CARRIER_DB atau profil sistem.\n3. Ketuk \"Terapkan setelan\" untuk menerapkannya pada SIM tersebut,\n    atau \"Reset\" untuk mengembalikan profil sistem.\n4. Penimpaan CarrierConfig hilang setelah mulai ulang — ketuk \"Terapkan setelan\" lagi di sini,\n    atau centang \"Terapkan ulang setelah boot\" di Opsi untuk menerapkannya secara otomatis."</string>
     <string name="options">"Opsi"</string>
     <string name="opt_apn">"Profil APN (Internet, IMS, MMS, XCAP) dari CARRIER_DB (%1$d operator)"</string>
     <string name="opt_vonr">"VoNR (panggilan 5G)"</string>
@@ -41,6 +41,7 @@
     <string name="opt_boot">"Terapkan ulang setelah boot"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
     <string name="sim_carrier_db_none">"Tidak ada di CARRIER_DB (APN bawaan Pixel dipertahankan)"</string>
+    <string name="sim_google_certified">"Tersertifikasi Google (profil bawaan Pixel)"</string>
     <string name="options_note">"Setelah mengubah opsi, ketuk Terapkan setelan untuk menyimpannya."</string>
     <string name="toggling_on">"Mengaktifkan sub %1$d …"</string>
     <string name="toggling_off">"Menonaktifkan sub %1$d …"</string>
@@ -87,9 +88,14 @@
     <string name="btn_sim_settings">"Buka setelan SIM"</string>
     <string name="btn_apply_all">"Terapkan ke semua SIM"</string>
     <string name="applying_all">"Menerapkan setelan ke semua SIM …"</string>
-    <string name="boot_notif_channel">"Penerapan otomatis saat boot"</string>
+    <string name="boot_notif_channel">"Penerapan otomatis IMS"</string>
     <string name="boot_notif_title_ok">"Pengaturan IMS diterapkan setelah boot"</string>
     <string name="boot_notif_title_fail">"Penerapan saat boot perlu perhatian"</string>
+    <string name="swap_notif_title_ok">"SIM diganti: pengaturan IMS diterapkan"</string>
+    <string name="swap_notif_title_clean">"SIM diganti: profil sistem dipulihkan"</string>
+    <string name="swap_notif_title_fail">"SIM diganti: perlu perhatian"</string>
+    <string name="update_notif_title_ok">"Pengaturan IMS diperbarui setelah update"</string>
+    <string name="update_notif_title_fail">"Pembaruan IMS: perlu perhatian"</string>
     <string name="boot_notif_no_adb">"ADB lokal tidak tersedia — aktifkan Wi-Fi dan debugging nirkabel lalu buka aplikasi"</string>
     <string name="eff_cfg_fmt">"Aktif di sistem: %1$s"</string>
     <string name="eff_cfg_none">"tidak ada"</string>

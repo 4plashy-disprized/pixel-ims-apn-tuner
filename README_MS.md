@@ -55,8 +55,10 @@ Telefon Google Pixel hanya mendayakan VoLTE, Panggilan Wi‑Fi (VoWiFi) dan 5G s
 #### Penunjuk pada kad SIM
 
 - **`CARRIER_DB: ...`** — SIM anda ditemui dalam pangkalan data 848 profil (`546` MNO + `302` MVNO; `LTE_WIFI` = menyokong VoLTE & VoWiFi; `LTE_ONLY` = VoLTE sahaja; `, EVS` = menyokong 3GPP EVS HD+ Voice; `, USSI` = USSD melalui IMS; `, ePDG` = profil `Iwlan` / `ePDG` IKEv2 Samsung S26; `, MVNO` = pengendali maya mengikut `SPN` / `GID1` / `IMSI`).
+- **`Diperakui Google (profil asal Pixel)`** — pengendali anda sudah mempunyai profil `CarrierSettings` rasmi Google pada Pixel. Semua ciri yang telah sedia aktif dari kilang (pilihan utama dan Lanjutan) dikunci dengan `(profil sistem)`, Samsung S26 User-Agent dan penulisan APN dinyahdayakan, dan hanya ciri yang tiada (seperti `5G NSA/SA`, `VoNR`, `ViLTE`, atau `LTE+`) boleh dipilih melalui delta khusus tanpa mengusik tetapan asal ePDG, XCAP, kodek, atau MTU.
+- **`Tiada dalam CARRIER_DB (APN asal Pixel dikekalkan)`** — pengendali tiada dalam `CARRIER_DB` mahupun senarai perakuan Google; APN sedia ada dikekalkan dan semua suis IMS/5G boleh digunakan.
 - **`IMS: berdaftar (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `tidak berdaftar`** — pengesahan langsung berserta teknologi radio aktif bahawa telefon telah bersambung ke pelayan suara pengendali.
-- **`Aktif dalam sistem: ...`** — memaparkan bendera sistem sebenar yang sedang aktif dalam Android.
+- **`Aktif dalam sistem: ...`** — memaparkan bendera sistem sebenar yang sedang aktif dalam Android (cth. `VoLTE · VoWiFi · 5G NSA/SA · EVS`).
 - **Kotak semak kelabu `(profil sistem)`** — melindungi ciri yang sudah sedia aktif dari kilang supaya tidak dimatikan secara tidak sengaja.
 
 #### Pilihan utama SIM
@@ -73,8 +75,8 @@ Telefon Google Pixel hanya mendayakan VoLTE, Panggilan Wi‑Fi (VoWiFi) dan 5G s
 
 | Pilihan lanjutan | Tujuan |
 | :--- | :--- |
-| **IMS User-Agent Samsung S26 (Shannon)** | Memperkenalkan modem kepada rangkaian pengendali sebagai **Samsung Galaxy S26** yang diperakui (termasuk 75 profil khusus pengendali). Menyelesaikan penolakan VoLTE/VoWiFi pada Pixel. *Ditanda secara automatik hanya jika `CARRIER_DB` mempunyai `User-Agent` khusus Samsung bagi pengendali tersebut; dinyahsemak secara lalai untuk yang lain.* |
-| **Kodek EVS (HD+ Voice)** | Mengkonfigurasi profil pengendali kodek **3GPP EVS (sehingga 32 kHz `nb-swb`, `5.9–24.4 kbps` daripada `imsprofile.json` Samsung Galaxy S26)** pada kedua-dua **Pixel 6–10 (`ShannonImsService`)** dan **Pixel 11 (`com.android.imsstack` / MediaTek M90)** dengan undur balik automatik ke `AMR-WB` / `AMR-NB`, had **SIP `UDP → TCP` MTU (`mss_size`, dihadkan `≤ 1200` bait apabila VoWiFi aktif untuk terowong IPsec `1280` MTU Pixel)** serta perlindungan SIP (turut mematikan `EVS/127` asal pada Pixel 11 apabila dinyahsemak). *Ditanda secara automatik untuk pengendali berkemampuan EVS dalam `CARRIER_DB`.* |
+| **IMS User-Agent Samsung S26 (Shannon)** | Memperkenalkan modem kepada rangkaian pengendali sebagai **Samsung Galaxy S26** yang diperakui (termasuk profil khusus untuk 75 MNO dan 57 MVNO). Menyelesaikan penolakan VoLTE/VoWiFi pada Pixel. *Ditanda secara automatik hanya jika `CARRIER_DB` mempunyai `User-Agent` khusus Samsung bagi pengendali tersebut; dinyahsemak secara lalai untuk yang lain.* |
+| **Kodek EVS (HD+ Voice)** | Mengkonfigurasi profil pengendali kodek **3GPP EVS (sehingga 32 kHz `nb-swb`, `5.9–24.4 kbps` daripada `imsprofile.json` + `ts32profileupdate.json` Samsung Galaxy S26)** pada **Pixel 6–10 (`ShannonImsService`)** dan **Pixel 11 (`com.android.imsstack` / MediaTek M90)** dengan undur balik automatik ke `AMR-WB` / `AMR-NB`, had **SIP `UDP → TCP` MTU (`mss_size`, dihadkan `≤ 1200` bait semasa VoWiFi)**, perlindungan putus panggilan pegang (**RTP/RTCP & Call-Hold**), **pengangkutan SIP / IPsec / sifer / GRUU** (pada Pixel 11) serta pemasa **SIP (`T1`/`T2`/`T4`/`B`…`J`) + `reg_expires`**. *Ditanda secara automatik untuk 417 profil EVS dalam `CARRIER_DB` (302 MNO + 115 MVNO).* |
 | **ViLTE (panggilan video 4G/5G)** | Mendayakan panggilan video asli terus dalam pendail Telefon melalui rangkaian mudah alih. *Dinyahsemak secara lalai (melainkan sudah aktif dalam profil Pixel asal).* |
 | **VoWiFi semasa perayauan** | Membenarkan Panggilan Wi‑Fi berfungsi semasa berada di luar negara. |
 | **Perkhidmatan tambahan (UT / XCAP)** | Mengurus pemajuan panggilan, panggilan menunggu & sekatan panggilan terus melalui 4G/5G/Wi‑Fi tanpa jatuh ke 2G/3G (menggunakan pelayan & port `XCAP`/`BSF` pengendali, URI persidangan VoLTE 3-hala, SMS melalui IMS dan pemasa SIP daripada Samsung S26). |
@@ -89,7 +91,7 @@ Telefon Google Pixel hanya mendayakan VoLTE, Panggilan Wi‑Fi (VoWiFi) dan 5G s
 - **«Tetapkan semula»** — memadam perubahan SIM dan memulihkan APN asal kilang.
 - **«Buka tetapan SIM»** — terus membuka skrin tetapan Android bagi SIM tersebut.
 - **«Gunakan pada semua SIM»** *(apabila 2 SIM aktif)* — menetapkan kedua-dua SIM dengan satu ketikan.
-- **«Gunakan semula selepas but»** *(disyorkan pada Android 16 QPR2+ dan Android 17)* — **VoLTE asas & semua APN** adalah kekal; pilihan ini menunggu Wi‑Fi selepas telefon dihidupkan semula, menghidupkan semula Penyahpepijatan wayarles secara automatik jika perlu, dan memulihkan ciri `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**) di latar belakang.
+- **«Gunakan semula selepas but»** *(disyorkan pada Android 16 QPR2+ dan Android 17+)* — **VoLTE asas & semua APN** adalah kekal; pilihan ini menunggu Wi‑Fi selepas telefon dihidupkan semula, kemas kini aplikasi, atau pertukaran SIM / eSIM, menghidupkan semula Penyahpepijatan wayarles secara automatik jika perlu, dan memulihkan ciri `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**) di latar belakang (serta membersihkan sisa tetapan SIM terdahulu pada slot secara automatik).
 
 ---
 

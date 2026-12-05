@@ -55,12 +55,17 @@ public final class ImsQueryTool {
     }
 
     private static final String[] EFFECTIVE_KEYS = new String[] {
+            Config.CONFIG_VERSION_KEY,
+            Config.CONFIG_SUB_ID_KEY,
+            Config.CONFIG_IN_GOOGLE_KEY,
             "carrier_volte_available_bool",
             "carrier_wfc_ims_available_bool",
             "vonr_enabled_bool",
             "carrier_nr_availabilities_int_array",
             "carrier_vt_available_bool",
             "carrier_wfc_ims_roaming_available_bool",
+            "carrier_default_wfc_ims_roaming_enabled_bool",
+            "editable_wfc_roaming_mode_bool",
             "carrier_supports_ss_over_ut_bool",
             "carrier_ussd_method_int",
             "carrier_cross_sim_ims_available_bool",
@@ -87,11 +92,21 @@ public final class ImsQueryTool {
         public final boolean ltePlus;
         public final boolean s26Ua;
         public final boolean evs;
+        public final boolean staleOverride;
 
         public SlotStatus(boolean imsRegistered, String imsRegTech, boolean hasConfig,
                           boolean volte, boolean vowifi, boolean vonr, boolean sa,
                           boolean vt, boolean wfcRoaming, boolean ut, boolean ussi,
                           boolean crossSim, boolean ltePlus, boolean s26Ua, boolean evs) {
+            this(imsRegistered, imsRegTech, hasConfig,
+                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim, ltePlus, s26Ua, evs, false);
+        }
+
+        public SlotStatus(boolean imsRegistered, String imsRegTech, boolean hasConfig,
+                          boolean volte, boolean vowifi, boolean vonr, boolean sa,
+                          boolean vt, boolean wfcRoaming, boolean ut, boolean ussi,
+                          boolean crossSim, boolean ltePlus, boolean s26Ua, boolean evs,
+                          boolean staleOverride) {
             this.imsRegistered = imsRegistered;
             this.imsRegTech = imsRegTech != null ? imsRegTech : "";
             this.hasConfig = hasConfig;
@@ -107,6 +122,7 @@ public final class ImsQueryTool {
             this.ltePlus = ltePlus;
             this.s26Ua = s26Ua;
             this.evs = evs;
+            this.staleOverride = staleOverride;
         }
 
         public static SlotStatus fromImsOnly(boolean imsRegistered) {
@@ -128,6 +144,7 @@ public final class ImsQueryTool {
             }
             boolean volte = false, vowifi = false, vonr = false, sa = false;
             boolean vt = false, wfcRoaming = false, ut = false, ussi = false, crossSim = false, ltePlus = false, s26Ua = false, evs = false;
+            boolean stale = false;
             for (String item : cfgSpec.split(",")) {
                 int eq = item.indexOf('=');
                 if (eq <= 0) continue;
@@ -146,10 +163,11 @@ public final class ImsQueryTool {
                     case "lte_plus":  ltePlus = v; break;
                     case "s26_ua":    s26Ua = v; break;
                     case "evs":       evs = v; break;
+                    case "stale":     stale = v; break;
                 }
             }
             return new SlotStatus(imsRegistered, imsRegTech, true,
-                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim, ltePlus, s26Ua, evs);
+                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim, ltePlus, s26Ua, evs, stale);
         }
 
         /** Formats compact summary of features currently active in effective CarrierConfig. */
@@ -158,7 +176,7 @@ public final class ImsQueryTool {
             if (volte) tags.add("VoLTE");
             if (vowifi) tags.add("VoWiFi");
             if (vonr) tags.add("VoNR");
-            if (sa) tags.add("5G SA");
+            if (sa) tags.add("5G NSA/SA");
             if (vt) tags.add("ViLTE");
             if (wfcRoaming) tags.add("WFC Roam");
             if (ut) tags.add("UT");
@@ -242,7 +260,7 @@ public final class ImsQueryTool {
         }
         PersistableBundle cfg = readEffectiveCarrierConfig(subId);
         if (cfg != null) {
-            System.out.println("CFG:" + subId + ":" + encodeEffectiveConfig(cfg));
+            System.out.println("CFG:" + subId + ":" + encodeEffectiveConfig(subId, cfg));
         }
     }
 
@@ -288,13 +306,18 @@ public final class ImsQueryTool {
         return null;
     }
 
-    private static String encodeEffectiveConfig(PersistableBundle b) {
+    private static String encodeEffectiveConfig(int subId, PersistableBundle b) {
+        int tunerVer = b.getInt(Config.CONFIG_VERSION_KEY, 0);
+        int tunerSub = b.getInt(Config.CONFIG_SUB_ID_KEY, 0);
+        boolean stale = tunerVer > 0 && tunerSub > 0 && subId > 0 && tunerSub != subId;
         boolean volte = b.getBoolean("carrier_volte_available_bool", false);
         boolean vowifi = b.getBoolean("carrier_wfc_ims_available_bool", false);
         boolean vonr = b.getBoolean("vonr_enabled_bool", false);
         boolean sa = hasNrSa(b.getIntArray("carrier_nr_availabilities_int_array"));
         boolean vt = b.getBoolean("carrier_vt_available_bool", false);
-        boolean wfcRoam = b.getBoolean("carrier_wfc_ims_roaming_available_bool", false);
+        boolean wfcRoam = vowifi && (b.getBoolean("carrier_wfc_ims_roaming_available_bool", false)
+                || b.getBoolean("carrier_default_wfc_ims_roaming_enabled_bool", false)
+                || b.getBoolean("editable_wfc_roaming_mode_bool", false));
         boolean ut = b.getBoolean("carrier_supports_ss_over_ut_bool", false);
         int ussdMethod = b.getInt("carrier_ussd_method_int", 0);
         boolean ussi = (ussdMethod == 1 || ussdMethod == 3);
@@ -303,8 +326,11 @@ public final class ImsQueryTool {
         String ua = b.getString("ims.ims_user_agent_string", "");
         boolean s26Ua = ua != null && (ua.contains("Samsung") || ua.contains("SM-S942B"));
         boolean shannon = detectShannonIms();
-        boolean evs = (!shannon || b.getBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", false))
-                && hasEvsPayload(b);
+        boolean stockOrGoogleCert = (tunerVer == 0 || b.getBoolean(Config.CONFIG_IN_GOOGLE_KEY, false))
+                && (volte || vowifi || vonr);
+        boolean evs = (!shannon || stockOrGoogleCert
+                || b.getBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", false))
+                && Config.hasEvsPayload(b);
         return "volte=" + (volte ? 1 : 0)
                 + ",vowifi=" + (vowifi ? 1 : 0)
                 + ",vonr=" + (vonr ? 1 : 0)
@@ -316,7 +342,8 @@ public final class ImsQueryTool {
                 + ",cross_sim=" + (crossSim ? 1 : 0)
                 + ",lte_plus=" + (ltePlus ? 1 : 0)
                 + ",s26_ua=" + (s26Ua ? 1 : 0)
-                + ",evs=" + (evs ? 1 : 0);
+                + ",evs=" + (evs ? 1 : 0)
+                + ",stale=" + (stale ? 1 : 0);
     }
 
     private static boolean detectShannonIms() {

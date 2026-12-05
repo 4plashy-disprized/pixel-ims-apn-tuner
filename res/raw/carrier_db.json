@@ -34992,7 +34992,7 @@
         "apn": "sos",
         "type": "emergency",
         "authtype": 0,
-        "protocol": "IPV4",
+        "protocol": "IP",
         "roaming_protocol": "IPV4V6"
       }
     ]

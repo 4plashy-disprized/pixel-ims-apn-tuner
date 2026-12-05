@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">"Pixel IMS &amp; APN Tuner"</string>
-    <string name="intro">"CARRIER_DB から永続的な APN プロファイル（Internet / IMS / MMS / XCAP）を設定（3G 時の invalid P-CSCF ロックを防止）、永続 VoLTE / VoWiFi（siminfo opt-in）を有効化し、Pixel 6–11 の VoLTE / VoWiFi / VoNR / 5G SA キャリア設定を上書きします。"</string>
+    <string name="intro">"CARRIER_DB から永続的な APN プロファイル（Internet / IMS / MMS / XCAP）を設定（3G 時の invalid P-CSCF ロックを防止）、永続 VoLTE / VoWiFi（siminfo opt-in）を有効化し、Pixel 6–11 の VoLTE / VoWiFi / VoNR / 5G NSA/SA キャリア設定を上書きします。"</string>
     <string name="language">"言語"</string>
     <string name="log_title">"ログ"</string>
     <string name="adb_probe">"ローカル ADB チャネルを確認中 …"</string>
@@ -32,7 +32,7 @@
     <string name="setup_title">"① 初回設定（1 回のみ）"</string>
     <string name="setup_body">"1. Wi-Fi をオンにしてネットワークに接続します。\n    ⚠️ ワイヤレス デバッグは Wi-Fi 接続中のみ動作します。必須です。\n2. 開発者向けオプションを有効にします：\n    設定 → デバイス情報 → 「ビルド番号」を 7 回タップ、\n    「これでデベロッパーになりました」と表示されれば OK。\n3. ワイヤレス デバッグを有効にします：\n    設定 → システム → 開発者向けオプション → ワイヤレス デバッグ\n    をオンにし、オンのままにします。\n4. この画面に戻り、下の ADB チャネル カードで「ペア設定を開始」をタップし、\n    システムに表示された 6 桁のコードを通知に入力して送信します。\n    「準備完了」と表示されればペア設定済みです。再設定は不要です。"</string>
     <string name="daily_title">"② 普段の使い方"</string>
-    <string name="daily_body">"1. 下の ADB チャネルが「準備完了」になっていることを確認\n    （利用できない場合は、Wi-Fi かワイヤレス デバッグがオフのことが多いです）。\n2. 各 SIM カードで希望の項目（VoLTE、VoWiFi、VoNR、5G SA、APN）を選択します。\n    初期値は CARRIER_DB またはシステムプロファイルから自動設定されます。\n3. 「設定を適用」をタップしてその SIM に書き込むか、\n    「リセット」でシステムプロファイルに戻します。\n4. 再起動すると CarrierConfig の上書きは消えます。ここで再度「設定を適用」を押すか、\n    「オプション」の「起動後に自動で再適用」をチェックしてください。"</string>
+    <string name="daily_body">"1. 下の ADB チャネルが「準備完了」になっていることを確認\n    （利用できない場合は、Wi-Fi かワイヤレス デバッグがオフのことが多いです）。\n2. 各 SIM カードで希望の項目（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN）を選択します。\n    初期値は CARRIER_DB またはシステムプロファイルから自動設定されます。\n3. 「設定を適用」をタップしてその SIM に書き込むか、\n    「リセット」でシステムプロファイルに戻します。\n4. 再起動すると CarrierConfig の上書きは消えます。ここで再度「設定を適用」を押すか、\n    「オプション」の「起動後に自動で再適用」をチェックしてください。"</string>
     <string name="options">"オプション"</string>
     <string name="opt_apn">"CARRIER_DB の APN プロファイル（Internet / IMS / MMS / XCAP、%1$d キャリア）"</string>
     <string name="opt_vonr">"VoNR（5G 通話）"</string>
@@ -41,6 +41,7 @@
     <string name="opt_boot">"起動後に自動で再適用"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB：%1$s（%2$s）· %3$s / %4$s"</string>
     <string name="sim_carrier_db_none">"CARRIER_DB に未登録（Pixel 標準 APN を維持）"</string>
+    <string name="sim_google_certified">"Google 認定キャリア（Pixel 標準プロファイル）"</string>
     <string name="options_note">"オプションを変更したら、SIM のスイッチをもう一度切り替えて書き込んでください。"</string>
     <string name="toggling_on">"sub %1$d を有効化中 …"</string>
     <string name="toggling_off">"sub %1$d を無効化中 …"</string>
@@ -87,9 +88,14 @@
     <string name="btn_sim_settings">"SIM 設定を開く"</string>
     <string name="btn_apply_all">"すべての SIM に適用"</string>
     <string name="applying_all">"すべての SIM に設定を適用中 …"</string>
-    <string name="boot_notif_channel">"起動時の自動適用"</string>
+    <string name="boot_notif_channel">"IMS 設定の自動適用"</string>
     <string name="boot_notif_title_ok">"再起動後に IMS 設定を適用しました"</string>
-    <string name="boot_notif_title_fail">"起動時の自動適用に失敗しました"</string>
+    <string name="boot_notif_title_fail">"起動時の自動適用を確認してください"</string>
+    <string name="swap_notif_title_ok">"SIM 変更: IMS 設定を適用しました"</string>
+    <string name="swap_notif_title_clean">"SIM 変更: システムプロファイルを復元しました"</string>
+    <string name="swap_notif_title_fail">"SIM 変更: 自動適用を確認してください"</string>
+    <string name="update_notif_title_ok">"アップデート後に IMS 設定を更新しました"</string>
+    <string name="update_notif_title_fail">"アップデート後の自動適用を確認してください"</string>
     <string name="boot_notif_no_adb">"ローカル ADB に接続できません — Wi-Fi とワイヤレスデバッグを有効にしてアプリを開いてください"</string>
     <string name="eff_cfg_fmt">"システム有効設定: %1$s"</string>
     <string name="eff_cfg_none">"なし"</string>

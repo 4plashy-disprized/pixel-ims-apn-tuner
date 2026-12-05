@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">"Pixel IMS &amp; APN Tuner"</string>
-    <string name="intro">"從 CARRIER_DB 寫入永久 APN 設定檔（Internet、IMS、MMS、XCAP，防止 3G 下 invalid P-CSCF 鎖定），啟用永久 VoLTE / VoWiFi（siminfo opt-in），並覆寫 Pixel 6–11 的 VoLTE / VoWiFi / VoNR / 5G SA 電信業者設定。"</string>
+    <string name="intro">"從 CARRIER_DB 寫入永久 APN 設定檔（Internet、IMS、MMS、XCAP，防止 3G 下 invalid P-CSCF 鎖定），啟用永久 VoLTE / VoWiFi（siminfo opt-in），並覆寫 Pixel 6–11 的 VoLTE / VoWiFi / VoNR / 5G NSA/SA 電信業者設定。"</string>
     <string name="language">"語言"</string>
     <string name="log_title">"記錄"</string>
     <string name="adb_probe">"正在偵測本機 ADB 通道 …"</string>
@@ -32,7 +32,7 @@
     <string name="setup_title">"① 首次準備（只需做一次）"</string>
     <string name="setup_body">"1. 先開啟 Wi-Fi 並連上網路。\n    ⚠️ 無線偵錯只有在連著 Wi-Fi 時才能運作，這步必須做。\n2. 開啟「開發人員選項」：\n    設定 → 關於手機 → 連續點 7 下「版本號碼」，\n    看到「你現在已成為開發人員」即可。\n3. 開啟「無線偵錯」：\n    設定 → 系統 → 開發人員選項 → 找到「無線偵錯」開啟，\n    並讓它保持開啟。\n4. 回到本頁，在下方「ADB 通道」卡片點「開始配對」，\n    依提示把系統提供的 6 位數配對碼填進通知並傳送。\n    看到「已就緒」就配對完成，以後不用再配對。"</string>
     <string name="daily_title">"② 日常使用"</string>
-    <string name="daily_body">"1. 確認下方「ADB 通道」顯示「已就緒」\n    （若顯示無法使用，多半是 Wi-Fi 或無線偵錯沒開）。\n2. 在每張 SIM 卡卡片中勾選需要的選項（VoLTE、VoWiFi、VoNR、5G SA、APN），\n    預設值會自動從 CARRIER_DB 或系統設定檔讀取。\n3. 點擊「套用設定」寫入該 SIM 卡，\n    或點擊「重設」還原為系統設定檔。\n4. 手機重新開機後 CarrierConfig 覆寫會失效——回到本頁再次點擊「套用設定」，\n    或在「選項」中勾選「開機後自動重新套用」以自動重新套用。"</string>
+    <string name="daily_body">"1. 確認下方「ADB 通道」顯示「已就緒」\n    （若顯示無法使用，多半是 Wi-Fi 或無線偵錯沒開）。\n2. 在每張 SIM 卡卡片中勾選需要的選項（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN），\n    預設值會自動從 CARRIER_DB 或系統設定檔讀取。\n3. 點擊「套用設定」寫入該 SIM 卡，\n    或點擊「重設」還原為系統設定檔。\n4. 手機重新開機後 CarrierConfig 覆寫會失效——回到本頁再次點擊「套用設定」，\n    或在「選項」中勾選「開機後自動重新套用」以自動重新套用。"</string>
     <string name="options">"選項"</string>
     <string name="opt_apn">"來自 CARRIER_DB 的 APN 設定檔（Internet、IMS、MMS、XCAP，%1$d 家電信業者）"</string>
     <string name="opt_vonr">"VoNR（5G 通話）"</string>
@@ -41,6 +41,7 @@
     <string name="opt_boot">"開機後自動重新套用"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB：%1$s（%2$s）· %3$s / %4$s"</string>
     <string name="sim_carrier_db_none">"不在 CARRIER_DB 中（保留 Pixel 預設 APN）"</string>
+    <string name="sim_google_certified">"Google 官方認證電信商（使用 Pixel 原廠設定檔）"</string>
     <string name="options_note">"變更選項後，需要重新切換一次 SIM 的開關才會寫入。"</string>
     <string name="toggling_on">"開啟 sub %1$d …"</string>
     <string name="toggling_off">"關閉 sub %1$d …"</string>
@@ -87,9 +88,14 @@
     <string name="btn_sim_settings">"開啟 SIM 卡設定"</string>
     <string name="btn_apply_all">"套用到所有 SIM 卡"</string>
     <string name="applying_all">"正在將設定套用到所有 SIM 卡 …"</string>
-    <string name="boot_notif_channel">"開機自動套用"</string>
+    <string name="boot_notif_channel">"自動套用 IMS 設定"</string>
     <string name="boot_notif_title_ok">"開機後已自動套用 IMS 設定"</string>
     <string name="boot_notif_title_fail">"開機自動套用需要注意"</string>
+    <string name="swap_notif_title_ok">"SIM 卡已更換：已套用 IMS 設定"</string>
+    <string name="swap_notif_title_clean">"SIM 卡已更換：已還原系統設定檔"</string>
+    <string name="swap_notif_title_fail">"SIM 卡已更換：自動套用需要注意"</string>
+    <string name="update_notif_title_ok">"更新後已重新套用 IMS 設定"</string>
+    <string name="update_notif_title_fail">"更新後自動套用需要注意"</string>
     <string name="boot_notif_no_adb">"無法連線至本機 ADB — 請開啟 Wi-Fi 與無線偵錯後開啟應用程式"</string>
     <string name="eff_cfg_fmt">"系統目前生效：%1$s"</string>
     <string name="eff_cfg_none">"無"</string>

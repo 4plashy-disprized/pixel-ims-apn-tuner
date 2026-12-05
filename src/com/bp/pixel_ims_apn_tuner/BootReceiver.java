@@ -1,5 +1,6 @@
 package com.bp.pixel_ims_apn_tuner;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,12 +8,17 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.SystemClock;
+import android.telephony.CarrierConfigManager;
+import android.telephony.SubscriptionManager;
 import android.util.Log;
 
 /**
- * Schedules {@link BootReapplyJobService} on `BOOT_COMPLETED` when "Re-apply after boot" is enabled
- * so CarrierConfig overrides are automatically replayed as soon as a Wi-Fi connection is available
- * (including automatic recovery of stuck Wireless Debugging via `adb_wifi_enabled`).
+ * Schedules {@link BootReapplyJobService} on `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, and SIM
+ * hot-swap / eSIM switch (`CARRIER_CONFIG_CHANGED`) so CarrierConfig overrides are automatically
+ * replayed or cleaned up over Wi-Fi (including Wireless Debugging recovery via `adb_wifi_enabled`).
  */
 public class BootReceiver extends BroadcastReceiver {
 
@@ -25,17 +31,60 @@ public class BootReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         boolean isBoot = Intent.ACTION_BOOT_COMPLETED.equals(action);
         boolean isPkgReplaced = Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
-        if (!isBoot && !isPkgReplaced) return;
+        boolean isCarrierCfg = CarrierConfigManager.ACTION_CARRIER_CONFIG_CHANGED.equals(action);
+        if (!isBoot && !isPkgReplaced && !isCarrierCfg) return;
+
+        if (isCarrierCfg) {
+            int subId = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
+                    SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+            if (subId <= 0 || subId == Integer.MAX_VALUE) return;
+            if (MainActivity.isActiveInForeground() || Config.isApplyInFlight(context)) return;
+            if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
+                    != PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+            Config.migratePrefsIfNeeded(context);
+            SharedPreferences p = Config.prefs(context);
+            Config.Baseline bl = Config.readBaseline(context, subId);
+            boolean needForeignCleanup = bl.foreignOverride;
+            boolean needSimReapply = !bl.hasOverride
+                    && p.getBoolean(Config.K_BOOT, false)
+                    && p.getBoolean(Config.keyOn(subId), false);
+            if (!needForeignCleanup && !needSimReapply) return;
+
+            long now = SystemClock.elapsedRealtime();
+            long minInterval = ApplyMode.isDetached() ? 15_000L : 4_000L;
+            long prev = p.getLong(Config.keyLastAutoSwapElapsed(subId), 0L);
+            if (prev > 0L && now >= prev && (now - prev) < minInterval) {
+                return;
+            }
+            p.edit().putLong(Config.keyLastAutoSwapElapsed(subId), now).apply();
+            if (!Config.isForceReapplyPending(context)) {
+                boolean isSwap = needForeignCleanup
+                        || Config.isBootAlreadyApplied(context)
+                        || now >= 120_000L;
+                Config.setReapplyTrigger(context, isSwap ? Config.TRIGGER_SWAP : Config.TRIGGER_BOOT);
+            }
+            Config.clearAttentionNotified(context);
+            Log.i(VolteInstrumentation.TAG, "CARRIER_CONFIG_CHANGED subId=" + subId
+                    + " (foreignOverride=" + needForeignCleanup + ", reapply=" + needSimReapply
+                    + "): scheduling Wi-Fi SIM reconcile job");
+            BootReapplyJobService.schedule(context);
+            return;
+        }
 
         Config.migratePrefsIfNeeded(context);
         if (!Config.prefs(context).getBoolean(Config.K_BOOT, false)) return;
         if (!Config.hasAnyEnabledSimPref(context)) return;
 
         if (isPkgReplaced) {
-            Config.clearBootApplied(context);
+            Config.setForceReapply(context, true);
+            Config.setReapplyTrigger(context, Config.TRIGGER_UPDATE);
+            Config.clearAttentionNotified(context);
             Log.i(VolteInstrumentation.TAG, "MY_PACKAGE_REPLACED received: scheduling Wi-Fi upgrade reapply job");
         } else {
             if (Config.isBootAlreadyApplied(context)) return;
+            Config.setReapplyTrigger(context, Config.TRIGGER_BOOT);
             Log.i(VolteInstrumentation.TAG, "BOOT_COMPLETED received: scheduling Wi-Fi boot reapply job");
         }
         BootReapplyJobService.schedule(context);
@@ -54,7 +103,11 @@ public class BootReceiver extends BroadcastReceiver {
             nm.createNotificationChannel(ch);
 
             Intent open = new Intent(ctx, MainActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    .setAction(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent pi = PendingIntent.getActivity(ctx, 0, open,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 

@@ -55,8 +55,10 @@ Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app 
 #### Mga indicator sa SIM card
 
 - **`CARRIER_DB: ...`** — nahanap ang iyong SIM sa database ng 848 profile (`546` MNO + `302` MVNO; `LTE_WIFI` = may VoLTE at VoWiFi; `LTE_ONLY` = VoLTE lang; `, EVS` = suportado ang 3GPP EVS HD+ Voice; `, USSI` = USSD sa IMS; `, ePDG` = Samsung S26 `Iwlan` / `ePDG` IKEv2 profile; `, MVNO` = virtual operator ayon sa `SPN` / `GID1` / `IMSI`).
+- **`Sertipikado ng Google (factory Pixel profile)`** — may opisyal nang Google `CarrierSettings` profile ang iyong carrier sa Pixel. Naka-lock sa `(profile ng system)` ang lahat ng feature na gumagana na mula sa pabrika (sa Main at Advanced), naka-disable ang Samsung S26 User-Agent at pagsusulat ng APN, at tanging ang mga kulang na feature (gaya ng `5G NSA/SA`, `VoNR`, `ViLTE`, o `LTE+`) ang maaaring piliin sa pamamagitan ng tiyak na delta override nang hindi ginagalaw ang factory ePDG, XCAP, codec, o MTU settings.
+- **`Wala sa CARRIER_DB (pinanatili ang factory APN ng Pixel)`** — wala ang carrier sa `CARRIER_DB` at hindi rin stock-certified ng Google; hindi gagalawin ang kasalukuyang APN at bukas lahat ng IMS/5G switch.
 - **`IMS: nakarehistro (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `hindi nakarehistro`** — live na kumpirmasyon kasama ang aktibong radio technology na nakakonekta na ang iyong Pixel sa voice server ng carrier.
-- **`Aktibo sa system: ...`** — ipinapakita ang mga aktwal na flag na gumagana sa Android ngayon.
+- **`Aktibo sa system: ...`** — ipinapakita ang mga aktwal na flag na gumagana sa Android ngayon (hal. `VoLTE · VoWiFi · 5G NSA/SA · EVS`).
 - **Naka-grey na checkbox na may `(system profile)`** — pinoprotektahan ang mga feature na gumagana na mula sa pabrika habang hinahayaan kang i-on ang mga kulang.
 
 #### Pangunahing mga opsyon sa SIM
@@ -73,8 +75,8 @@ Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app 
 
 | Advanced na Opsyon | Gamit |
 | :--- | :--- |
-| **Samsung S26 (Shannon) IMS User-Agent** | Ipinapakilala ang modem sa network bilang sertipikadong **Samsung Galaxy S26** (kasama ang 75 carrier-specific profile). Inaayos ang pagtanggi ng network sa hindi sertipikadong Pixel. *Awtomatikong naka-check lang kapag may partikular na Samsung `User-Agent` ang carrier sa `CARRIER_DB`; naka-uncheck bilang default sa iba.* |
-| **EVS codec (HD+ Voice)** | Kino-configure ang pang-carrier na **3GPP EVS voice codec (hanggang 32 kHz `nb-swb`, `5.9–24.4 kbps` mula sa Samsung Galaxy S26 `imsprofile.json`)** sa parehong **Pixel 6–10 (`ShannonImsService`)** at **Pixel 11 (`com.android.imsstack` / MediaTek M90)** na may awtomatikong fallback sa `AMR-WB` / `AMR-NB`, **SIP `UDP → TCP` MTU (`mss_size`, nililimitahan sa `≤ 1200` bytes kapag naka-on ang VoWiFi para sa `1280`-MTU IPsec tunnel ng Pixel)**, at mga SIP safeguard (pinapatay rin ang stock `EVS/127` sa Pixel 11 kapag naka-uncheck). *Awtomatikong naka-check para sa mga EVS-capable na carrier sa `CARRIER_DB`.* |
+| **Samsung S26 (Shannon) IMS User-Agent** | Ipinapakilala ang modem sa network bilang sertipikadong **Samsung Galaxy S26** (kasama ang mga partikular na profile para sa 75 MNO at 57 MVNO). Inaayos ang pagtanggi ng network sa hindi sertipikadong Pixel. *Awtomatikong naka-check lang kapag may partikular na Samsung `User-Agent` ang carrier sa `CARRIER_DB`; naka-uncheck bilang default sa iba.* |
+| **EVS codec (HD+ Voice)** | Kino-configure ang pang-carrier na **3GPP EVS voice codec (hanggang 32 kHz `nb-swb`, `5.9–24.4 kbps` mula sa Samsung Galaxy S26 `imsprofile.json` + `ts32profileupdate.json`)** sa **Pixel 6–10 (`ShannonImsService`)** at **Pixel 11 (`com.android.imsstack` / MediaTek M90)** na may awtomatikong fallback sa `AMR-WB` / `AMR-NB`, **SIP `UDP → TCP` MTU (`mss_size`, nililimitahan sa `≤ 1200` bytes kapag naka-on ang VoWiFi)**, proteksyon sa napuputol na tawag (**RTP/RTCP at Call-Hold**), **SIP transport / IPsec / ciphers / GRUU** (sa Pixel 11), at **SIP transaction timers (`T1`/`T2`/`T4`/`B`…`J`) + `reg_expires`**. *Awtomatikong naka-check para sa 417 EVS profile sa `CARRIER_DB` (302 MNO + 115 MVNO).* |
 | **ViLTE (4G/5G video calling)** | Binubuksan ang built-in na video call direkta sa Phone dialer app gamit ang mobile network. *Naka-uncheck bilang default (maliban kung aktibo sa stock Pixel profile).* |
 | **VoWiFi habang naka-roaming** | Pinapayagang gumana ang Wi‑Fi Calling kapag nasa ibang bansa. |
 | **Mga karagdagang serbisyo (UT / XCAP)** | Para ma-setup ang Call Forwarding, Call Waiting, at Call Barring direkta sa 4G/5G/Wi‑Fi nang hindi bumababa sa 2G/3G (gamit ang mga carrier `XCAP`/`BSF` server at port, 3-way VoLTE conference URI, SMS sa IMS, at SIP timer mula sa Samsung S26). |
@@ -89,7 +91,7 @@ Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app 
 - **«I-reset»** — binubura ang mga pagbabago at ibinabalik ang factory APN.
 - **«Buksan ang mga setting ng SIM»** — direktang binubuksan ang Android settings ng SIM na iyon.
 - **«Ilapat sa lahat ng SIM»** *(kapag 2 SIM ang aktibo)* — sine-setup ang parehong SIM sa isang pindot.
-- **«Ilapat muli pagkatapos mag-boot»** *(inirerekomenda sa Android 16 QPR2+ at Android 17)* — permanente na ang **basic VoLTE at mga APN**; hinihintay ng opsyong ito ang Wi‑Fi matapos mag-restart, kusang binubuhay ang Wireless debugging kung namatay ito, at tahimik na ibinabalik ang mga `CarrierConfig` feature (**VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**).
+- **«Ilapat muli pagkatapos mag-boot»** *(inirerekomenda sa Android 16 QPR2+ at Android 17+)* — permanente na ang **basic VoLTE at mga APN**; hinihintay ng opsyong ito ang Wi‑Fi matapos mag-restart, mag-update ng app, o magpalit ng SIM / eSIM, kusang binubuhay ang Wireless debugging kung namatay ito, at tahimik na ibinabalik ang mga `CarrierConfig` feature (**VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**) habang kusang nililinis ang naiwang slot override ng nakaraang SIM.
 
 ---
 

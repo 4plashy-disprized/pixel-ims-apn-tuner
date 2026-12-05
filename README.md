@@ -55,9 +55,10 @@ Google Pixel phones only enable VoLTE, VoWiFi, and 5G out of the box for carrier
 #### Status indicators on each SIM card
 
 - **`CARRIER_DB: ...`** — your SIM matched the built-in 848-profile database (`546` MNOs + `302` MVNOs; `LTE_WIFI` = supports both VoLTE and VoWiFi; `LTE_ONLY` = VoLTE only; `, EVS` = supports 3GPP EVS HD+ Voice; `, USSI` = supports USSD over IMS; `, ePDG` = Samsung S26 `Iwlan` / `ePDG` IKEv2 VoWiFi profile; `, MVNO` = matched virtual operator rule by `SPN` / `GID1` / `IMSI`).
-- **`Not in CARRIER_DB (factory Pixel APN kept)`** — carrier is not in the database (or is already stock-certified by Google). Existing APNs are untouched, while all IMS / 5G switches remain available.
+- **`Google-certified carrier (stock Pixel profile)`** — your carrier already has an official Google `CarrierSettings` profile on Pixel. All capabilities already enabled in the factory profile (across both Main and Advanced options) are locked with `(system profile)`, Samsung S26 User-Agent spoofing and APN provisioning are disabled, and only missing capabilities (such as 5G NSA/SA, VoNR, ViLTE, or LTE+) remain selectable via a surgical delta override that never touches factory ePDG, XCAP, codec, or MTU settings.
+- **`Not in CARRIER_DB (factory Pixel APN kept)`** — carrier is neither in `CARRIER_DB` nor stock-certified by Google. Existing APNs are untouched, while all IMS / 5G switches remain available.
 - **`IMS: registered (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `not registered`** — live confirmation from the telephony stack via `RegistrationCallback`, including the active IMS radio technology. **Registered** means your phone is actively connected to your carrier's voice server.
-- **`Active in system: ...`** — reads back the actual effective flags from Android's `CarrierConfigLoader` so you can see exactly what is active.
+- **`Active in system: ...`** — reads back the actual effective flags from Android's `CarrierConfigLoader` (e.g. `VoLTE · VoWiFi · 5G NSA/SA · EVS`) so you can see exactly what is active.
 - **Greyed-out checkboxes marked `(system profile)`** — shown when a capability is already enabled by Google's stock profile for that SIM, protecting working factory features from accidental disabling while letting you enable missing ones.
 
 #### Main SIM options
@@ -90,7 +91,7 @@ Google Pixel phones only enable VoLTE, VoWiFi, and 5G out of the box for carrier
 - **Reset** — clears all overrides for that SIM and restores factory APNs and Google's default profile.
 - **Open SIM settings** — jumps straight to Android's system settings screen for that specific SIM.
 - **Apply to all SIMs** *(shown when 2 SIMs are active)* — configures all active SIMs in one tap.
-- **Re-apply after boot** *(in the bottom Options card)* — **recommended on Android 16 QPR2+ and Android 17**. Basic **VoLTE and all carrier APNs** are stored persistently in `telephony.db` and survive reboots on their own, while session-only `CarrierConfig` features (**VoWiFi**, **5G / VoNR**, **Samsung S26 User-Agent**, **Cross-SIM**, etc.) reset when the phone powers off. With this option checked, the app waits for Wi‑Fi after boot, automatically wakes Wireless debugging if Android turned it off, and silently restores the full `CarrierConfig` bundle in the background.
+- **Re-apply after boot** *(in the bottom Options card)* — **recommended on Android 16 QPR2+ and Android 17+**. Basic **VoLTE and all carrier APNs** are stored persistently in `telephony.db` and survive reboots on their own, while session-only `CarrierConfig` features (**VoWiFi**, **5G / VoNR**, **Samsung S26 User-Agent**, **Cross-SIM**, etc.) reset when the phone powers off. With this option checked, the app waits for Wi‑Fi after boot, app updates, or SIM hot-swaps / eSIM switches, automatically wakes Wireless debugging if Android turned it off, and silently restores the SIM's `CarrierConfig` bundle in the background (while automatically clearing any previous SIM's slot override when inserting a different SIM).
 - **Language** *(top-right button)* — switches the app UI between 15 languages on the fly.
 
 ---

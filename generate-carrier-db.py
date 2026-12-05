@@ -1761,8 +1761,12 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 obj["authtype"] = int(str(authtype).strip())
             except ValueError:
                 obj["authtype"] = -1 if apn_type == "ims" else 0
-            obj["protocol"] = (proto or "IP").strip()
-            obj["roaming_protocol"] = (roam_proto or obj["protocol"]).strip()
+            def _norm_proto(val: str) -> str:
+                s = (val or "IP").strip().upper()
+                return "IP" if s in ("", "IPV4") else s
+
+            obj["protocol"] = _norm_proto(proto or "IP")
+            obj["roaming_protocol"] = _norm_proto(roam_proto or obj["protocol"])
             if mmsc:
                 obj["mmsc"] = mmsc.strip()
             if mmsproxy:

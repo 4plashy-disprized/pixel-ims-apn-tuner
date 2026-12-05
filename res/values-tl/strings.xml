@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">"Pixel IMS &amp; APN Tuner"</string>
-    <string name="intro">"Nagtatakda ng mga permanenteng profile ng APN (Internet, IMS, MMS, XCAP) mula sa CARRIER_DB (pinipigilan ang 3G invalid P-CSCF lockout), nag-e-enable ng Persistent VoLTE / VoWiFi (siminfo opt-in), at nag-o-override ng CarrierConfig para sa VoLTE / VoWiFi / VoNR / 5G SA sa Pixel 6–11."</string>
+    <string name="intro">"Nagtatakda ng mga permanenteng profile ng APN (Internet, IMS, MMS, XCAP) mula sa CARRIER_DB (pinipigilan ang 3G invalid P-CSCF lockout), nag-e-enable ng Persistent VoLTE / VoWiFi (siminfo opt-in), at nag-o-override ng CarrierConfig para sa VoLTE / VoWiFi / VoNR / 5G NSA/SA sa Pixel 6–11."</string>
     <string name="language">"Wika"</string>
     <string name="log_title">"Log"</string>
     <string name="adb_probe">"Sinusuri ang lokal na ADB channel …"</string>
@@ -32,7 +32,7 @@
     <string name="setup_title">"① Unang pag-setup (isang beses lang)"</string>
     <string name="setup_body">"1. I-on ang Wi-Fi at kumonekta sa isang network.\n    ⚠️ Gumagana lang ang Wireless debugging habang nakakonekta sa Wi-Fi — kinakailangan.\n2. I-enable ang Developer options:\n    Settings → About phone → i-tap ang \"Build number\" nang 7 beses\n    hanggang lumabas ang \"You are now a developer\".\n3. I-enable ang Wireless debugging:\n    Settings → System → Developer options → Wireless debugging,\n    i-on ito at panatilihing naka-on.\n4. Bumalik dito, i-tap ang \"Simulan ang pag-pair\" sa ADB channel card sa ibaba,\n    pagkatapos ay i-type ang 6-digit code mula sa system sa notification.\n    Kapag nagpakita na ng \"Handa na\", nai-pair ka na — hindi na kailangang ulitin."</string>
     <string name="daily_title">"② Pang-araw-araw na paggamit"</string>
-    <string name="daily_body">"1. Siguraduhing ipinapakita ng ADB channel sa ibaba ang \"Handa na\"\n    (kung hindi available, karaniwang naka-off ang Wi-Fi o wireless debugging).\n2. Sa bawat SIM card, piliin ang gustong mga opsyon (VoLTE, VoWiFi, VoNR, 5G SA, APN) —\n    awtomatikong pinupunan ang mga default mula sa CARRIER_DB o profile ng system.\n3. I-tap ang \"Ilapat ang mga setting\" upang isulat ang mga ito sa SIM na iyon,\n    o \"I-reset\" upang ibalik ang profile ng system.\n4. Mawawala ang mga override ng CarrierConfig pagkatapos mag-reboot — i-tap muli ang \"Ilapat ang mga setting\" dito,\n    o lagyan ng tsek ang \"Ilapat muli pagkatapos mag-boot\" sa Mga Opsyon upang awtomatikong ulitin."</string>
+    <string name="daily_body">"1. Siguraduhing ipinapakita ng ADB channel sa ibaba ang \"Handa na\"\n    (kung hindi available, karaniwang naka-off ang Wi-Fi o wireless debugging).\n2. Sa bawat SIM card, piliin ang gustong mga opsyon (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    awtomatikong pinupunan ang mga default mula sa CARRIER_DB o profile ng system.\n3. I-tap ang \"Ilapat ang mga setting\" upang isulat ang mga ito sa SIM na iyon,\n    o \"I-reset\" upang ibalik ang profile ng system.\n4. Mawawala ang mga override ng CarrierConfig pagkatapos mag-reboot — i-tap muli ang \"Ilapat ang mga setting\" dito,\n    o lagyan ng tsek ang \"Ilapat muli pagkatapos mag-boot\" sa Mga Opsyon upang awtomatikong ulitin."</string>
     <string name="options">"Mga Opsyon"</string>
     <string name="opt_apn">"Mga profile ng APN (Internet, IMS, MMS, XCAP) mula sa CARRIER_DB (%1$d carrier)"</string>
     <string name="opt_vonr">"VoNR (5G na tawag)"</string>
@@ -41,6 +41,7 @@
     <string name="opt_boot">"Ilapat muli pagkatapos mag-boot"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
     <string name="sim_carrier_db_none">"Wala sa CARRIER_DB (pinanatili ang factory APN ng Pixel)"</string>
+    <string name="sim_google_certified">"Sertipikado ng Google (factory Pixel profile)"</string>
     <string name="options_note">"Pagkatapos baguhin ang mga opsyon, i-tap ang Ilapat ang mga setting upang isulat ang mga ito."</string>
     <string name="toggling_on">"Ini-enable ang sub %1$d …"</string>
     <string name="toggling_off">"Idi-disable ang sub %1$d …"</string>
@@ -87,9 +88,14 @@
     <string name="btn_sim_settings">"Buksan ang mga setting ng SIM"</string>
     <string name="btn_apply_all">"Ilapat sa lahat ng SIM"</string>
     <string name="applying_all">"Inilalapat ang mga setting sa lahat ng SIM …"</string>
-    <string name="boot_notif_channel">"Auto-apply pagkatapos mag-boot"</string>
+    <string name="boot_notif_channel">"Auto-apply ng IMS"</string>
     <string name="boot_notif_title_ok">"Nailapat ang mga setting ng IMS pagkatapos mag-boot"</string>
     <string name="boot_notif_title_fail">"Kailangan ng pansin sa auto-apply pag-boot"</string>
+    <string name="swap_notif_title_ok">"Pinalitan ang SIM: nailapat ang mga setting ng IMS"</string>
+    <string name="swap_notif_title_clean">"Pinalitan ang SIM: naibalik ang profile ng system"</string>
+    <string name="swap_notif_title_fail">"Pinalitan ang SIM: kailangan ng pansin"</string>
+    <string name="update_notif_title_ok">"Na-refresh ang mga setting ng IMS pagkatapos ng update"</string>
+    <string name="update_notif_title_fail">"Auto-apply pagkatapos ng update: kailangan ng pansin"</string>
     <string name="boot_notif_no_adb">"Hindi maabot ang lokal na ADB — i-on ang Wi-Fi at Wireless debugging, pagkatapos ay buksan ang app"</string>
     <string name="eff_cfg_fmt">"Aktibo sa system: %1$s"</string>
     <string name="eff_cfg_none">"wala"</string>

@@ -43,6 +43,12 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIF = 1002;
     private static final int REQ_PAIR  = 1003;
 
+    private static volatile boolean activeForeground = false;
+
+    public static boolean isActiveInForeground() {
+        return activeForeground;
+    }
+
     private LinearLayout root;
     private LinearLayout adbBox;
     private LinearLayout simBox;
@@ -59,8 +65,33 @@ public class MainActivity extends Activity {
     private Boolean adbOk = null;   // null = not probed yet
     private final Map<Integer, ImsQueryTool.SlotStatus> slotLive = new HashMap<>();
     private final Set<Integer> pollingSubs = new HashSet<>();
+    private final Set<Integer> reconcilingSubs = new HashSet<>();
     private final Map<Integer, Integer> pollGen = new HashMap<>();
     private final Set<Integer> expandedAdvanced = new HashSet<>();
+    private boolean subListenerRegistered = false;
+    private String lastSubSig = null;
+
+    private final Runnable onSubsChangedDebounced = new Runnable() {
+        @Override public void run() {
+            if (destroyed || !visible) return;
+            String sig = computeActiveSubsSignature();
+            if (sig.equals(lastSubSig)) return;
+            lastSubSig = sig;
+            reconcilingSubs.clear();
+            render();
+            if (Boolean.TRUE.equals(adbOk) && !busy && !queryingIms) {
+                queryImsLive();
+            }
+        }
+    };
+
+    private final SubscriptionManager.OnSubscriptionsChangedListener subChangedListener =
+            new SubscriptionManager.OnSubscriptionsChangedListener() {
+                @Override public void onSubscriptionsChanged() {
+                    ui.removeCallbacks(onSubsChangedDebounced);
+                    ui.postDelayed(onSubsChangedDebounced, 350L);
+                }
+            };
 
     @Override
     protected void onCreate(Bundle b) {
@@ -116,11 +147,25 @@ public class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         visible = true;
+        activeForeground = true;
         Adb.setKeepAlive(true);
+        registerSubListenerIfPermitted();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (!destroyed && visible) {
+            render();
+            if (Boolean.TRUE.equals(adbOk) && !busy && !queryingIms && pollingSubs.isEmpty()) {
+                queryImsLive();
+            }
+        }
     }
 
     @Override protected void onResume() {
         super.onResume();
+        lastSubSig = computeActiveSubsSignature();
         render();
         // When returning to the app after entering the pairing code in the notification shade,
         // the channel may have just become ready; re-probe so the UI updates automatically.
@@ -134,7 +179,10 @@ public class MainActivity extends Activity {
     @Override protected void onStop() {
         super.onStop();
         visible = false;
+        ui.removeCallbacks(onSubsChangedDebounced);
+        unregisterSubListener();
         if (!isChangingConfigurations()) {
+            activeForeground = false;
             pollingSubs.clear();
             Adb.closeWhenIdle();
         }
@@ -179,15 +227,53 @@ public class MainActivity extends Activity {
             render();
             probeAdb();
         } else {
+            registerSubListenerIfPermitted();
             render();
             if (req == REQ_PHONE && Boolean.TRUE.equals(adbOk)) queryImsLive();
         }
+    }
+
+    private void registerSubListenerIfPermitted() {
+        if (subListenerRegistered) return;
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
+                != PackageManager.PERMISSION_GRANTED) return;
+        try {
+            SubscriptionManager sm = getSystemService(SubscriptionManager.class);
+            if (sm != null) {
+                lastSubSig = computeActiveSubsSignature();
+                sm.addOnSubscriptionsChangedListener(subChangedListener);
+                subListenerRegistered = true;
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void unregisterSubListener() {
+        if (!subListenerRegistered) return;
+        subListenerRegistered = false;
+        try {
+            SubscriptionManager sm = getSystemService(SubscriptionManager.class);
+            if (sm != null) sm.removeOnSubscriptionsChangedListener(subChangedListener);
+        } catch (Throwable ignored) {}
+    }
+
+    private String computeActiveSubsSignature() {
+        List<SubscriptionInfo> subs = getActiveSims();
+        if (subs == null || subs.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (SubscriptionInfo si : subs) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(si.getSubscriptionId()).append(':')
+              .append(si.getSimSlotIndex()).append(':')
+              .append(CarrierDb.resolvePlmn(this, si));
+        }
+        return sb.toString();
     }
 
     private void openAppPermissionSettings() {
         try {
             Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     android.net.Uri.fromParts("package", getPackageName(), null));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
         } catch (Throwable ignored) {}
     }
@@ -435,11 +521,15 @@ public class MainActivity extends Activity {
 
         CarrierDb.Entry dbEntry = CarrierDb.lookup(this, subId, plmn);
         Config.Baseline base = Config.readBaseline(this, subId);
+        final boolean inDb = dbEntry != null;
+        final boolean inGoogle = !inDb && base.hasAnyStockIms();
 
-        if (dbEntry != null) {
+        if (inDb) {
             c.addView(text(getString(R.string.sim_carrier_db_match,
                     dbEntry.mnoName, dbEntry.capabilityTag(), dbEntry.inetName, dbEntry.remainingApnNames()),
                     12, false, muted()));
+        } else if (inGoogle) {
+            c.addView(text(getString(R.string.sim_google_certified), 12, false, accentOk()));
         } else if (!plmn.isEmpty()) {
             c.addView(text(getString(R.string.sim_carrier_db_none), 12, false, muted()));
         }
@@ -450,7 +540,19 @@ public class MainActivity extends Activity {
 
         if (Boolean.TRUE.equals(adbOk)) {
             ImsQueryTool.SlotStatus st = slotLive.get(subId);
-            if (st != null) {
+            final boolean isForeignSwap = base.foreignOverride || (st != null && st.staleOverride);
+            final boolean missingBaseSnapshot = base.hasOverride
+                    && !p.getBoolean(Config.keyBaseSaved(subId), false);
+            boolean needsReconcile = (isForeignSwap || missingBaseSnapshot)
+                    && !busy && !ApplyMode.isDetached() && reconcilingSubs.add(subId);
+            if (needsReconcile) {
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        reconcileHotSwappedSim(subId, slot, isForeignSwap);
+                    }
+                });
+            }
+            if (st != null && !st.staleOverride && !needsReconcile) {
                 String imsLabel = getString(st.imsRegistered ? R.string.ims_live_reg : R.string.ims_live_unreg);
                 if (st.imsRegistered && !st.imsRegTech.isEmpty()) {
                     imsLabel = imsLabel + " (" + st.imsRegTech + ")";
@@ -460,50 +562,65 @@ public class MainActivity extends Activity {
                     String active = st.formatActiveFeatures(getString(R.string.eff_cfg_none));
                     c.addView(text(getString(R.string.eff_cfg_fmt, active), 12, false, muted()));
                 }
-            } else if (queryingIms || pollingSubs.contains(subId)) {
+            } else if (queryingIms || pollingSubs.contains(subId) || needsReconcile || busy) {
                 c.addView(text(getString(R.string.ims_live_checking), 12, false, muted()));
             }
         }
 
         // 1. In CARRIER_DB: prefill APN/VoLTE/VoWiFi from CARRIER_DB, VoNR/5G SA from CarrierConfig; all editable.
-        // 2. Not in CARRIER_DB, present in Google profile: lock services already enabled in stock profile, APN disabled.
+        // 2. Not in CARRIER_DB, certified in Google profile: lock all stock-enabled features (Main + Advanced),
+        //    disable S26 UA & APN, and allow applying surgical deltas only for missing capabilities.
         // 3. Neither in CARRIER_DB nor in Google profile: all services editable, APN disabled.
-        final boolean inDb = dbEntry != null;
-        final boolean inGoogle = !inDb && base.hasAnyStockIms();
-
-        final boolean defApn    = inDb;
-        final boolean defVolte  = inDb ? !"WIFI_ONLY".equals(dbEntry.ratMode) : base.volte;
-        final boolean defVowifi = inDb
+        final Config.Baseline baseRef = base;
+        final boolean defApn        = inDb;
+        final boolean defVolte      = inDb ? !"WIFI_ONLY".equals(dbEntry.ratMode) : base.volte;
+        final boolean defVowifi     = inDb
                 ? ("LTE_WIFI".equals(dbEntry.ratMode) || "WIFI_ONLY".equals(dbEntry.ratMode))
                 : base.vowifi;
-        final boolean defVonr   = base.vonr;
-        final boolean defSa     = base.sa;
+        final boolean defVonr       = base.vonr;
+        final boolean defSa         = base.sa;
 
-        final boolean lockApn    = !inDb;
-        final boolean lockVolte  = inGoogle && base.volte;
-        final boolean lockVowifi = inGoogle && base.vowifi;
-        final boolean lockVonr   = inGoogle && base.vonr;
-        final boolean lockSa     = inGoogle && base.sa;
+        final boolean lockApn        = !inDb;
+        final boolean lockVolte      = inGoogle && base.volte;
+        final boolean lockVowifi     = inGoogle && base.vowifi;
+        final boolean lockVonr       = inGoogle && base.vonr;
+        final boolean lockSa         = inGoogle && base.sa;
 
-        final boolean valVolte  = lockVolte  ? true  : p.getBoolean(Config.keyVolte(subId), defVolte);
-        final boolean valVowifi = lockVowifi ? true  : p.getBoolean(Config.keyVowifi(subId), defVowifi);
-        final boolean valVonr   = lockVonr   ? true  : p.getBoolean(Config.keyVonr(subId), defVonr);
-        final boolean valSa     = lockSa     ? true  : p.getBoolean(Config.keySa(subId), defSa);
-        final boolean valApn    = lockApn    ? false : p.getBoolean(Config.keyApn(subId), defApn);
+        final boolean valVolte      = lockVolte  ? true  : p.getBoolean(Config.keyVolte(subId), defVolte);
+        final boolean valVowifi     = lockVowifi ? true  : p.getBoolean(Config.keyVowifi(subId), defVowifi);
+        final boolean valVonr       = lockVonr   ? true  : p.getBoolean(Config.keyVonr(subId), defVonr);
+        final boolean valSa         = lockSa     ? true  : p.getBoolean(Config.keySa(subId), defSa);
+        final boolean valApn        = lockApn    ? false : p.getBoolean(Config.keyApn(subId), defApn);
+
+        final boolean disableS26Ua   = inGoogle;
+        final boolean lockEvs        = inGoogle && base.evs;
+        final boolean lockVt         = inGoogle && base.vt;
+        final boolean lockWfcRoaming = inGoogle && base.vowifi && base.wfcRoaming;
+        final boolean lockUt         = inGoogle && base.ut;
+        final boolean lockUssdIms    = inGoogle && base.ussdIms;
+        final boolean lockCrossSim   = inGoogle && base.crossSim;
+        final boolean lockLtePlus    = inGoogle && base.ltePlus;
+        final boolean lockAllowApn   = inGoogle && base.allowApn;
 
         final boolean defS26Ua      = inDb && dbEntry.hasCustomUa;
-        final boolean defEvs        = inDb && dbEntry.evsEnabled;
+        final boolean defEvs        = inDb ? dbEntry.evsEnabled : base.evs;
         final boolean defVt         = base.vt;
+        final boolean defWfcRoaming = inGoogle ? (base.vowifi && base.wfcRoaming) : true;
+        final boolean defUt         = inGoogle ? base.ut : true;
         final boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
-        final boolean valS26Ua      = p.getBoolean(Config.keyS26Ua(subId), defS26Ua);
-        final boolean valEvs        = p.getBoolean(Config.keyEvs(subId), defEvs);
-        final boolean valVt         = p.getBoolean(Config.keyVt(subId), defVt);
-        final boolean valWfcRoaming = p.getBoolean(Config.keyWfcRoaming(subId), true);
-        final boolean valUt         = p.getBoolean(Config.keyUt(subId), true);
-        final boolean valUssdIms    = p.getBoolean(Config.keyUssdIms(subId), defUssdIms);
-        final boolean valCrossSim   = p.getBoolean(Config.keyCrossSim(subId), false);
-        final boolean valLtePlus    = p.getBoolean(Config.keyLtePlus(subId), true);
-        final boolean valAllowApn   = p.getBoolean(Config.keyAllowApn(subId), true);
+        final boolean defCrossSim   = inGoogle ? base.crossSim : false;
+        final boolean defLtePlus    = inGoogle ? base.ltePlus : true;
+        final boolean defAllowApn   = inGoogle ? base.allowApn : true;
+
+        final boolean valS26Ua      = disableS26Ua   ? false : p.getBoolean(Config.keyS26Ua(subId), defS26Ua);
+        final boolean valEvs        = lockEvs        ? true  : p.getBoolean(Config.keyEvs(subId), defEvs);
+        final boolean valVt         = lockVt         ? true  : p.getBoolean(Config.keyVt(subId), defVt);
+        final boolean valWfcRoaming = lockWfcRoaming ? true  : p.getBoolean(Config.keyWfcRoaming(subId), defWfcRoaming);
+        final boolean valUt         = lockUt         ? true  : p.getBoolean(Config.keyUt(subId), defUt);
+        final boolean valUssdIms    = lockUssdIms    ? true  : p.getBoolean(Config.keyUssdIms(subId), defUssdIms);
+        final boolean valCrossSim   = lockCrossSim   ? true  : p.getBoolean(Config.keyCrossSim(subId), defCrossSim);
+        final boolean valLtePlus    = lockLtePlus    ? true  : p.getBoolean(Config.keyLtePlus(subId), defLtePlus);
+        final boolean valAllowApn   = lockAllowApn   ? true  : p.getBoolean(Config.keyAllowApn(subId), defAllowApn);
 
         final CheckBox cbVolte  = simCheck(getString(R.string.opt_volte),  valVolte,  lockVolte,  false, Config.keyVolte(subId));
         final CheckBox cbVowifi = simCheck(getString(R.string.opt_vowifi), valVowifi, lockVowifi, false, Config.keyVowifi(subId));
@@ -512,15 +629,15 @@ public class MainActivity extends Activity {
         final CheckBox cbApn    = simCheck(getString(R.string.opt_apn, CarrierDb.count(this)),
                 valApn, false, lockApn, Config.keyApn(subId));
 
-        final CheckBox cbS26Ua      = simCheck(getString(R.string.opt_s26_ua),      valS26Ua,      false, false, Config.keyS26Ua(subId));
-        final CheckBox cbEvs        = simCheck(getString(R.string.opt_evs),         valEvs,        false, false, Config.keyEvs(subId));
-        final CheckBox cbVt         = simCheck(getString(R.string.opt_vt),          valVt,         false, false, Config.keyVt(subId));
-        final CheckBox cbWfcRoaming = simCheck(getString(R.string.opt_wfc_roaming), valWfcRoaming, false, false, Config.keyWfcRoaming(subId));
-        final CheckBox cbUt         = simCheck(getString(R.string.opt_ut),          valUt,         false, false, Config.keyUt(subId));
-        final CheckBox cbUssdIms    = simCheck(getString(R.string.opt_ussd_ims),    valUssdIms,    false, false, Config.keyUssdIms(subId));
-        final CheckBox cbCrossSim   = simCheck(getString(R.string.opt_cross_sim),   valCrossSim,   false, false, Config.keyCrossSim(subId));
-        final CheckBox cbLtePlus    = simCheck(getString(R.string.opt_lte_plus),    valLtePlus,    false, false, Config.keyLtePlus(subId));
-        final CheckBox cbAllowApn   = simCheck(getString(R.string.opt_allow_apn),   valAllowApn,   false, false, Config.keyAllowApn(subId));
+        final CheckBox cbS26Ua      = simCheck(getString(R.string.opt_s26_ua),      valS26Ua,      false,          disableS26Ua, Config.keyS26Ua(subId));
+        final CheckBox cbEvs        = simCheck(getString(R.string.opt_evs),         valEvs,        lockEvs,        false,        Config.keyEvs(subId));
+        final CheckBox cbVt         = simCheck(getString(R.string.opt_vt),          valVt,         lockVt,         false,        Config.keyVt(subId));
+        final CheckBox cbWfcRoaming = simCheck(getString(R.string.opt_wfc_roaming), valWfcRoaming, lockWfcRoaming, false,        Config.keyWfcRoaming(subId));
+        final CheckBox cbUt         = simCheck(getString(R.string.opt_ut),          valUt,         lockUt,         false,        Config.keyUt(subId));
+        final CheckBox cbUssdIms    = simCheck(getString(R.string.opt_ussd_ims),    valUssdIms,    lockUssdIms,    false,        Config.keyUssdIms(subId));
+        final CheckBox cbCrossSim   = simCheck(getString(R.string.opt_cross_sim),   valCrossSim,   lockCrossSim,   false,        Config.keyCrossSim(subId));
+        final CheckBox cbLtePlus    = simCheck(getString(R.string.opt_lte_plus),    valLtePlus,    lockLtePlus,    false,        Config.keyLtePlus(subId));
+        final CheckBox cbAllowApn   = simCheck(getString(R.string.opt_allow_apn),   valAllowApn,   lockAllowApn,   false,        Config.keyAllowApn(subId));
 
         c.addView(cbVolte);
         c.addView(cbVowifi);
@@ -569,6 +686,12 @@ public class MainActivity extends Activity {
                 if (!v.isPressed()) return;
                 String key = (String) v.getTag();
                 p.edit().putBoolean(key, checked).putBoolean(Config.keyEdited(subId), true).apply();
+                boolean hasDelta = !inGoogle || Config.hasGoogleDelta(
+                        cbVolte.isChecked(), cbVonr.isChecked(), cbSa.isChecked(),
+                        cbVowifi.isChecked(), cbWfcRoaming.isChecked(), cbVt.isChecked(),
+                        cbUt.isChecked(), cbUssdIms.isChecked(), cbCrossSim.isChecked(),
+                        cbAllowApn.isChecked(), cbLtePlus.isChecked(), baseRef);
+                applyBtn.setEnabled(Boolean.TRUE.equals(adbOk) && !busy && (hasOverrideOrApplied || hasDelta));
                 boolean canReset = !busy && (hasOverrideOrApplied
                         ? Boolean.TRUE.equals(adbOk)
                         : p.getBoolean(Config.keyEdited(subId), false));
@@ -595,8 +718,11 @@ public class MainActivity extends Activity {
         actions.setGravity(Gravity.CENTER_HORIZONTAL);
         actions.setPadding(0, dp(8), 0, 0);
 
+        boolean initialHasDelta = !inGoogle || Config.hasGoogleDelta(
+                valVolte, valVonr, valSa, valVowifi, valWfcRoaming, valVt,
+                valUt, valUssdIms, valCrossSim, valAllowApn, valLtePlus, base);
         applyBtn.setText(getString(R.string.btn_apply));
-        applyBtn.setEnabled(Boolean.TRUE.equals(adbOk) && !busy);
+        applyBtn.setEnabled(Boolean.TRUE.equals(adbOk) && !busy && (hasOverrideOrApplied || initialHasDelta));
         applyBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 SharedPreferences.Editor ed = p.edit()
@@ -748,7 +874,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override public void run() {
                 final Broker.Result r = Broker.apply(MainActivity.this, subId, slot, true, null, false);
-                if (r.ok) {
+                if (r.ok && r.detached) {
                     Config.prefs(MainActivity.this).edit()
                             .putBoolean(Config.keyOn(subId), true).apply();
                 }
@@ -848,6 +974,42 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private void reconcileHotSwappedSim(final int subId, final int slot, final boolean isForeignSwap) {
+        if (busy || destroyed) return;
+        busy = true;
+        pollingSubs.remove(subId);
+        nextPollGen(subId);
+        render();
+        final SharedPreferences p = Config.prefs(this);
+        final boolean reapplySaved = isForeignSwap
+                ? (p.getBoolean(Config.K_BOOT, false) && p.getBoolean(Config.keyOn(subId), false))
+                : true;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final Broker.Result r = reapplySaved
+                        ? Broker.apply(MainActivity.this, subId, slot, true, false, false)
+                        : Broker.cleanStaleOverride(MainActivity.this, subId, slot);
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        busy = false;
+                        slotLive.remove(subId);
+                        if (!destroyed) {
+                            if (isForeignSwap) {
+                                log(getString(reapplySaved
+                                        ? R.string.swap_notif_title_ok
+                                        : R.string.swap_notif_title_clean));
+                            }
+                            render();
+                            if (visible && Boolean.TRUE.equals(adbOk)) {
+                                queryImsLive();
+                            }
+                        }
+                    }
+                });
+            }
+        }, "reconcile-sim-" + subId).start();
+    }
+
     private void resetSim(final int subId, final int slot) {
         if (busy) return;
         busy = true;
@@ -855,11 +1017,16 @@ public class MainActivity extends Activity {
         nextPollGen(subId);
         render();
         log(getString(R.string.resetting, subId));
+        final SharedPreferences p = Config.prefs(this);
+        final boolean wasOn = p.getBoolean(Config.keyOn(subId), false);
+        p.edit().putBoolean(Config.keyOn(subId), false).apply();
         new Thread(new Runnable() {
             @Override public void run() {
                 final Broker.Result r = Broker.apply(MainActivity.this, subId, slot, false);
                 if (r.ok) {
                     Config.clearSimPrefs(MainActivity.this, subId);
+                } else if (wasOn) {
+                    p.edit().putBoolean(Config.keyOn(subId), true).apply();
                 }
                 ui.post(new Runnable() {
                     @Override public void run() {
@@ -879,7 +1046,7 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void ensureSimResolvedPrefsSaved(SubscriptionInfo si) {
+    private boolean ensureSimResolvedPrefsSaved(SubscriptionInfo si) {
         final int subId = si.getSubscriptionId();
         final SharedPreferences p = Config.prefs(this);
         String plmn = CarrierDb.resolvePlmn(this, si);
@@ -897,48 +1064,83 @@ public class MainActivity extends Activity {
         boolean defVonr   = base.vonr;
         boolean defSa     = base.sa;
 
-        boolean lockApn    = !inDb;
-        boolean lockVolte  = inGoogle && base.volte;
-        boolean lockVowifi = inGoogle && base.vowifi;
-        boolean lockVonr   = inGoogle && base.vonr;
-        boolean lockSa     = inGoogle && base.sa;
-        boolean defS26Ua   = inDb && dbEntry.hasCustomUa;
-        boolean defEvs     = inDb && dbEntry.evsEnabled;
-        boolean defVt      = base.vt;
-        boolean defUssdIms = inDb ? dbEntry.ussi : base.ussdIms;
+        boolean lockApn        = !inDb;
+        boolean lockVolte      = inGoogle && base.volte;
+        boolean lockVowifi     = inGoogle && base.vowifi;
+        boolean lockVonr       = inGoogle && base.vonr;
+        boolean lockSa         = inGoogle && base.sa;
+        boolean disableS26Ua   = inGoogle;
+        boolean lockEvs        = inGoogle && base.evs;
+        boolean lockVt         = inGoogle && base.vt;
+        boolean lockWfcRoaming = inGoogle && base.vowifi && base.wfcRoaming;
+        boolean lockUt         = inGoogle && base.ut;
+        boolean lockUssdIms    = inGoogle && base.ussdIms;
+        boolean lockCrossSim   = inGoogle && base.crossSim;
+        boolean lockLtePlus    = inGoogle && base.ltePlus;
+        boolean lockAllowApn   = inGoogle && base.allowApn;
+
+        boolean defS26Ua      = inDb && dbEntry.hasCustomUa;
+        boolean defEvs        = inDb ? dbEntry.evsEnabled : base.evs;
+        boolean defVt         = base.vt;
+        boolean defWfcRoaming = inGoogle ? (base.vowifi && base.wfcRoaming) : true;
+        boolean defUt         = inGoogle ? base.ut : true;
+        boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
+        boolean defCrossSim   = inGoogle ? base.crossSim : false;
+        boolean defLtePlus    = inGoogle ? base.ltePlus : true;
+        boolean defAllowApn   = inGoogle ? base.allowApn : true;
+
+        boolean valVolte      = lockVolte      ? true  : p.getBoolean(Config.keyVolte(subId), defVolte);
+        boolean valVowifi     = lockVowifi     ? true  : p.getBoolean(Config.keyVowifi(subId), defVowifi);
+        boolean valVonr       = lockVonr       ? true  : p.getBoolean(Config.keyVonr(subId), defVonr);
+        boolean valSa         = lockSa         ? true  : p.getBoolean(Config.keySa(subId), defSa);
+        boolean valS26Ua      = disableS26Ua   ? false : p.getBoolean(Config.keyS26Ua(subId), defS26Ua);
+        boolean valEvs        = lockEvs        ? true  : p.getBoolean(Config.keyEvs(subId), defEvs);
+        boolean valVt         = lockVt         ? true  : p.getBoolean(Config.keyVt(subId), defVt);
+        boolean valWfcRoaming = lockWfcRoaming ? true  : p.getBoolean(Config.keyWfcRoaming(subId), defWfcRoaming);
+        boolean valUt         = lockUt         ? true  : p.getBoolean(Config.keyUt(subId), defUt);
+        boolean valUssdIms    = lockUssdIms    ? true  : p.getBoolean(Config.keyUssdIms(subId), defUssdIms);
+        boolean valCrossSim   = lockCrossSim   ? true  : p.getBoolean(Config.keyCrossSim(subId), defCrossSim);
+        boolean valLtePlus    = lockLtePlus    ? true  : p.getBoolean(Config.keyLtePlus(subId), defLtePlus);
+        boolean valAllowApn   = lockAllowApn   ? true  : p.getBoolean(Config.keyAllowApn(subId), defAllowApn);
 
         SharedPreferences.Editor ed = p.edit()
-                .putBoolean(Config.keyVolte(subId),      lockVolte  ? true  : p.getBoolean(Config.keyVolte(subId), defVolte))
-                .putBoolean(Config.keyVowifi(subId),     lockVowifi ? true  : p.getBoolean(Config.keyVowifi(subId), defVowifi))
-                .putBoolean(Config.keyVonr(subId),       lockVonr   ? true  : p.getBoolean(Config.keyVonr(subId), defVonr))
-                .putBoolean(Config.keySa(subId),         lockSa     ? true  : p.getBoolean(Config.keySa(subId), defSa))
-                .putBoolean(Config.keyS26Ua(subId),      p.getBoolean(Config.keyS26Ua(subId), defS26Ua))
-                .putBoolean(Config.keyEvs(subId),        p.getBoolean(Config.keyEvs(subId), defEvs))
-                .putBoolean(Config.keyVt(subId),         p.getBoolean(Config.keyVt(subId), defVt))
-                .putBoolean(Config.keyWfcRoaming(subId), p.getBoolean(Config.keyWfcRoaming(subId), true))
-                .putBoolean(Config.keyUt(subId),         p.getBoolean(Config.keyUt(subId), true))
-                .putBoolean(Config.keyUssdIms(subId),    p.getBoolean(Config.keyUssdIms(subId), defUssdIms))
-                .putBoolean(Config.keyCrossSim(subId),   p.getBoolean(Config.keyCrossSim(subId), false))
-                .putBoolean(Config.keyLtePlus(subId),    p.getBoolean(Config.keyLtePlus(subId), true))
-                .putBoolean(Config.keyAllowApn(subId),   p.getBoolean(Config.keyAllowApn(subId), true));
+                .putBoolean(Config.keyVolte(subId),      valVolte)
+                .putBoolean(Config.keyVowifi(subId),     valVowifi)
+                .putBoolean(Config.keyVonr(subId),       valVonr)
+                .putBoolean(Config.keySa(subId),         valSa)
+                .putBoolean(Config.keyS26Ua(subId),      valS26Ua)
+                .putBoolean(Config.keyEvs(subId),        valEvs)
+                .putBoolean(Config.keyVt(subId),         valVt)
+                .putBoolean(Config.keyWfcRoaming(subId), valWfcRoaming)
+                .putBoolean(Config.keyUt(subId),         valUt)
+                .putBoolean(Config.keyUssdIms(subId),    valUssdIms)
+                .putBoolean(Config.keyCrossSim(subId),   valCrossSim)
+                .putBoolean(Config.keyLtePlus(subId),    valLtePlus)
+                .putBoolean(Config.keyAllowApn(subId),   valAllowApn);
         if (lockApn) {
             ed.remove(Config.keyApn(subId));
         } else {
             ed.putBoolean(Config.keyApn(subId), p.getBoolean(Config.keyApn(subId), defApn));
         }
         ed.apply();
+
+        boolean hasDelta = !inGoogle || Config.hasGoogleDelta(
+                valVolte, valVonr, valSa, valVowifi, valWfcRoaming, valVt,
+                valUt, valUssdIms, valCrossSim, valAllowApn, valLtePlus, base);
+        return hasDelta || base.hasOverride || p.getBoolean(Config.keyOn(subId), false);
     }
 
     private void applyAllSims(final List<SubscriptionInfo> sims) {
         if (busy || sims == null || sims.isEmpty()) return;
-        busy = true;
+        final List<SubscriptionInfo> targetSims = new java.util.ArrayList<>();
         final Map<Integer, Integer> gens = new HashMap<>();
         final Map<Integer, Boolean> expects = new HashMap<>();
         final Map<Integer, Boolean> preferWifis = new HashMap<>();
         final SharedPreferences p = Config.prefs(this);
         final boolean wifiUp = Adb.isWifiConnected(this);
         for (SubscriptionInfo si : sims) {
-            ensureSimResolvedPrefsSaved(si);
+            if (!ensureSimResolvedPrefsSaved(si)) continue;
+            targetSims.add(si);
             int subId = si.getSubscriptionId();
             pollingSubs.remove(subId);
             gens.put(subId, nextPollGen(subId));
@@ -949,12 +1151,17 @@ public class MainActivity extends Activity {
             expects.put(subId, expectIms);
             preferWifis.put(subId, wantVowifi && wifiUp);
         }
+        if (targetSims.isEmpty()) {
+            render();
+            return;
+        }
+        busy = true;
         render();
         log(getString(R.string.applying_all));
         new Thread(new Runnable() {
             @Override public void run() {
                 if (ApplyMode.isDetached()) {
-                    for (SubscriptionInfo si : sims) {
+                    for (SubscriptionInfo si : targetSims) {
                         Config.prefs(MainActivity.this).edit()
                                 .putBoolean(Config.keyOn(si.getSubscriptionId()), true).apply();
                     }
@@ -972,13 +1179,11 @@ public class MainActivity extends Activity {
                 final StringBuilder summary = new StringBuilder();
                 boolean allOk = true;
                 final List<Integer> okSubs = new java.util.ArrayList<>();
-                for (SubscriptionInfo si : sims) {
+                for (SubscriptionInfo si : targetSims) {
                     int subId = si.getSubscriptionId();
                     int slot = ImsQueryTool.resolveSlot(MainActivity.this, subId, si.getSimSlotIndex());
                     Broker.Result r = Broker.apply(MainActivity.this, subId, slot, true, null, false);
                     if (r.ok) {
-                        Config.prefs(MainActivity.this).edit()
-                                .putBoolean(Config.keyOn(subId), true).apply();
                         okSubs.add(subId);
                     } else {
                         allOk = false;

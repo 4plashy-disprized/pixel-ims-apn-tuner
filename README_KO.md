@@ -55,8 +55,10 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 #### SIM 카드 상태 표시
 
 - **`CARRIER_DB: ...`** — 내장된 848개 통신사 프로필 DB(`546`개 MNO + `302`개 MVNO)에서 유심을 인식했음을 뜻합니다(`LTE_WIFI` = VoLTE·VoWiFi 모두 지원, `LTE_ONLY` = VoLTE만 지원, `, EVS` = 3GPP EVS HD+ 음성 통화 지원, `, USSI` = IMS 기반 USSD 지원, `, ePDG` = 갤럭시 S26 `Iwlan` / `ePDG` IKEv2 안정화 프로필 포함, `, MVNO` = `SPN` / `GID1` / `IMSI` 알뜰폰/MVNO 규칙 일치).
+- **`Google 인증 통신사 (Pixel 순정 프로필)`** — 해당 통신사는 이미 Pixel에 Google 공식 `CarrierSettings` 프로필이 탑재되어 있습니다. 순정 프로필에서 이미 활성화된 모든 기능(기본 및 고급 설정 모두)은 `(시스템 프로필)`로 잠기며 Samsung S26 User-Agent 위장 및 APN 기록은 비활성화되고, 순정에 없는 기능(`5G NSA/SA`, `VoNR`, `ViLTE`, `LTE+` 등)만 순정 ePDG·XCAP·코덱·MTU 설정을 전혀 건드리지 않는 정밀 델타(delta) 방식으로 추가 활성화할 수 있습니다.
+- **`CARRIER_DB에 없음 (기본 Pixel APN 유지)`** — `CARRIER_DB`에도 없고 Google 순정 인증도 없는 통신사입니다. 기존 APN은 그대로 유지되며 모든 IMS / 5G 스위치를 자유롭게 사용할 수 있습니다.
 - **`IMS: 등록됨 (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `미등록`** — 통신사 음성 서버(IMS) 연결 상태와 현재 활성 무선 기술을 실시간으로 보여줍니다.
-- **`시스템 활성 항목: ...`** — Android 시스템(`CarrierConfigLoader`)에 실제로 적용된 항목을 직접 읽어 표시합니다.
+- **`시스템 활성 항목: ...`** — Android 시스템(`CarrierConfigLoader`)에 실제로 적용된 항목(예: `VoLTE · VoWiFi · 5G NSA/SA · EVS`)을 직접 읽어 표시합니다.
 - **회색으로 잠긴 `(시스템 프로필)` 항목** — 순정 프로필에서 이미 지원되는 기능이 실수로 꺼지지 않도록 보호하면서 부족한 기능만 켤 수 있게 해줍니다.
 
 #### 기본 SIM 옵션
@@ -73,8 +75,8 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 
 | 고급 옵션 | 용도 |
 | :--- | :--- |
-| **Samsung S26 (Shannon) IMS User-Agent** | 통신사 서버에 모뎀을 인증된 **Samsung Galaxy S26**으로 인식시킵니다(한국 3사 `TTA-VoLTE/3.0` 규격 포함 75개 통신사 전용 문자열 자동 적용). 미인증 Pixel 기기 차단을 우회할 때 핵심적인 옵션입니다. *`CARRIER_DB`에 통신사 전용 Samsung `User-Agent`가 정의된 경우에만 기본 선택되며, 그 외에는 기본 해제됩니다.* |
-| **EVS 코덱 (HD+ 음성 통화)** | **Pixel 6–10(`ShannonImsService`)** 및 **Pixel 11(`com.android.imsstack` / MediaTek M90)** 모두에서 Samsung Galaxy S26 `imsprofile.json`의 통신사별 파라미터로 **3GPP EVS (최대 32 kHz `nb-swb`, `5.9–24.4 kbps`)** 코덱, 통신사별 **SIP `UDP → TCP` MTU 임계값(`mss_size`, VoWiFi 사용 시 Pixel의 `1280` MTU IPsec 터널에 맞춰 `≤ 1200` 바이트로 자동 제한)** 및 SIP 호환성 보호 설정을 구성하며, 미지원 시 `AMR-WB` / `AMR-NB`로 자동 전환합니다(Pixel 11에서 체크 해제 시 순정 `EVS/127`도 비활성화). *`CARRIER_DB` 내 EVS 지원 통신사에서 자동으로 기본 선택됩니다.* |
+| **Samsung S26 (Shannon) IMS User-Agent** | 통신사 서버에 모뎀을 인증된 **Samsung Galaxy S26**으로 인식시킵니다(한국 3사 `TTA-VoLTE/3.0` 규격 포함 75개 MNO / 57개 MVNO 전용 문자열 자동 적용). 미인증 Pixel 기기 차단을 우회할 때 핵심적인 옵션입니다. *`CARRIER_DB`에 통신사 전용 Samsung `User-Agent`가 정의된 경우에만 기본 선택되며, 그 외에는 기본 해제됩니다.* |
+| **EVS 코덱 (HD+ 음성 통화)** | **Pixel 6–10(`ShannonImsService`)** 및 **Pixel 11(`com.android.imsstack` / MediaTek M90)** 모두에서 Samsung Galaxy S26 `imsprofile.json` + `ts32profileupdate.json`의 통신사별 파라미터로 **3GPP EVS (최대 32 kHz `nb-swb`, `5.9–24.4 kbps`)** 코덱, 통신사별 **SIP `UDP → TCP` MTU(`mss_size`, VoWiFi 사용 시 `≤ 1200` 바이트 제한)**, **RTP/RTCP 무응답 및 통화 보류 끊김 방지**, **SIP 전송 / IPsec / 암호화 / GRUU**(Pixel 11), **SIP 트랜잭션 타이머(`T1`/`T2`/`T4`/`B`…`J`) + `reg_expires`**를 구성하며 미지원 시 `AMR-WB` / `AMR-NB`로 자동 전환합니다. *`CARRIER_DB` 내 EVS 지원 417개 프로필(302 MNO + 115 MVNO)에서 자동으로 기본 선택됩니다.* |
 | **ViLTE (4G/5G 영상 통화)** | 기본 전화 앱을 통한 통신사 직통 영상 통화를 활성화합니다. *기본 해제(순정 Pixel 프로필에 활성화된 통신사 제외).* |
 | **로밍 시 VoWiFi** | 해외 로밍 중에도 Wi‑Fi 통화를 사용할 수 있게 해줍니다. |
 | **부가 서비스 (UT / XCAP)** | 착신전환, 통화중 대기, 발착신 제한 설정을 2G/3G 전환 없이 4G/5G/Wi‑Fi로 바로 변경할 수 있게 합니다(Samsung S26의 통신사별 `XCAP`/`BSF` 서버·포트, 3자 VoLTE 회의 통화 URI, IMS SMS, SIP 타이머 자동 적용). |
@@ -89,7 +91,7 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 - **「재설정」** — 모든 오버라이드를 지우고 순정 APN 및 기본 프로필로 되돌립니다.
 - **「SIM 설정 열기」** — 해당 SIM의 Android 시스템 설정 화면으로 바로 이동합니다.
 - **「모든 SIM에 적용」** *(SIM 2개 활성 시)* — 한 번의 터치로 두 SIM 모두에 적용합니다.
-- **「부팅 후 자동으로 다시 적용」** *(Android 16 QPR2+ 및 Android 17에서 권장)* — 기본 **VoLTE와 APN은 영구 유지**되지만, 전원을 끄면 초기화되는 `CarrierConfig` 전용 기능(**VoWiFi, 5G / VoNR, S26 User-Agent, Cross-SIM** 등)을 재부팅 후 Wi‑Fi 연결 시 무선 디버깅 자동 깨우기와 함께 백그라운드에서 자동 복구해 줍니다.
+- **「부팅 후 자동으로 다시 적용」** *(Android 16 QPR2+ 및 Android 17+에서 권장)* — 기본 **VoLTE와 APN은 영구 유지**되지만, 전원을 끄면 초기화되는 `CarrierConfig` 전용 기능(**VoWiFi, 5G / VoNR, S26 User-Agent, Cross-SIM** 등)을 재부팅, 앱 업데이트 또는 유심 교체 / eSIM 전환 후 Wi‑Fi 연결 시 무선 디버깅 자동 깨우기와 함께 백그라운드에서 자동 복구해 줍니다(다른 유심 장착 시 이전 유심의 슬롯 오버라이드도 자동 정리).
 
 ---
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">"Pixel IMS &amp; APN Tuner"</string>
-    <string name="intro">"Configura perfiles APN persistentes (Internet, IMS, MMS, XCAP) desde CARRIER_DB (evita bloqueos por invalid P-CSCF en 3G), activa VoLTE / VoWiFi persistente (siminfo opt-in) y sobrescribe CarrierConfig para VoLTE / VoWiFi / VoNR / 5G SA en Pixel 6–11."</string>
+    <string name="intro">"Configura perfiles APN persistentes (Internet, IMS, MMS, XCAP) desde CARRIER_DB (evita bloqueos por invalid P-CSCF en 3G), activa VoLTE / VoWiFi persistente (siminfo opt-in) y sobrescribe CarrierConfig para VoLTE / VoWiFi / VoNR / 5G NSA/SA en Pixel 6–11."</string>
     <string name="language">"Idioma"</string>
     <string name="log_title">"Registro"</string>
     <string name="adb_probe">"Comprobando el canal ADB local …"</string>
@@ -32,7 +32,7 @@
     <string name="setup_title">"① Configuración inicial (solo una vez)"</string>
     <string name="setup_body">"1. Activa el Wi-Fi y conéctate a una red.\n    ⚠️ La depuración inalámbrica solo funciona con Wi-Fi conectado: obligatorio.\n2. Activa las Opciones para desarrolladores:\n    Ajustes → Información del teléfono → toca «Número de compilación» 7 veces\n    hasta ver «Ahora eres desarrollador».\n3. Activa la Depuración inalámbrica:\n    Ajustes → Sistema → Opciones para desarrolladores → Depuración inalámbrica,\n    actívala y déjala activada.\n4. Vuelve aquí, toca «Iniciar vinculación» en la tarjeta del canal ADB\n    y escribe en la notificación el código de 6 dígitos del sistema.\n    Cuando aparezca «Listo» ya está vinculado; no hace falta repetirlo."</string>
     <string name="daily_title">"② Uso diario"</string>
-    <string name="daily_body">"1. Comprueba que el canal ADB de abajo muestra «Listo»\n    (si no está disponible, suele estar apagado el Wi-Fi o la depuración inalámbrica).\n2. En cada tarjeta SIM, marca las opciones deseadas (VoLTE, VoWiFi, VoNR, 5G SA, APN);\n    los valores predeterminados se cargan desde CARRIER_DB o el perfil del sistema.\n3. Pulsa «Aplicar ajustes» para guardarlos en esa SIM,\n    o «Restablecer» para volver al perfil del sistema.\n4. Tras reiniciar se pierden los ajustes de CarrierConfig: vuelve a pulsar «Aplicar ajustes»\n    o marca «Volver a aplicar al arrancar» en Opciones para hacerlo automáticamente."</string>
+    <string name="daily_body">"1. Comprueba que el canal ADB de abajo muestra «Listo»\n    (si no está disponible, suele estar apagado el Wi-Fi o la depuración inalámbrica).\n2. En cada tarjeta SIM, marca las opciones deseadas (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN);\n    los valores predeterminados se cargan desde CARRIER_DB o el perfil del sistema.\n3. Pulsa «Aplicar ajustes» para guardarlos en esa SIM,\n    o «Restablecer» para volver al perfil del sistema.\n4. Tras reiniciar se pierden los ajustes de CarrierConfig: vuelve a pulsar «Aplicar ajustes»\n    o marca «Volver a aplicar al arrancar» en Opciones para hacerlo automáticamente."</string>
     <string name="options">"Opciones"</string>
     <string name="opt_apn">"Perfiles APN (Internet, IMS, MMS, XCAP) desde CARRIER_DB (%1$d operadores)"</string>
     <string name="opt_vonr">"VoNR (llamadas 5G)"</string>
@@ -41,6 +41,7 @@
     <string name="opt_boot">"Volver a aplicar al arrancar"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
     <string name="sim_carrier_db_none">"No está en CARRIER_DB (se mantiene el APN de fábrica)"</string>
+    <string name="sim_google_certified">"Certificado por Google (perfil Pixel de fábrica)"</string>
     <string name="options_note">"Tras cambiar las opciones, vuelve a accionar el interruptor de la SIM para aplicarlas."</string>
     <string name="toggling_on">"Activando sub %1$d …"</string>
     <string name="toggling_off">"Desactivando sub %1$d …"</string>
@@ -87,9 +88,14 @@
     <string name="btn_sim_settings">"Abrir ajustes de SIM"</string>
     <string name="btn_apply_all">"Aplicar a todas las SIM"</string>
     <string name="applying_all">"Aplicando ajustes a todas las SIM …"</string>
-    <string name="boot_notif_channel">"Aplicación automática al iniciar"</string>
+    <string name="boot_notif_channel">"Aplicación automática de IMS"</string>
     <string name="boot_notif_title_ok">"Ajustes IMS aplicados tras reiniciar"</string>
     <string name="boot_notif_title_fail">"Aplicación tras reinicio requiere atención"</string>
+    <string name="swap_notif_title_ok">"SIM cambiada: ajustes IMS aplicados"</string>
+    <string name="swap_notif_title_clean">"SIM cambiada: perfil del sistema restaurado"</string>
+    <string name="swap_notif_title_fail">"SIM cambiada: requiere atención"</string>
+    <string name="update_notif_title_ok">"Ajustes IMS actualizados tras la actualización"</string>
+    <string name="update_notif_title_fail">"Actualización de IMS: requiere atención"</string>
     <string name="boot_notif_no_adb">"ADB local no disponible — activa Wi-Fi y depuración inalámbrica y abre la app"</string>
     <string name="eff_cfg_fmt">"Activo en el sistema: %1$s"</string>
     <string name="eff_cfg_none">"ninguno"</string>
