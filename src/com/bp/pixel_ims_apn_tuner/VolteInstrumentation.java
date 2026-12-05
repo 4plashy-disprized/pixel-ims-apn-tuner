@@ -96,6 +96,7 @@ public class VolteInstrumentation extends Instrumentation {
         final boolean waitIms = "true".equals(arg(args, "wait", "true"));
         final boolean notify = "true".equals(arg(args, "notify", "false"));
         final String plmnArg = arg(args, "plmn", "");
+        final String shannonArg = arg(args, "shannon_ims", "");
 
         new Thread(new Runnable() {
             @Override public void run() {
@@ -103,6 +104,7 @@ public class VolteInstrumentation extends Instrumentation {
                 String msg;
                 boolean ok = false;
                 try {
+                    Config.migratePrefsIfNeeded(getContext());
                     if ("boot_all".equals(action) || "apply_all".equals(action)) {
                         msg = workBatch("boot_all".equals(action), notify);
                         ok = true;
@@ -111,11 +113,12 @@ public class VolteInstrumentation extends Instrumentation {
                         WorkResult wr = work(action, subId, slot, volte, vonr, sa, vowifi, apn,
                                 wfcRoaming, vt, ut, crossSim, allowApn, ltePlus,
                                 s26UaArg, evsArg, ussdImsArg,
-                                baseVolte, baseVowifi, baseUssdIms, waitIms, plmnArg);
+                                baseVolte, baseVowifi, baseUssdIms, waitIms, plmnArg, shannonArg);
                         msg = wr.msg;
                         ok = true;
                         out.putString("result", "ok:" + msg);
                         if (wr.ims != null) out.putString("ims", String.valueOf(wr.ims));
+                        if (!wr.imsTech.isEmpty()) out.putString("ims_tech", wr.imsTech);
                         if (notify) {
                             Context ctx = getContext();
                             boolean isOff = "off".equals(action);
@@ -213,7 +216,7 @@ public class VolteInstrumentation extends Instrumentation {
                 WorkResult wr = work("on", sub, resolvedSlot, volte, vonr, sa, vowifi, apn,
                         wfcRoaming, vt, ut, crossSim, allowApn, ltePlus,
                         s26UaArg, evsArg, ussdImsArg,
-                        baseVolte, baseVowifi, baseUssdIms, true, "");
+                        baseVolte, baseVowifi, baseUssdIms, true, "", "");
                 if (summary.length() > 0) summary.append('\n');
                 summary.append(label).append(": ").append(wr.msg);
             } catch (Throwable t) {
@@ -235,7 +238,12 @@ public class VolteInstrumentation extends Instrumentation {
     private static final class WorkResult {
         final String msg;
         final Boolean ims;
-        WorkResult(String msg, Boolean ims) { this.msg = msg; this.ims = ims; }
+        final String imsTech;
+        WorkResult(String msg, Boolean ims, String imsTech) {
+            this.msg = msg;
+            this.ims = ims;
+            this.imsTech = imsTech != null ? imsTech : "";
+        }
     }
 
     private WorkResult work(String action, int subId, int slot,
@@ -244,7 +252,7 @@ public class VolteInstrumentation extends Instrumentation {
                             boolean allowApn, boolean ltePlus,
                             String s26UaArg, String evsArg, String ussdImsArg,
                             boolean baseVolte, boolean baseVowifi, boolean baseUssdIms,
-                            boolean waitIms, String plmnArg) throws Exception {
+                            boolean waitIms, String plmnArg, String shannonArg) throws Exception {
         try {
             HiddenApiBypass.addHiddenApiExemptions("L");
         } catch (Throwable t) {
@@ -263,6 +271,12 @@ public class VolteInstrumentation extends Instrumentation {
 
             // 1. Auto-grant READ_PHONE_STATE so UI can read SIMs & CarrierConfig without extra prompts
             grantPhonePermission(ctx);
+            if (plmnArg.isEmpty() && subId > 0) {
+                Config.Baseline bl = Config.readBaseline(ctx, subId);
+                baseVolte = baseVolte || bl.volte;
+                baseVowifi = baseVowifi || bl.vowifi;
+                baseUssdIms = baseUssdIms || bl.ussdIms;
+            }
 
             // 2. Provision all operator APNs from CARRIER_DB (when applying), or restore defaults on reset
             String apnSummary = "";
@@ -316,14 +330,14 @@ public class VolteInstrumentation extends Instrumentation {
             String imsUserAgent = (want && useS26Ua)
                     ? (entry != null ? entry.imsUserAgent : CarrierDb.SAMSUNG_S26_IMS_UA)
                     : null;
-            boolean shannonIms = Config.hasShannonIms(ctx);
+            boolean shannonIms = shannonArg.isEmpty()
+                    ? Config.hasShannonIms(ctx) : "true".equals(shannonArg);
             CarrierConfigManager ccm = ctx.getSystemService(CarrierConfigManager.class);
             if (shannonIms && !inGoogle && (!want || !useEvs)) {
                 // Revert persisted AIMS_PREF_AUDIO_CODEC_VAL in ShannonImsService SQLite DB back to AMR-WB/NB
                 try {
-                    invokeOverrideConfig(ccm, subId, null);
                     invokeOverrideConfig(ccm, subId, Config.buildEvsCleanup(plmn, vowifi, entry));
-                    Thread.sleep(350L);
+                    Thread.sleep(550L);
                 } catch (Throwable ignored) {}
             }
             SharedPreferences prefs = Config.prefs(ctx);
@@ -333,7 +347,8 @@ public class VolteInstrumentation extends Instrumentation {
 
             PersistableBundle values = want
                     ? Config.build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, useUssdIms, crossSim,
-                            allowApn, ltePlus, imsUserAgent, useEvs, shannonIms, entry, plmn)
+                            allowApn, ltePlus, imsUserAgent, useEvs, shannonIms, entry, plmn,
+                            baseVolte, baseVowifi)
                     : null;
             boolean persistent = applyCarrierConfig(ccm, subId, values);
             long configAppliedAt = SystemClock.elapsedRealtime();
@@ -390,35 +405,47 @@ public class VolteInstrumentation extends Instrumentation {
 
             // Narrow permissions to read-only before optional status wait
             try {
-                ua.adoptShellPermissionIdentity("android.permission.READ_PRIVILEGED_PHONE_STATE");
+                ua.adoptShellPermissionIdentity(
+                        "android.permission.READ_PRIVILEGED_PHONE_STATE",
+                        "android.permission.READ_PRECISE_PHONE_STATE");
             } catch (Throwable ignored) {}
 
-            Boolean ims = null;
+            ImsQueryTool.RegState regState = null;
             if (want) {
                 if (waitIms) {
                     boolean expectIms = volte || vowifi || vonr;
-                    ims = awaitIms(subId, resolvedSlot, expectIms, 15_000L);
+                    boolean preferWifi = vowifi && Adb.isWifiConnected(ctx);
+                    regState = awaitIms(subId, resolvedSlot, expectIms, preferWifi, 15_000L);
                 }
             } else if (!baseVolte && !baseVowifi) {
                 // On Reset for non-IMS stock profiles, wait briefly for deregistration
-                ims = awaitIms(subId, resolvedSlot, false, 5_000L);
+                regState = awaitIms(subId, resolvedSlot, false, false, 5_000L);
             } else {
                 // On Reset for stock-IMS profiles (e.g. roaming / no-service eSIM), do not block 25s
                 try { Thread.sleep(1000L); } catch (InterruptedException ignored) {}
-                ims = ImsQueryTool.checkImsRegistered(subId, resolvedSlot);
+                regState = ImsQueryTool.queryImsRegistration(subId, resolvedSlot);
             }
 
-            String base = (ims != null)
-                    ? L.s(ctx, R.string.result_fmt,
-                            L.s(ctx, want ? R.string.st_on : R.string.st_off),
-                            L.s(ctx, ims ? R.string.ims_reg : R.string.ims_unreg))
-                    : L.s(ctx, want ? R.string.st_on : R.string.st_off);
+            Boolean ims = regState != null ? Boolean.valueOf(regState.registered) : null;
+            String imsTech = regState != null ? regState.tech : "";
+            String base;
+            if (ims != null) {
+                String imsLabel = L.s(ctx, ims ? R.string.ims_reg : R.string.ims_unreg);
+                if (ims && !imsTech.isEmpty()) {
+                    imsLabel = imsLabel + " (" + imsTech + ")";
+                }
+                base = L.s(ctx, R.string.result_fmt,
+                        L.s(ctx, want ? R.string.st_on : R.string.st_off),
+                        imsLabel);
+            } else {
+                base = L.s(ctx, want ? R.string.st_on : R.string.st_off);
+            }
             StringBuilder details = new StringBuilder(base);
             if (want) {
                 details.append(persistent ? " [persistent]" : (optInOk ? " [VoLTE opt-in]" : ""));
                 details.append(apnSummary);
             }
-            return new WorkResult(details.toString(), ims);
+            return new WorkResult(details.toString(), ims, imsTech);
         } finally {
             try { ua.dropShellPermissionIdentity(); } catch (Throwable ignored) {}
         }
@@ -869,20 +896,32 @@ public class VolteInstrumentation extends Instrumentation {
      * Wait up to timeoutMs for IMS registration state to match target.
      * When expecting registration after resetIms(), avoids returning early on a stale
      * pre-reset `true` by waiting until either a drop-and-reregister is seen or >= 5s elapse.
+     * When VoWiFi is enabled over active Wi-Fi (`preferWifi`), allows up to 3s after an initial
+     * cellular VoLTE registration for the IWLAN ePDG tunnel to finish handing over to VoWiFi.
      */
-    private boolean awaitIms(int subId, int slot, boolean want, long timeoutMs) {
+    private ImsQueryTool.RegState awaitIms(int subId, int slot, boolean want,
+                                           boolean preferWifi, long timeoutMs) {
         long start = System.currentTimeMillis();
         long deadline = start + timeoutMs;
         boolean sawUnregistered = false;
-        boolean cur = false;
+        long firstRegAt = 0L;
+        ImsQueryTool.RegState cur = new ImsQueryTool.RegState(false, "");
         while (System.currentTimeMillis() < deadline) {
-            cur = ImsQueryTool.checkImsRegistered(subId, slot);
-            if (!cur) sawUnregistered = true;
-            long elapsed = System.currentTimeMillis() - start;
+            cur = ImsQueryTool.queryImsRegistration(subId, slot);
+            if (!cur.registered) {
+                sawUnregistered = true;
+                firstRegAt = 0L;
+            }
+            long now = System.currentTimeMillis();
+            long elapsed = now - start;
             if (want) {
-                if (cur && (sawUnregistered || elapsed >= 5_000L)) break;
+                if (cur.registered && (sawUnregistered || elapsed >= 5_000L)) {
+                    if (!preferWifi || !"VoLTE".equals(cur.tech)) break;
+                    if (firstRegAt == 0L) firstRegAt = now;
+                    if (now - firstRegAt >= 3_000L) break;
+                }
             } else {
-                if (!cur) break;
+                if (!cur.registered) break;
             }
             try { Thread.sleep(1000L); } catch (InterruptedException e) { break; }
         }

@@ -123,6 +123,193 @@ public final class CarrierDb {
 
     public static final AmrSpec DEFAULT_AMR_SPEC = new AmrSpec(null, null, 96, 97);
 
+    /**
+     * Per-carrier VoWiFi (`Iwlan` / `ePDG`) stabilization parameters extracted from Samsung
+     * Galaxy S26 `epdg_apns_conf.xml` (`<epdgsettings>` + `<iwlansettings>`) and bounded to
+     * AOSP `EpdgTunnelManager`, `IkeSessionParams`, and `ChildSessionParams` limits across
+     * Android 12–17 (Pixel 6–11).
+     */
+    public static final class IwlanSpec {
+        public final String epdg;
+        public final boolean devId;
+        public final int[] dhGroups;
+        public final boolean rekeyKe;
+        public final boolean fastReauth;
+        public final int ikeSoftSec;
+        public final int ikeHardSec;
+        public final int espSoftSec;
+        public final int espHardSec;
+
+        public IwlanSpec(String epdg, boolean devId, int[] dhGroups,
+                         boolean rekeyKe, boolean fastReauth,
+                         int ikeSoftSec, int ikeHardSec,
+                         int espSoftSec, int espHardSec) {
+            String cleanEpdg = epdg == null ? "" : epdg.trim();
+            if ("none".equalsIgnoreCase(cleanEpdg)
+                    || "127.0.0.1".equals(cleanEpdg)
+                    || "::1".equals(cleanEpdg)) {
+                cleanEpdg = "";
+            }
+            this.epdg = cleanEpdg;
+            this.devId = devId;
+            this.dhGroups = sanitizeDhGroups(dhGroups);
+            this.rekeyKe = rekeyKe;
+            this.fastReauth = fastReauth;
+            if (ikeHardSec >= 300 && ikeHardSec <= 86400
+                    && ikeSoftSec >= 120 && (ikeHardSec - ikeSoftSec) >= 60) {
+                this.ikeSoftSec = ikeSoftSec;
+                this.ikeHardSec = ikeHardSec;
+            } else {
+                this.ikeSoftSec = 0;
+                this.ikeHardSec = 0;
+            }
+            if (espHardSec >= 300 && espHardSec <= 14400
+                    && espSoftSec >= 120 && (espHardSec - espSoftSec) >= 60) {
+                this.espSoftSec = espSoftSec;
+                this.espHardSec = espHardSec;
+            } else {
+                this.espSoftSec = 0;
+                this.espHardSec = 0;
+            }
+        }
+
+        public boolean hasAny() {
+            return !epdg.isEmpty() || devId || dhGroups != null
+                    || rekeyKe || fastReauth || ikeHardSec > 0 || espHardSec > 0;
+        }
+
+        private static int[] sanitizeDhGroups(int[] raw) {
+            if (raw == null || raw.length == 0) return null;
+            int[] tmp = new int[raw.length];
+            int n = 0;
+            for (int g : raw) {
+                // EpdgTunnelManager.VALID_DH_GROUPS = {2, 5, 14, 15, 16}; MODP_768 (1) is RFC 8247 banned
+                if (g != 2 && g != 5 && g != 14 && g != 15 && g != 16) continue;
+                boolean dup = false;
+                for (int j = 0; j < n; j++) {
+                    if (tmp[j] == g) {
+                        dup = true;
+                        break;
+                    }
+                }
+                if (!dup) tmp[n++] = g;
+            }
+            if (n == 0) return null;
+            int[] out = new int[n];
+            System.arraycopy(tmp, 0, out, 0, n);
+            return out;
+        }
+    }
+
+    public static final IwlanSpec DEFAULT_IWLAN_SPEC =
+            new IwlanSpec("", false, null, false, false, 0, 0, 0, 0);
+
+    /**
+     * Per-carrier IMS media inactivity / Call Hold protection, SIP transport / IPsec / GRUU,
+     * and SIP transaction / registration / session-refresh parameters extracted from Samsung
+     * Galaxy S26 `imsprofile.json` + `ts32profileupdate.json` and bounded to AOSP
+     * `CarrierConfigManager.Ims` and `CarrierConfigManager.ImsVoice` limits (Android 12–17).
+     */
+    public static final class ImsSpec {
+        public final int rtpSec;            // -1 = default (20s), 0 = disabled, [5..180]
+        public final int rtcpSec;           // -1 = default (20s), 0 = disabled, [5..180]
+        public final boolean holdNoRtcp;    // omit RTCP_INACTIVITY_ON_HOLD (0) on Call Hold
+        public final int sipTransport;      // -1 = default (2), 0 = UDP, 1 = TCP, 3 = TLS
+        public final int sipPort;           // 0 = default (5060), [1..65535]
+        public final Boolean ipsecEnabled;  // null = default (true), Boolean.FALSE = plain SIP
+        public final int[] ipsecEnc;        // subset of {0=NULL, 1=3DES, 2=AES_CBC}
+        public final int[] ipsecAuth;       // subset of {0=HMAC_MD5, 1=HMAC_SHA1}
+        public final boolean gruu;          // true = enable GRUU (AOSP default is false)
+        public final int timerT1;
+        public final int timerT2;
+        public final int timerT4;
+        public final int timerB;
+        public final int timerC;
+        public final int timerD;
+        public final int timerF;
+        public final int timerH;
+        public final int timerJ;
+        public final int regExpirySec;      // 0 = default (600000s), [300..86400]
+        public final int regRetryBaseSec;   // 0 = default (30s), [5..600]
+        public final int regRetryMaxSec;    // 0 = default (1800s), [60..7200]
+        public final Boolean regSubscribe;  // null = default (true), Boolean.FALSE = disable SUBSCRIBE reg
+        public final int sessRefreshMethod; // -1 = default (1=UPDATE), 0 = INVITE
+        public final int sessRefresher;     // -1 = default (1=UAC), 2 = UAS
+
+        public ImsSpec(int rtpSec, int rtcpSec, boolean holdNoRtcp,
+                       int sipTransport, int sipPort,
+                       Boolean ipsecEnabled, int[] ipsecEnc, int[] ipsecAuth, boolean gruu,
+                       int timerT1, int timerT2, int timerT4,
+                       int timerB, int timerC, int timerD, int timerF, int timerH, int timerJ,
+                       int regExpirySec, int regRetryBaseSec, int regRetryMaxSec,
+                       Boolean regSubscribe, int sessRefreshMethod, int sessRefresher) {
+            this.rtpSec = (rtpSec == 0 || (rtpSec >= 5 && rtpSec <= 180)) ? rtpSec : -1;
+            this.rtcpSec = (rtcpSec == 0 || (rtcpSec >= 5 && rtcpSec <= 180)) ? rtcpSec : -1;
+            this.holdNoRtcp = holdNoRtcp || this.rtcpSec == 0;
+            this.sipTransport = (sipTransport == 0 || sipTransport == 1 || sipTransport == 3)
+                    ? sipTransport : -1;
+            this.sipPort = (sipPort >= 1 && sipPort <= 65535 && sipPort != 5060) ? sipPort : 0;
+            this.ipsecEnabled = ipsecEnabled;
+            this.ipsecEnc = sanitizeAllowedInts(ipsecEnc, 0, 2);
+            this.ipsecAuth = sanitizeAllowedInts(ipsecAuth, 0, 1);
+            this.gruu = gruu;
+            this.timerT1 = (timerT1 >= 250 && timerT1 <= 10000) ? timerT1 : 0;
+            this.timerT2 = (timerT2 >= 2000 && timerT2 <= 64000) ? timerT2 : 0;
+            this.timerT4 = (timerT4 >= 2000 && timerT4 <= 64000) ? timerT4 : 0;
+            this.timerB = (timerB >= 4000 && timerB <= 300000) ? timerB : 0;
+            this.timerC = (timerC >= 30000 && timerC <= 600000) ? timerC : 0;
+            this.timerD = (timerD >= 4000 && timerD <= 300000) ? timerD : 0;
+            this.timerF = (timerF >= 4000 && timerF <= 300000) ? timerF : 0;
+            this.timerH = (timerH >= 4000 && timerH <= 300000) ? timerH : 0;
+            this.timerJ = (timerJ >= 4000 && timerJ <= 300000) ? timerJ : 0;
+            this.regExpirySec = (regExpirySec >= 300 && regExpirySec <= 86400) ? regExpirySec : 0;
+            if (regRetryBaseSec >= 5 && regRetryBaseSec <= 600
+                    && regRetryMaxSec >= 60 && regRetryMaxSec <= 7200
+                    && regRetryBaseSec <= regRetryMaxSec) {
+                this.regRetryBaseSec = regRetryBaseSec;
+                this.regRetryMaxSec = regRetryMaxSec;
+            } else {
+                this.regRetryBaseSec = 0;
+                this.regRetryMaxSec = 0;
+            }
+            this.regSubscribe = regSubscribe;
+            this.sessRefreshMethod = (sessRefreshMethod == 0) ? 0 : -1;
+            this.sessRefresher = (sessRefresher == 2) ? 2 : -1;
+        }
+
+        public boolean hasAny() {
+            return rtpSec >= 0 || rtcpSec >= 0 || holdNoRtcp
+                    || sipTransport >= 0 || sipPort > 0
+                    || ipsecEnabled != null || ipsecEnc != null || ipsecAuth != null || gruu
+                    || timerT1 > 0 || timerT2 > 0 || timerT4 > 0
+                    || timerB > 0 || timerC > 0 || timerD > 0
+                    || timerF > 0 || timerH > 0 || timerJ > 0
+                    || regExpirySec > 0 || regRetryBaseSec > 0
+                    || regSubscribe != null || sessRefreshMethod >= 0 || sessRefresher >= 0;
+        }
+
+        private static int[] sanitizeAllowedInts(int[] raw, int minVal, int maxVal) {
+            if (raw == null || raw.length == 0) return null;
+            int[] tmp = new int[raw.length];
+            int n = 0;
+            for (int v : raw) {
+                if (v < minVal || v > maxVal) continue;
+                boolean dup = false;
+                for (int j = 0; j < n; j++) {
+                    if (tmp[j] == v) {
+                        dup = true;
+                        break;
+                    }
+                }
+                if (!dup) tmp[n++] = v;
+            }
+            if (n == 0) return null;
+            int[] out = new int[n];
+            System.arraycopy(tmp, 0, out, 0, n);
+            return out;
+        }
+    }
+
     public static final class ApnSpec {
         public final String name;
         public final String apn;
@@ -213,6 +400,8 @@ public final class CarrierDb {
         public final int sessExp;
         public final int minSe;
         public final AmrSpec amrSpec;
+        public final ImsSpec imsSpec;
+        public final IwlanSpec iwlanSpec;
         public final List<ApnSpec> apns;
 
         Entry(String numeric, String mnoName, String mvnoType, String mvnoMatchData,
@@ -223,7 +412,8 @@ public final class CarrierDb {
               UtSpec utSpec, String confUri, boolean ect, boolean smsIms,
               boolean ussi, boolean qosPrecondLte, boolean qosPrecondWifi,
               boolean oipFrom, int ringSec, int ringbackSec,
-              int sessExp, int minSe, AmrSpec amrSpec, List<ApnSpec> apns) {
+              int sessExp, int minSe, AmrSpec amrSpec,
+              ImsSpec imsSpec, IwlanSpec iwlanSpec, List<ApnSpec> apns) {
             this.numeric = numeric;
             this.mcc = numeric.length() >= 3 ? numeric.substring(0, 3) : "";
             this.mnc = numeric.length() > 3 ? numeric.substring(3) : "";
@@ -259,6 +449,8 @@ public final class CarrierDb {
             this.sessExp = (sessExp >= 180 && sessExp <= 7200) ? sessExp : 0;
             this.minSe = (minSe >= 90 && minSe <= 3600) ? minSe : 0;
             this.amrSpec = amrSpec != null ? amrSpec : DEFAULT_AMR_SPEC;
+            this.imsSpec = (imsSpec != null && imsSpec.hasAny()) ? imsSpec : null;
+            this.iwlanSpec = (iwlanSpec != null && iwlanSpec.hasAny()) ? iwlanSpec : null;
             this.apns = Collections.unmodifiableList(apns);
         }
 
@@ -270,6 +462,7 @@ public final class CarrierDb {
             StringBuilder sb = new StringBuilder(ratMode);
             if (evsEnabled) sb.append(", EVS");
             if (ussi) sb.append(", USSI");
+            if (iwlanSpec != null) sb.append(", ePDG");
             if (hasCustomUa) sb.append(", UA");
             if (isMvno()) sb.append(", MVNO");
             return sb.toString();
@@ -492,6 +685,12 @@ public final class CarrierDb {
         AmrSpec amrSpec = obj.has("amr_cfg")
                 ? parseAmrSpec(obj.optJSONObject("amr_cfg"))
                 : (parent != null ? parent.amrSpec : DEFAULT_AMR_SPEC);
+        ImsSpec imsCfgSpec = obj.has("ims_cfg")
+                ? parseImsSpec(obj.optJSONObject("ims_cfg"))
+                : (parent != null ? parent.imsSpec : null);
+        IwlanSpec iwlanSpec = obj.has("iwlan_cfg")
+                ? parseIwlanSpec(obj.optJSONObject("iwlan_cfg"))
+                : (parent != null ? parent.iwlanSpec : null);
 
         return new Entry(
                 numeric, mnoName, mvnoType, mvnoMatchData,
@@ -499,7 +698,72 @@ public final class CarrierDb {
                 inetName, inetApn, inetUser, inetPass, inetAuth, inetIp,
                 imsUa, hasCustomUa, evsEnabled, evsSpec, sipMtu,
                 utSpec, confUri, ect, smsIms, ussi, qosPrecondLte, qosPrecondWifi, oipFrom,
-                ringSec, ringbackSec, sessExp, minSe, amrSpec, specs);
+                ringSec, ringbackSec, sessExp, minSe, amrSpec, imsCfgSpec, iwlanSpec, specs);
+    }
+
+    private static ImsSpec parseImsSpec(JSONObject ic) {
+        if (ic == null) return null;
+        Boolean ipsec = ic.has("ipsec") ? Boolean.valueOf(ic.optBoolean("ipsec", true)) : null;
+        Boolean regSub = ic.has("reg_sub") ? Boolean.valueOf(ic.optBoolean("reg_sub", true)) : null;
+        JSONObject st = ic.optJSONObject("sip_timers");
+        JSONArray rr = ic.optJSONArray("reg_retry");
+        int rrBase = (rr != null && rr.length() >= 2) ? rr.optInt(0, 0) : 0;
+        int rrMax = (rr != null && rr.length() >= 2) ? rr.optInt(1, 0) : 0;
+        ImsSpec spec = new ImsSpec(
+                ic.optInt("rtp_sec", -1),
+                ic.optInt("rtcp_sec", -1),
+                ic.optBoolean("hold_no_rtcp", false),
+                ic.optInt("sip_tx", -1),
+                ic.optInt("sip_port", 0),
+                ipsec,
+                parseIntArray(ic.optJSONArray("ipsec_enc")),
+                parseIntArray(ic.optJSONArray("ipsec_auth")),
+                ic.optBoolean("gruu", false),
+                st != null ? st.optInt("t1", 0) : 0,
+                st != null ? st.optInt("t2", 0) : 0,
+                st != null ? st.optInt("t4", 0) : 0,
+                st != null ? st.optInt("b", 0) : 0,
+                st != null ? st.optInt("c", 0) : 0,
+                st != null ? st.optInt("d", 0) : 0,
+                st != null ? st.optInt("f", 0) : 0,
+                st != null ? st.optInt("h", 0) : 0,
+                st != null ? st.optInt("j", 0) : 0,
+                ic.optInt("reg_exp", 0),
+                rrBase,
+                rrMax,
+                regSub,
+                ic.optInt("sess_ref_method", -1),
+                ic.optInt("sess_refresher", -1));
+        return spec.hasAny() ? spec : null;
+    }
+
+    private static IwlanSpec parseIwlanSpec(JSONObject iw) {
+        if (iw == null) return null;
+        int ikeSoft = 0;
+        int ikeHard = 0;
+        JSONArray ikeRekey = iw.optJSONArray("ike_rekey");
+        if (ikeRekey != null && ikeRekey.length() >= 2) {
+            ikeSoft = ikeRekey.optInt(0, 0);
+            ikeHard = ikeRekey.optInt(1, 0);
+        }
+        int espSoft = 0;
+        int espHard = 0;
+        JSONArray espRekey = iw.optJSONArray("esp_rekey");
+        if (espRekey != null && espRekey.length() >= 2) {
+            espSoft = espRekey.optInt(0, 0);
+            espHard = espRekey.optInt(1, 0);
+        }
+        IwlanSpec spec = new IwlanSpec(
+                iw.optString("epdg", ""),
+                iw.optBoolean("dev_id", false),
+                parseIntArray(iw.optJSONArray("dh")),
+                iw.optBoolean("rekey_ke", false),
+                iw.optBoolean("fast_reauth", false),
+                ikeSoft,
+                ikeHard,
+                espSoft,
+                espHard);
+        return spec.hasAny() ? spec : null;
     }
 
     private static UtSpec parseUtSpec(JSONObject u) {

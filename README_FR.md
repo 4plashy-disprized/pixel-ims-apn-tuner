@@ -4,7 +4,7 @@
 
 **Activez VoLTE, VoWiFi, VoNR (appels 5G), 5G SA et les profils APN opérateur automatiques sur Google Pixel 6–11 — sans Root, sans PC et sans application externe (Shizuku).**
 
-📦 Télécharger : **[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
+📦 Télécharger : **[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)** &nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/4plashy-disprized/pixel-ims-apn-tuner"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/refs/heads/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="48" align="absmiddle"></a>
 
 ---
 
@@ -18,7 +18,7 @@ Les smartphones Google Pixel n'activent par défaut la VoLTE, les appels Wi‑Fi
 - Certains opérateurs vérifient l'identifiant SIP `User-Agent` et **rejettent les Google Pixel non certifiés**, bien que les modems des Pixel 6–10 (Samsung Shannon) et Pixel 11 (MediaTek M90 / AOSP `ImsStack`) soient pleinement compatibles.
 
 **Pixel IMS & APN Tuner** règle tout cela dans une seule application autonome (~800 Ko) :
-1. **Base `CARRIER_DB` intégrée de 737 profils (461 MNO + 276 MVNO via `SPN` / `GID1` / `IMSI`)** extraite du firmware du **Samsung Galaxy S26** : configure automatiquement les APN permanents **Internet, IMS, MMS et XCAP** protégés contre les blocages 3G, ainsi que les serveurs/ports `XCAP`/`BSF`, les URI de conférence VoLTE à 3, les SMS/USSD sur IMS et les temporisateurs SIP.
+1. **Base `CARRIER_DB` intégrée de 848 profils (546 MNO + 302 MVNO via `SPN` / `GID1` / `IMSI`, incluant les mises à jour GSMA TS.32 `ts32profileupdate.json`)** extraite du firmware du **Samsung Galaxy S26** : configure automatiquement les APN permanents **Internet, IMS, MMS et XCAP** protégés contre les blocages 3G, ainsi que les serveurs/ports `XCAP`/`BSF`, les URI de conférence VoLTE à 3, les SMS/USSD sur IMS, la protection d'appel en attente (`RTCP`/`RTP`), les paramètres `SIP`/`IPsec`/`GRUU` (Pixel 11) et les temporisateurs SIP & `reg_expires`.
 2. **Débloque VoLTE, VoWiFi, VoNR, 5G SA, ViLTE et les appels de secours (Cross-SIM)**, et applique si besoin le **User-Agent IMS du Samsung S26** (avec 75 profils opérateurs dédiés).
 3. **Sans Root, sans PC et sans Shizuku** — Google Wallet, les applications bancaires et les mises à jour Android fonctionnent normalement.
 
@@ -54,8 +54,8 @@ Les smartphones Google Pixel n'activent par défaut la VoLTE, les appels Wi‑Fi
 
 #### Indicateurs de la carte SIM
 
-- **`CARRIER_DB: ...`** — votre SIM est reconnue dans la base de 737 profils (`461` MNO + `276` MVNO ; `LTE_WIFI` = VoLTE + VoWiFi ; `LTE_ONLY` = VoLTE uniquement ; `, EVS` = compatible 3GPP EVS HD+ Voice ; `, USSI` = USSD sur IMS ; `, MVNO` = opérateur virtuel reconnu par `SPN` / `GID1` / `IMSI`).
-- **`IMS : enregistré` / `non enregistré`** — confirme en direct que le téléphone est connecté au serveur vocal de l'opérateur.
+- **`CARRIER_DB: ...`** — votre SIM est reconnue dans la base de 848 profils (`546` MNO + `302` MVNO ; `LTE_WIFI` = VoLTE + VoWiFi ; `LTE_ONLY` = VoLTE uniquement ; `, EVS` = compatible 3GPP EVS HD+ Voice ; `, USSI` = USSD sur IMS ; `, ePDG` = profil `Iwlan` / `ePDG` IKEv2 Samsung S26 ; `, MVNO` = opérateur virtuel reconnu par `SPN` / `GID1` / `IMSI`).
+- **`IMS : enregistré (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `non enregistré`** — confirme en direct que le téléphone est connecté au serveur vocal de l'opérateur, avec la technologie radio active.
 - **`Actif dans le système : ...`** — affiche les drapeaux réellement actifs dans Android.
 - **Cases grisées `(profil système)`** — protègent les fonctions déjà prises en charge d'origine par Google tout en permettant d'activer celles qui manquent.
 
@@ -64,7 +64,7 @@ Les smartphones Google Pixel n'activent par défaut la VoLTE, les appels Wi‑Fi
 | Option | Explication simple |
 | :--- | :--- |
 | **VoLTE (appels 4G)** | Appels voix HD en 4G LTE sans basculer en 3G/2G et sans coupure des données mobiles pendant l'appel. **Toujours recommandé.** |
-| **VoWiFi (appels Wi‑Fi + icône)** | Permet d'appeler et d'envoyer des SMS via n'importe quel Wi‑Fi même sans réseau mobile (sous-sols, zones blanches ou à l'étranger au tarif local), avec **Appels via Wi‑Fi** par défaut tout en conservant le choix manuel des paramètres SIM. *À activer si votre opérateur propose les Appels Wi‑Fi.* |
+| **VoWiFi (appels Wi‑Fi + icône)** | Permet d'appeler et d'envoyer des SMS via n'importe quel Wi‑Fi même sans réseau mobile (sous-sols, zones blanches ou à l'étranger au tarif local), avec **Appels via Wi‑Fi** par défaut tout en conservant le choix manuel des paramètres SIM et une stabilisation **`Iwlan` / `ePDG` IKEv2 par opérateur (`214` profils issus de `epdg_apns_conf.xml` du Samsung S26 : FQDN/IP ePDG dédiés, `DEVICE_IDENTITY` IMEI, groupes DH `MODP 3072/4096` + Child SA PFS et minuteries IKE/ESP rekey — sans toucher aux profils déjà certifiés par Google)**. *À activer si votre opérateur propose les Appels Wi‑Fi.* |
 | **VoNR (appels 5G)** | Maintient les appels vocaux directement en 5G sans retomber en 4G. |
 | **5G (NSA / SA + seuils de signal NR)** | Active dans Android la **5G NSA et 5G SA** (`[1, 2]`), ouvre les masques réseau NR (`USER` / `CARRIER`) et l'`EN-DC` (5G NSA), empêche la pile IMS de couper la 5G SA en l'absence de VoNR (`ims.sa_disable_policy_int = 0`) et aligne l'**échelle des barres de réception 5G (`SS-RSRP`)** de la barre d'état sur celle de la 4G LTE (`[-128, -118, -108, -98]` dBm au lieu des seuils stricts `[-110, -90, -80, -65]` dBm affichant 0 barre dès `-111` dBm). |
 | **Profils APN (Internet, IMS, MMS, XCAP) depuis CARRIER_DB** | Enregistre les APN vérifiés du Samsung S26 (`Internet`, `MMS`, `IMS` protégé contre les blocages 3G de 30 min et `XCAP`), y compris le **`MTU` L3 synchronisé (`mtu`, `mtu_v4` et `mtu_v6` pour IPv4/IPv6 sous Android 13–17)**. **Conservés de façon permanente après redémarrage.** |
@@ -158,7 +158,7 @@ Sans APN `ims` dédié (ou avec un APN créé manuellement dont le masque vaut `
 <summary><b>Fichiers requis et comment les obtenir</b></summary>
 
 1. **Google Pixel** (`./firmware/pixel/CarrierSettings/`) : `carrier_list.pb`, `others.pb` et `*.pb` — récupérables via ADB sans Root depuis un Pixel (`adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings`) ou depuis une image officielle Pixel (`product.img` sur [developers.google.com/android/images](https://developers.google.com/android/images)).
-2. **Samsung One UI avec modem Exynos/Shannon** (`./firmware/samsung/`) : `apns-conf.xml`, `build.prop` (optionnel) ainsi que `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `globalsettings.json` (dans `res/raw/` de `/system/priv-app/imsservice/imsservice.apk`) — via `adb pull` sans Root depuis un Galaxy Exynos (S24/S25/S26 modèle `B`) ou extraits de `system.img` d'un firmware officiel (`SM-S942B` via `Bifrost` / `samloader`).
+2. **Samsung One UI avec modem Exynos/Shannon** (`./firmware/samsung/`) : `apns-conf.xml`, `ts32profileupdate.json`, `epdg_apns_conf.xml` et `build.prop` (optionnels) ainsi que `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `globalsettings.json` (dans `res/raw/` de `/system/priv-app/imsservice/imsservice.apk`) — via `adb pull` sans Root depuis un Galaxy Exynos (S24/S25/S26 modèle `B`) ou extraits de `system.img` d'un firmware officiel (`SM-S942B` via `Bifrost` / `samloader`).
 3. **Exécution :** `./generate-carrier-db.py --update && ./build.sh` *(le dossier `./firmware/` est ignoré par Git et ne doit jamais être commité).*
 </details>
 

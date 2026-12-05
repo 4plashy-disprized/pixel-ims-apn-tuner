@@ -14,10 +14,13 @@ public final class Config {
     public static final String CONFIG_VERSION_KEY = "pixel_ims_tuner_version";
     public static final int CONFIG_VERSION = 1;
 
-    // Global option & boot-idempotency keys
+    // Global option, schema-migration & boot-idempotency keys
     public static final String K_BOOT            = "opt_boot";          // Re-apply CarrierConfig after reboot
     public static final String K_LAST_BOOT_ID    = "last_boot_id";      // Kernel boot_id already re-applied
     public static final String K_LAST_BOOT_NOTIF = "last_boot_notif";   // Kernel boot_id already alerted for no-ADB
+    public static final String K_PREFS_SCHEMA    = "prefs_schema_ver";  // SharedPreferences migration level
+    public static final String K_LAST_DB_COUNT   = "last_db_count";     // Last seen CARRIER_DB profile count
+    public static final int PREFS_SCHEMA_VERSION = 2;
 
     // Per-SIM state & option keys
     public static String keyOn(int subId)         { return "volte_on_" + subId; }
@@ -158,6 +161,93 @@ public final class Config {
 
     public static void markBootApplied(Context c) {
         prefs(c).edit().putString(K_LAST_BOOT_ID, currentBootId(c)).apply();
+    }
+
+    public static void clearBootApplied(Context c) {
+        prefs(c).edit().remove(K_LAST_BOOT_ID).remove(K_LAST_BOOT_NOTIF).apply();
+    }
+
+    /**
+     * Migrates SharedPreferences safely across in-place APK upgrades from v1.0.1–v1.0.10+:
+     * <ul>
+     *   <li>v1.0.1–v1.0.9 saved `opt_s26_ua=true` and `opt_vt=true` on Apply even when the user
+     *       never manually edited checkboxes (`!sim_edited_<subId>`). Clearing those two auto-saved
+     *       flags for unedited SIMs lets v1.0.10+ evaluate safe per-carrier `hasCustomUa` / `base.vt`
+     *       defaults while preserving every manual user choice (`sim_edited_<subId> == true`).</li>
+     *   <li>When `CARRIER_DB` grows across an app update (e.g. `737 -> 848` profiles), clears stale
+     *       `opt_apn_<subId>=false` / `opt_evs_<subId>=false` / `opt_ussd_ims_<subId>=false` on
+     *       unedited SIMs that were previously absent from `CARRIER_DB`, so newly added carriers
+     *       immediately pick up their verified APN/EVS/USSI defaults.</li>
+     * </ul>
+     */
+    public static synchronized void migratePrefsIfNeeded(Context c) {
+        if (c == null) return;
+        try {
+            SharedPreferences p = prefs(c);
+            java.util.Map<String, ?> all = p.getAll();
+            int curSchema = 0;
+            Object rawSchema = all.get(K_PREFS_SCHEMA);
+            if (rawSchema instanceof Integer) {
+                curSchema = ((Integer) rawSchema).intValue();
+            }
+            int prevDbCount = 0;
+            Object rawDbCnt = all.get(K_LAST_DB_COUNT);
+            if (rawDbCnt instanceof Integer) {
+                prevDbCount = ((Integer) rawDbCnt).intValue();
+            }
+            int curDbCount = CarrierDb.count(c);
+            if (curSchema >= PREFS_SCHEMA_VERSION && prevDbCount == curDbCount) {
+                return;
+            }
+
+            boolean hasV1010Markers = false;
+            java.util.Set<Integer> knownSubs = new java.util.HashSet<>();
+            for (String k : all.keySet()) {
+                if (k == null) continue;
+                if (k.startsWith("base_vt_") || k.startsWith("last_ims_reset_elapsed_")) {
+                    hasV1010Markers = true;
+                }
+                for (String prefix : new String[] { "volte_on_", "opt_s26_ua_", "opt_vt_", "opt_apn_" }) {
+                    if (k.startsWith(prefix)) {
+                        try {
+                            knownSubs.add(Integer.valueOf(Integer.parseInt(k.substring(prefix.length()))));
+                        } catch (NumberFormatException ignored) {}
+                    }
+                }
+            }
+
+            SharedPreferences.Editor ed = p.edit();
+            // 1. Pre-v1.0.10 upgrade: drop auto-saved S26 UA / ViLTE defaults on unedited SIMs
+            if (curSchema == 0 && !hasV1010Markers && !knownSubs.isEmpty()) {
+                for (Integer subObj : knownSubs) {
+                    int subId = subObj.intValue();
+                    boolean userEdited = Boolean.TRUE.equals(all.get(keyEdited(subId)));
+                    if (!userEdited) {
+                        ed.remove(keyS26Ua(subId));
+                        ed.remove(keyVt(subId));
+                    }
+                }
+            }
+
+            // 2. CARRIER_DB expansion across update: unlock auto-saved false APN/EVS/USSI on unedited SIMs
+            if (prevDbCount != curDbCount && !knownSubs.isEmpty()) {
+                for (Integer subObj : knownSubs) {
+                    int subId = subObj.intValue();
+                    boolean userEdited = Boolean.TRUE.equals(all.get(keyEdited(subId)));
+                    if (!userEdited && Boolean.FALSE.equals(all.get(keyApn(subId)))) {
+                        ed.remove(keyApn(subId));
+                        ed.remove(keyEvs(subId));
+                        ed.remove(keyUssdIms(subId));
+                    }
+                }
+            }
+
+            ed.putInt(K_PREFS_SCHEMA, PREFS_SCHEMA_VERSION)
+              .putInt(K_LAST_DB_COUNT, curDbCount)
+              .apply();
+        } catch (Throwable t) {
+            android.util.Log.w(VolteInstrumentation.TAG, "migratePrefsIfNeeded failed", t);
+        }
     }
 
     public static boolean isBootAttentionNotified(Context c) {
@@ -340,6 +430,32 @@ public final class Config {
             "imsrtt.text_codec_capability_payload_types_bundle"
     };
 
+    // Cleanup ignore list omits sip_preferred_transport_int so buildEvsCleanup() also clears
+    // any stale AIMS_SIP_PREFERRED_TRANSPORT=1 (TCP) back to 0 (UDP + MTU check) on Reset.
+    private static final String[] SHANNON_CLEANUP_IGNORED_AOSP_KEYS = new String[] {
+            "ims.registration_event_package_supported_bool",
+            "ims.geolocation_pidf_in_sip_register_support_int_array",
+            "ims.geolocation_pidf_in_sip_invite_support_int_array",
+            "imsemergency.emergency_callback_mode_supported_bool",
+            "imsemergency.emergency_over_ims_supported_rats_int_array",
+            "imsvt.video_codec_capability_payload_types_bundle",
+            "imsvt.h264_payload_description_bundle",
+            "imsvoice.session_refresh_method_int",
+            "ims.sip_over_ipsec_enabled_bool",
+            "imsvoice.conference_factory_uri_string",
+            "imsvoice.conference_subscribe_type_int",
+            "imsvoice.dedicated_bearer_wait_timer_millis_int",
+            "imsss.ut_as_server_fqdn_string",
+            "imsss.ut_as_server_port_int",
+            "bsf.bsf_server_fqdn_string",
+            "bsf.bsf_server_port_int",
+            "ims.sip_server_port_number_int",
+            "ims.gruu_enabled_bool",
+            "ims.ipsec_authentication_algorithms_int_array",
+            "ims.ipsec_encryption_algorithms_int_array",
+            "imsrtt.text_codec_capability_payload_types_bundle"
+    };
+
     // Network-based Call Waiting (SUPPLEMENTARY_SERVICE_CW = 0 included on server, OIR = 10 terminal)
     private static final int[] SERVER_BASED_SS_WITH_CW = new int[] {
             20, 12, 18, 14, 19, 21, 15, 16, 17, 13, 1, 3, 4, 7, 6, 5, 2, 0, 8, 9, 11
@@ -408,6 +524,16 @@ public final class Config {
                                           boolean crossSim, boolean allowApn, boolean ltePlus,
                                           String imsUserAgent, boolean evs, boolean shannonIms,
                                           CarrierDb.Entry entry, String plmn) {
+        return build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, ussdIms, crossSim,
+                allowApn, ltePlus, imsUserAgent, evs, shannonIms, entry, plmn, false, false);
+    }
+
+    public static PersistableBundle build(boolean volte, boolean vonr, boolean sa, boolean vowifi,
+                                          boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+                                          boolean crossSim, boolean allowApn, boolean ltePlus,
+                                          String imsUserAgent, boolean evs, boolean shannonIms,
+                                          CarrierDb.Entry entry, String plmn,
+                                          boolean baseVolte, boolean baseVowifi) {
         PersistableBundle b = new PersistableBundle();
         b.putInt(CONFIG_VERSION_KEY, CONFIG_VERSION);
 
@@ -416,6 +542,10 @@ public final class Config {
         }
 
         final boolean anyIms = volte || vowifi || vonr;
+        // Priority rule: if the carrier is already certified in Google's CarrierSettings
+        // (`entry == null` and stock VoLTE or VoWiFi is enabled), preserve Google's stock
+        // IMS codecs, QoS, XCAP/SMS RATs, and Iwlan/ePDG settings unless explicitly overridden.
+        final boolean inGoogle = (entry == null) && (baseVolte || baseVowifi);
         final CarrierDb.EvsSpec spec = (entry != null && entry.evsSpec != null)
                 ? entry.evsSpec : CarrierDb.DEFAULT_EVS_SPEC;
         final CarrierDb.AmrSpec amr = (entry != null && entry.amrSpec != null)
@@ -424,9 +554,10 @@ public final class Config {
 
         // On Shannon (Pixel 6–10), enter the AOSP SIP/codec pipeline only when EVS is enabled
         // (when EVS is off, Shannon stays on its internal SIM Configuration).
-        // On Pixel 11+ (`!shannonIms`, `com.android.imsstack`), AOSP CarrierConfig is always live,
-        // so always apply SIP safeguards + MTU cap and explicitly clear stock EVS/127 when EVS is off.
-        if (anyIms && (evs || !shannonIms)) {
+        // On Pixel 11+ (`!shannonIms`, `com.android.imsstack`), AOSP CarrierConfig is always live:
+        // apply S26 SIP safeguards + MTU cap + clean codec list for uncertified/CARRIER_DB networks,
+        // while keeping Google's stock IMS profile untouched for Google-certified carriers unless EVS is on.
+        if (anyIms && (evs || (!shannonIms && !inGoogle))) {
             int sipMtu = resolveSipMtu(carrierSipMtu, vowifi);
             if (shannonIms) {
                 b.putBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", true);
@@ -526,14 +657,18 @@ public final class Config {
             b.putBoolean("enable_cross_sim_calling_on_opportunistic_data_bool", crossSim);
             b.putBoolean("carrier_supports_ss_over_ut_bool", ut);
 
-            // SMS over IMS / Wi-Fi (LTE=3, NGRAN=6, IWLAN=5) with automatic CS/SG-SMS retry on failure
-            boolean smsIms = (entry == null) || entry.smsIms;
-            b.putBoolean("carrier_supports_ims_sms_bool", smsIms);
-            if (smsIms) {
-                b.putBoolean("imssms.sms_over_ims_supported_bool", true);
-                b.putBoolean("imssms.sms_csfb_retry_on_failure_bool", true);
-                b.putIntArray("imssms.sms_over_ims_supported_rats_int_array",
-                        vowifi ? new int[] { 3, 6, 5 } : new int[] { 3, 6 });
+            // SMS over IMS / Wi-Fi (LTE=3, NGRAN=6, IWLAN=5) with automatic CS/SG-SMS retry on failure;
+            // preserve Google's stock SMS-over-IMS config when the carrier is already Google-certified
+            // unless unlocking VoWiFi on a VoLTE-only Google profile.
+            if (!inGoogle || (vowifi && !baseVowifi)) {
+                boolean smsIms = (entry == null) || entry.smsIms;
+                b.putBoolean("carrier_supports_ims_sms_bool", smsIms);
+                if (smsIms) {
+                    b.putBoolean("imssms.sms_over_ims_supported_bool", true);
+                    b.putBoolean("imssms.sms_csfb_retry_on_failure_bool", true);
+                    b.putIntArray("imssms.sms_over_ims_supported_rats_int_array",
+                            vowifi ? new int[] { 3, 6, 5 } : new int[] { 3, 6 });
+                }
             }
 
             // Per-carrier S26 voice & supplementary service parameters
@@ -559,6 +694,9 @@ public final class Config {
                 if (entry.minSe > 0) {
                     b.putInt("imsvoice.minimum_session_expires_timer_sec_int", entry.minSe);
                 }
+                if (entry.imsSpec != null && !inGoogle) {
+                    applyImsSpec(b, entry.imsSpec, shannonIms);
+                }
             }
 
             // USSD over IMS (3GPP USSI) with automatic 3G/2G CS fallback:
@@ -573,8 +711,10 @@ public final class Config {
 
             // UT / XCAP & BSF / GBA supplementary services configuration
             if (ut) {
-                b.putIntArray("imsss.xcap_over_ut_supported_rats_int_array",
-                        vowifi ? new int[] { 6, 3, 5, 1, 2 } : new int[] { 6, 3, 1, 2 });
+                if (!inGoogle || (vowifi && !baseVowifi)) {
+                    b.putIntArray("imsss.xcap_over_ut_supported_rats_int_array",
+                            vowifi ? new int[] { 6, 3, 5, 1, 2 } : new int[] { 6, 3, 1, 2 });
+                }
                 if (entry != null) {
                     CarrierDb.UtSpec u = entry.utSpec;
                     b.putBoolean("imsss.ut_supported_when_roaming_bool", u.roam);
@@ -657,27 +797,138 @@ public final class Config {
             b.putBoolean("carrier_wfc_ims_roaming_available_bool", wfcRoaming);
             b.putBoolean("carrier_default_wfc_ims_enabled_bool", true);
             b.putBoolean("carrier_default_wfc_ims_roaming_enabled_bool", wfcRoaming);
-            // 2 = WIFI_MODE_WIFI_PREFERRED: prefer Wi-Fi by default (overrides 235+ stock .pb
-            // profiles that default to 1 = CELLULAR_PREFERRED, while any mode manually chosen
-            // by the user in SIM settings is stored in siminfo and takes precedence)
-            b.putInt("carrier_default_wfc_ims_mode_int", 2);
-            if (wfcRoaming) {
-                b.putInt("carrier_default_wfc_ims_roaming_mode_int", 2);
+            if (!inGoogle || !baseVowifi) {
+                // 2 = WIFI_MODE_WIFI_PREFERRED: prefer Wi-Fi by default on uncertified/CARRIER_DB
+                // profiles (overrides others.pb's 1 = CELLULAR_PREFERRED while respecting user siminfo
+                // choice and keeping stock mode/SPN format on Google-certified VoWiFi profiles)
+                b.putInt("carrier_default_wfc_ims_mode_int", 2);
+                if (wfcRoaming) {
+                    b.putInt("carrier_default_wfc_ims_roaming_mode_int", 2);
+                }
+                b.putInt("wfc_spn_format_idx_int", 6);
             }
             b.putBoolean("carrier_wfc_ims_provisioned_bool", true);
             b.putBoolean("carrier_wfc_supports_wifi_only_bool", true);
             b.putBoolean("editable_wfc_mode_bool", true);
             b.putBoolean("editable_wfc_roaming_mode_bool", true);
             b.putBoolean("show_wifi_calling_icon_in_status_bar_bool", true);
-            b.putInt("wfc_spn_format_idx_int", 6);
+
+            // Per-carrier Samsung S26 ePDG / IKEv2 stabilization (`epdg_apns_conf.xml`),
+            // applied only when Google CarrierSettings does not already certify VoWiFi for this SIM.
+            if (!baseVowifi && entry != null && entry.iwlanSpec != null && entry.iwlanSpec.hasAny()) {
+                applyIwlanSpec(b, entry.iwlanSpec);
+            }
         }
         return b;
     }
 
+    private static void applyIwlanSpec(PersistableBundle b, CarrierDb.IwlanSpec iw) {
+        if (!iw.epdg.isEmpty()) {
+            // 0 = EPDG_ADDRESS_STATIC primary, 1 = EPDG_ADDRESS_PLMN fallback (bypasses 127.0.0.1
+            // bogon & NXDOMAIN on unallocated 3GPP FQDNs while keeping standard PLMN FQDN fallback)
+            b.putString("iwlan.epdg_static_address_string", iw.epdg);
+            b.putIntArray("iwlan.epdg_address_priority_int_array", new int[] { 0, 1 });
+        }
+        if (iw.devId) {
+            b.putBoolean("iwlan.ike_device_identity_supported_bool", true);
+        }
+        if (iw.dhGroups != null && iw.dhGroups.length > 0) {
+            b.putIntArray("iwlan.diffie_hellman_groups_int_array", iw.dhGroups);
+        }
+        if (iw.rekeyKe) {
+            b.putBoolean("iwlan.add_ke_to_child_session_rekey_bool", true);
+        }
+        if (iw.fastReauth) {
+            b.putBoolean("iwlan.supports_eap_aka_fast_reauth_bool", true);
+        }
+        if (iw.ikeHardSec > 0 && iw.ikeSoftSec > 0) {
+            b.putInt("iwlan.ike_rekey_hard_timer_in_sec", iw.ikeHardSec);
+            b.putInt("iwlan.ike_rekey_soft_timer_sec_int", iw.ikeSoftSec);
+        }
+        if (iw.espHardSec > 0 && iw.espSoftSec > 0) {
+            b.putInt("iwlan.child_sa_rekey_hard_timer_sec_int", iw.espHardSec);
+            b.putInt("iwlan.child_sa_rekey_soft_timer_sec_int", iw.espSoftSec);
+        }
+    }
+
+    private static void applyImsSpec(PersistableBundle b, CarrierDb.ImsSpec ic, boolean shannonIms) {
+        // 1. RTP / RTCP inactivity timers & Call Hold protection (`RTCP_INACTIVITY_ON_HOLD = 0`)
+        if (ic.rtpSec >= 0) {
+            b.putInt("imsvoice.audio_rtp_inactivity_timer_millis_int", ic.rtpSec * 1000);
+        }
+        if (ic.rtcpSec >= 0) {
+            b.putInt("imsvoice.audio_rtcp_inactivity_timer_millis_int", ic.rtcpSec * 1000);
+        }
+        if (ic.holdNoRtcp || ic.rtpSec == 0) {
+            int[] reasons;
+            if (ic.rtpSec == 0 && ic.holdNoRtcp) {
+                reasons = new int[] { 4 };        // E911_RTP_INACTIVITY_ON_CONNECTED only
+            } else if (ic.rtpSec == 0) {
+                reasons = new int[] { 0, 4 };     // RTCP_INACTIVITY_ON_HOLD + E911_RTP
+            } else {
+                reasons = new int[] { 2, 4 };     // RTP_INACTIVITY_ON_CONNECTED + E911_RTP (no hold drop)
+            }
+            b.putIntArray("imsvoice.audio_inactivity_call_end_reasons_int_array", reasons);
+        }
+
+        // 2. SIP transport, port, IPsec SA / ciphers, GRUU, reg-event, and session-refresh method:
+        // On Pixel 6–10 (`shannonIms`), Shannon's baseband modem handles these natively (and
+        // `SipPreferredTransportUpdater` in ShannonIms lacks a `-1` reset path), so emit them
+        // strictly on Pixel 11+ (`!shannonIms`, `com.android.imsstack`).
+        if (!shannonIms) {
+            if (ic.sipPort > 0) {
+                b.putInt("ims.sip_server_port_number_int", ic.sipPort);
+            }
+            if (ic.sipTransport >= 0) {
+                b.putInt("ims.sip_preferred_transport_int", ic.sipTransport);
+            }
+            if (ic.ipsecEnabled != null) {
+                b.putBoolean("ims.sip_over_ipsec_enabled_bool", ic.ipsecEnabled.booleanValue());
+            }
+            if (ic.ipsecEnc != null) {
+                b.putIntArray("ims.ipsec_encryption_algorithms_int_array", ic.ipsecEnc);
+            }
+            if (ic.ipsecAuth != null) {
+                b.putIntArray("ims.ipsec_authentication_algorithms_int_array", ic.ipsecAuth);
+            }
+            if (ic.gruu) {
+                b.putBoolean("ims.gruu_enabled_bool", true);
+            }
+            if (Boolean.FALSE.equals(ic.regSubscribe)) {
+                b.putBoolean("ims.registration_event_package_supported_bool", false);
+            }
+            if (ic.sessRefreshMethod == 0) {
+                b.putInt("imsvoice.session_refresh_method_int", 0);
+            }
+        }
+
+        // 3. SIP transaction timers (`timer`), `reg_expires`, `reg_retry`, and `session_refresher`
+        // (supported & cleanly resettable on both Pixel 6–10 ShannonIms and Pixel 11+ ImsStack)
+        if (ic.timerT1 > 0) b.putInt("ims.sip_timer_t1_millis_int", ic.timerT1);
+        if (ic.timerT2 > 0) b.putInt("ims.sip_timer_t2_millis_int", ic.timerT2);
+        if (ic.timerT4 > 0) b.putInt("ims.sip_timer_t4_millis_int", ic.timerT4);
+        if (ic.timerB > 0) b.putInt("ims.sip_timer_b_millis_int", ic.timerB);
+        if (ic.timerC > 0) b.putInt("ims.sip_timer_c_millis_int", ic.timerC);
+        if (ic.timerD > 0) b.putInt("ims.sip_timer_d_millis_int", ic.timerD);
+        if (ic.timerF > 0) b.putInt("ims.sip_timer_f_millis_int", ic.timerF);
+        if (ic.timerH > 0) b.putInt("ims.sip_timer_h_millis_int", ic.timerH);
+        if (ic.timerJ > 0) b.putInt("ims.sip_timer_j_millis_int", ic.timerJ);
+        if (ic.regExpirySec > 0) {
+            b.putInt("ims.registration_expiry_timer_sec_int", ic.regExpirySec);
+        }
+        if (ic.regRetryBaseSec > 0 && ic.regRetryMaxSec > 0) {
+            b.putInt("ims.registration_retry_base_timer_millis_int", ic.regRetryBaseSec * 1000);
+            b.putInt("ims.registration_retry_max_timer_millis_int", ic.regRetryMaxSec * 1000);
+        }
+        if (ic.sessRefresher == 2) {
+            b.putInt("imsvoice.session_refresher_type_int", 2);
+        }
+    }
+
     /**
      * Builds a transient CarrierConfig bundle that instructs ShannonImsService to revert
-     * persisted CpIms codec policy back to AMR-WB/AMR-NB (AIMS_PREF_AUDIO_CODEC_VAL = 1)
-     * and clear AIMS_EVS_PAYLOAD_DESCRIPTION_BASE64 before AOSP IMS config mode is turned off.
+     * persisted CpIms codec, inactivity, and timer settings back to clean stock defaults
+     * before AOSP IMS config mode is turned off.
      */
     public static PersistableBundle buildEvsCleanup(String plmn, boolean vowifi, CarrierDb.Entry entry) {
         int carrierSipMtu = entry != null ? entry.sipMtu : CarrierDb.DEFAULT_SIP_MTU;
@@ -685,7 +936,7 @@ public final class Config {
         PersistableBundle b = new PersistableBundle();
         b.putBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", true);
         b.putStringArray("vendor.ims.carrier_ignored_aosp_ims_carrierconfig_key_list_string_array",
-                SHANNON_IGNORED_AOSP_KEYS);
+                SHANNON_CLEANUP_IGNORED_AOSP_KEYS);
         b.putBoolean("imsvoice.voice_qos_precondition_supported_bool",
                 resolveVoiceQosPrecond(entry, vowifi));
         b.putBoolean("imsvt.video_qos_precondition_supported_bool", false);
@@ -693,13 +944,30 @@ public final class Config {
         b.putBoolean("imsemergency.emergency_qos_precondition_supported_bool", false);
         b.putBoolean("imsvoice.prack_supported_for_18x_bool", true);
         b.putInt("imsvoice.mo_call_request_timeout_millis_int", 0);
+        b.putInt("imsvoice.audio_rtp_inactivity_timer_millis_int", 20000);
+        b.putInt("imsvoice.audio_rtcp_inactivity_timer_millis_int", 20000);
+        b.putIntArray("imsvoice.audio_inactivity_call_end_reasons_int_array", new int[] { 0, 2, 4 });
+        b.putInt("imsvoice.session_refresher_type_int", 1);
         b.putInt("ims.request_uri_type_int", 1);
+        b.putInt("ims.sip_preferred_transport_int", 0);
         String imsDomain = buildImsDomain(plmn);
         if (!imsDomain.isEmpty()) {
             b.putString("ims.phone_context_domain_name_string", imsDomain);
         }
         b.putInt("ims.ipv4_sip_mtu_size_cellular_int", sipMtu);
         b.putInt("ims.ipv6_sip_mtu_size_cellular_int", sipMtu);
+        b.putInt("ims.sip_timer_t1_millis_int", 2000);
+        b.putInt("ims.sip_timer_t2_millis_int", 16000);
+        b.putInt("ims.sip_timer_t4_millis_int", 17000);
+        b.putInt("ims.sip_timer_b_millis_int", 128000);
+        b.putInt("ims.sip_timer_c_millis_int", 210000);
+        b.putInt("ims.sip_timer_d_millis_int", 130000);
+        b.putInt("ims.sip_timer_f_millis_int", 128000);
+        b.putInt("ims.sip_timer_h_millis_int", 128000);
+        b.putInt("ims.sip_timer_j_millis_int", 128000);
+        b.putInt("ims.registration_expiry_timer_sec_int", 600000);
+        b.putInt("ims.registration_retry_base_timer_millis_int", 30000);
+        b.putInt("ims.registration_retry_max_timer_millis_int", 1800000);
 
         PersistableBundle payloadTypes = new PersistableBundle();
         payloadTypes.putIntArray("imsvoice.evs_payload_type_int_array", new int[0]);

@@ -7,8 +7,10 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.telecom.TelecomManager;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.util.Log;
@@ -77,6 +79,7 @@ public class BootReapplyJobService extends JobService {
     @Override
     public boolean onStartJob(final JobParameters params) {
         final Context app = getApplicationContext();
+        Config.migratePrefsIfNeeded(app);
         if (!Config.prefs(app).getBoolean(Config.K_BOOT, false)
                 || !Config.hasAnyEnabledSimPref(app)
                 || Config.isBootAlreadyApplied(app)) {
@@ -90,6 +93,11 @@ public class BootReapplyJobService extends JobService {
                 try {
                     if (!Adb.isWifiConnected(app)) {
                         Log.d(VolteInstrumentation.TAG, "BootReapplyJobService: Wi-Fi not active yet, rescheduling");
+                        needsReschedule = true;
+                        return;
+                    }
+                    if (isCallActive(app)) {
+                        Log.i(VolteInstrumentation.TAG, "BootReapplyJobService: call active, deferring reapply");
                         needsReschedule = true;
                         return;
                     }
@@ -136,6 +144,12 @@ public class BootReapplyJobService extends JobService {
                     }
 
                     Broker.grantSelfPermissions(app);
+
+                    if (isCallActive(app)) {
+                        Log.i(VolteInstrumentation.TAG, "BootReapplyJobService: call became active, deferring reapply");
+                        needsReschedule = true;
+                        return;
+                    }
 
                     if (ApplyMode.isDetached()) {
                         // Mark before detached am instrument force-stops our process on Android 12-13
@@ -198,6 +212,27 @@ public class BootReapplyJobService extends JobService {
         if (w != null) w.interrupt();
         // Reschedule if Wi-Fi dropped before boot re-apply finished
         return !Config.isBootAlreadyApplied(getApplicationContext());
+    }
+
+    private static boolean isCallActive(Context app) {
+        try {
+            AudioManager am = app.getSystemService(AudioManager.class);
+            if (am != null) {
+                int mode = am.getMode();
+                if (mode == AudioManager.MODE_IN_CALL
+                        || mode == AudioManager.MODE_IN_COMMUNICATION
+                        || mode == AudioManager.MODE_RINGTONE) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
+            TelecomManager tm = app.getSystemService(TelecomManager.class);
+            if (tm != null && tm.isInCall()) {
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     private List<SubscriptionInfo> waitForTargetSims(Context app, long timeoutMs) {

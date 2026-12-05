@@ -4,7 +4,7 @@
 
 **在 Google Pixel 6–11 上一键开启 VoLTE、VoWiFi、VoNR（5G 通话）、5G SA 并自动写入运营商 APN 配置 —— 无需 Root、无需电脑、无需安装第三方 Shizuku。**
 
-📦 下载：**[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
+📦 下载：**[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)** &nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/4plashy-disprized/pixel-ims-apn-tuner"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/refs/heads/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="48" align="absmiddle"></a>
 
 ---
 
@@ -18,7 +18,7 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 - 部分运营商还会校验手机上报的 SIP `User-Agent` 标识，**拒绝未认证的 Google Pixel 注册 IMS**（尽管 Pixel 6–10 的三星 Shannon 基带以及 Pixel 11 的联发科 M90 / AOSP `ImsStack` 在硬件与协议上完全兼容）。
 
 **Pixel IMS & APN Tuner** 用一个仅约 800 KB 的独立应用彻底解决以上问题：
-1. **内置覆盖 737 个运营商配置文件（461 家基础运营商 + 276 家按 `SPN` / `GID1` / `IMSI` 匹配的虚拟运营商 MVNO）的 `CARRIER_DB` 数据库**（提取自旗舰 **Samsung Galaxy S26** 固件）：自动写入永久生效的 **Internet、IMS、MMS、XCAP APN**（防止 3G 下 30 分钟锁死），并同步配置运营商专属 `XCAP`/`BSF` 服务器与端口、三方 VoLTE 会议通话地址、IMS 短信/USSD 及 SIP 计时器。
+1. **内置覆盖 848 个运营商配置文件（546 家基础运营商 + 302 家按 `SPN` / `GID1` / `IMSI` 匹配的虚拟运营商 MVNO，含 GSMA TS.32 `ts32profileupdate.json` 增量配置）的 `CARRIER_DB` 数据库**（提取自旗舰 **Samsung Galaxy S26** 固件）：自动写入永久生效的 **Internet、IMS、MMS、XCAP APN**（防止 3G 下 30 分钟锁死），并同步配置运营商专属 `XCAP`/`BSF` 服务器与端口、三方 VoLTE 会议通话地址、IMS 短信/USSD、通话保持 `RTCP`/`RTP` 防掉线、`SIP`/`IPsec`/`GRUU`（适配 Pixel 11）及 SIP 事务与 `reg_expires` 计时器。
 2. **一键解锁 VoLTE、VoWiFi、VoNR、5G SA、ViLTE 视频通话与跨卡备份通话**，并支持启用 **Samsung S26 (Shannon) IMS User-Agent**（含 75 家严格运营商的专属模板）。
 3. **免 Root、免电脑、免 Shizuku** —— 手机银行、微信/支付宝支付、Google Wallet 以及系统 OTA 升级均不受任何影响。
 
@@ -54,9 +54,9 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 
 #### SIM 卡卡片上的状态说明
 
-- **`CARRIER_DB: ...`** —— 已在内置的 737 个运营商配置文件数据库（`461` 家 MNO + `276` 家 MVNO）中匹配到你的 SIM 卡（`LTE_WIFI` 表示同时支持 VoLTE 与 VoWiFi；`LTE_ONLY` 表示仅支持 VoLTE；`, EVS` 表示支持 3GPP EVS HD+ 超清通话；`, USSI` 表示支持 IMS USSD；`, MVNO` 表示按 `SPN` / `GID1` / `IMSI` 命中虚拟运营商规则）。
+- **`CARRIER_DB: ...`** —— 已在内置的 848 个运营商配置文件数据库（`546` 家 MNO + `302` 家 MVNO）中匹配到你的 SIM 卡（`LTE_WIFI` 表示同时支持 VoLTE 与 VoWiFi；`LTE_ONLY` 表示仅支持 VoLTE；`, EVS` 表示支持 3GPP EVS HD+ 超清通话；`, USSI` 表示支持 IMS USSD；`, ePDG` 表示包含三星 S26 `Iwlan` / `ePDG` IKEv2 稳定配置；`, MVNO` 表示按 `SPN` / `GID1` / `IMSI` 命中虚拟运营商规则）。
 - **`不在 CARRIER_DB 中（保留 Pixel 默认 APN）`** —— 数据库未收录或该卡已获 Google 原生认证；原有 APN 不会被改动，你依然可以自由勾选开启各项 IMS / 5G 功能。
-- **`IMS：已注册` / `未注册`** —— 最核心的成功标志。显示 **「已注册」** 代表手机已连上运营商语音核心网，可正常进行 4G/5G/Wi‑Fi 高清通话。
+- **`IMS：已注册 (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `未注册`** —— 最核心的成功标志（通过 `RegistrationCallback` 实时显示当前注册制式）。显示 **「已注册」** 代表手机已连上运营商语音核心网。
 - **`系统当前生效：...`** —— 直接从 Android 系统 `CarrierConfigLoader` 读取当前真实生效的功能项。
 - **灰色锁定的 `(系统配置)` 复选框** —— 当某项功能在 Google 原厂配置中原本就已开启时，应用会自动保护它不被误关，同时允许你补齐缺失的功能（如 5G 或 VoWiFi）。
 
@@ -65,7 +65,7 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 | 选项 | 通俗解释与开启建议 |
 | :--- | :--- |
 | **VoLTE（4G 通话）** | 通过 4G LTE 网络进行高清语音通话，接通快、不断网、不回落 2G/3G。**强烈建议始终开启。** |
-| **VoWiFi（Wi‑Fi 通话 + 状态栏图标）** | 在地下室、室内弱信号区或境外漫游时，只要连上 Wi‑Fi 就能按普通电话拨打/接听语音和收发短信（默认设为 **Wi‑Fi 优先**，同时保留 SIM 设置中的手动选择）。*仅在运营商支持 VoWiFi 时开启（数据库内运营商已自动按需勾选）。* |
+| **VoWiFi（Wi‑Fi 通话 + 状态栏图标）** | 在地下室、室内弱信号区或境外漫游时，只要连上 Wi‑Fi 就能按普通电话拨打/接听语音和收发短信（默认设为 **Wi‑Fi 优先**，同时保留 SIM 设置中的手动选择，并按需下发三星 S26 `epdg_apns_conf.xml` 的 **`214` 组 `Iwlan` / `ePDG` IKEv2 参数：专用/宿主 ePDG 域名与 IP、`DEVICE_IDENTITY` IMEI、`MODP 3072/4096` DH 组 + Child SA PFS 及 IKE/ESP 重协商定时器，且绝不覆盖 Google 原生已认证 VoWiFi 的运营商配置**）。*仅在运营商支持 VoWiFi 时开启（数据库内运营商已自动按需勾选）。* |
 | **VoNR（5G 通话）** | 通话时直接驻留在 5G 网络，无需回落到 4G。 |
 | **5G（NSA / SA + NR 信号阈值）** | 在 Android 侧同时启用 **5G NSA 与 5G SA**（`[1, 2]`），打通 `USER` / `CARRIER` 的 NR 网络位掩码与 5G NSA 双连接（`EN-DC`），防止未开启 VoNR 时 IMS 协议栈自动关闭 5G SA（`ims.sa_disable_policy_int = 0`），并将状态栏 **5G 信号格数显示门限（`SS-RSRP`）** 对齐到标准 4G LTE 刻度（由 `-111` dBm 即显示 0 格的原厂 `[-110, -90, -80, -65]` dBm 调整为 `[-128, -118, -108, -98]` dBm）。 |
 | **来自 CARRIER_DB 的 APN 配置文件（Internet、IMS、MMS、XCAP）** | 自动写入源自三星 S26 的权威运营商 APN（含移动上网 `Internet`、彩信 `MMS`、防止 3G 下锁死 30 分钟的 `IMS`、补充业务 `XCAP`，以及 Android 13–17 IPv4/IPv6 同步 L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）。**永久保存在系统中，重启手机也不会丢失。** |
@@ -160,7 +160,7 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 <summary><b>脚本所需的输入文件与获取方式</b></summary>
 
 1. **Google Pixel 文件**（`./firmware/pixel/CarrierSettings/`）：`carrier_list.pb`、`others.pb` 及所有 `*.pb` —— 可免 Root 直接通过 USB ADB 从任意 Pixel 手机提取（`adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings`），或从 Google 官方工厂镜像（[developers.google.com/android/images](https://developers.google.com/android/images)）解包 `product.img` 获取。
-2. **Samsung One UI（猎户座 Exynos / Shannon 基带机型）文件**（`./firmware/samsung/`）：`/system/etc/apns-conf.xml`、可选的 `/system/build.prop`，以及 `/system/priv-app/imsservice/imsservice.apk` 内 `res/raw/` 目录下的 `mnomap.json`、`imsswitch.json`、`imsprofile.json`、`globalsettings.json` —— 可免 Root 直接从猎户座版三星 Galaxy（如 S24/S25/S26 `B` 版）执行 `adb pull` 并 `unzip` 提取，或使用 `Bifrost` / `samloader` 下载官方固件（如 `SM-S942B`）解包 `system.img` 提取。
+2. **Samsung One UI（猎户座 Exynos / Shannon 基带机型）文件**（`./firmware/samsung/`）：`/system/etc/apns-conf.xml`、可选的 `ts32profileupdate.json`、`/system/etc/epdg_apns_conf.xml` 与 `/system/build.prop`，以及 `/system/priv-app/imsservice/imsservice.apk` 内 `res/raw/` 目录下的 `mnomap.json`、`imsswitch.json`、`imsprofile.json`、`globalsettings.json` —— 可免 Root 直接从猎户座版三星 Galaxy（如 S24/S25/S26 `B` 版）执行 `adb pull` 并 `unzip` 提取，或使用 `Bifrost` / `samloader` 下载官方固件（如 `SM-S942B`）解包 `system.img` 提取。
 3. **运行生成并重新打包：** `./generate-carrier-db.py --update && ./build.sh` *（`./firmware/` 已加入 `.gitignore`，切勿将原始固件文件提交到 Git 仓库）。*
 </details>
 

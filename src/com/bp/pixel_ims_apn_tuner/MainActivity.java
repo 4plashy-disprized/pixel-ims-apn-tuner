@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Config.migratePrefsIfNeeded(this);
         setTitle(getString(R.string.app_name));
 
         ScrollView sv = new ScrollView(this);
@@ -450,9 +451,11 @@ public class MainActivity extends Activity {
         if (Boolean.TRUE.equals(adbOk)) {
             ImsQueryTool.SlotStatus st = slotLive.get(subId);
             if (st != null) {
-                c.addView(text(
-                        getString(st.imsRegistered ? R.string.ims_live_reg : R.string.ims_live_unreg),
-                        13, true, st.imsRegistered ? accentOk() : accentWarn()));
+                String imsLabel = getString(st.imsRegistered ? R.string.ims_live_reg : R.string.ims_live_unreg);
+                if (st.imsRegistered && !st.imsRegTech.isEmpty()) {
+                    imsLabel = imsLabel + " (" + st.imsRegTech + ")";
+                }
+                c.addView(text(imsLabel, 13, true, st.imsRegistered ? accentOk() : accentWarn()));
                 if (st.hasConfig) {
                     String active = st.formatActiveFeatures(getString(R.string.eff_cfg_none));
                     c.addView(text(getString(R.string.eff_cfg_fmt, active), 12, false, muted()));
@@ -596,12 +599,11 @@ public class MainActivity extends Activity {
         applyBtn.setEnabled(Boolean.TRUE.equals(adbOk) && !busy);
         applyBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                p.edit()
+                SharedPreferences.Editor ed = p.edit()
                         .putBoolean(Config.keyVolte(subId),      cbVolte.isChecked())
                         .putBoolean(Config.keyVowifi(subId),     cbVowifi.isChecked())
                         .putBoolean(Config.keyVonr(subId),       cbVonr.isChecked())
                         .putBoolean(Config.keySa(subId),         cbSa.isChecked())
-                        .putBoolean(Config.keyApn(subId),        cbApn.isChecked())
                         .putBoolean(Config.keyS26Ua(subId),      cbS26Ua.isChecked())
                         .putBoolean(Config.keyEvs(subId),        cbEvs.isChecked())
                         .putBoolean(Config.keyVt(subId),         cbVt.isChecked())
@@ -610,8 +612,13 @@ public class MainActivity extends Activity {
                         .putBoolean(Config.keyUssdIms(subId),    cbUssdIms.isChecked())
                         .putBoolean(Config.keyCrossSim(subId),   cbCrossSim.isChecked())
                         .putBoolean(Config.keyLtePlus(subId),    cbLtePlus.isChecked())
-                        .putBoolean(Config.keyAllowApn(subId),   cbAllowApn.isChecked())
-                        .apply();
+                        .putBoolean(Config.keyAllowApn(subId),   cbAllowApn.isChecked());
+                if (lockApn) {
+                    ed.remove(Config.keyApn(subId));
+                } else {
+                    ed.putBoolean(Config.keyApn(subId), cbApn.isChecked());
+                }
+                ed.apply();
                 applySim(subId, slot);
             }
         });
@@ -736,6 +743,8 @@ public class MainActivity extends Activity {
         final boolean expectIms = p.getBoolean(Config.keyVolte(subId), true)
                 || p.getBoolean(Config.keyVowifi(subId), false)
                 || p.getBoolean(Config.keyVonr(subId), false);
+        final boolean preferWifi = p.getBoolean(Config.keyVowifi(subId), false)
+                && Adb.isWifiConnected(this);
         new Thread(new Runnable() {
             @Override public void run() {
                 final Broker.Result r = Broker.apply(MainActivity.this, subId, slot, true, null, false);
@@ -751,7 +760,7 @@ public class MainActivity extends Activity {
                             slotLive.remove(subId);
                             pollingSubs.add(subId);
                             render();
-                            pollImsAfterApply(subId, expectIms, gen);
+                            pollImsAfterApply(subId, expectIms, preferWifi, gen);
                         } else {
                             render();
                         }
@@ -772,7 +781,8 @@ public class MainActivity extends Activity {
      * Non-blocking background IMS & effective CarrierConfig status poll after fast Apply so the UI
      * stays responsive even for data-only / roaming SIMs whose IMS cannot register.
      */
-    private void pollImsAfterApply(final int subId, final boolean expectIms, final int gen) {
+    private void pollImsAfterApply(final int subId, final boolean expectIms,
+                                   final boolean preferWifi, final int gen) {
         final long[] delaysMs = expectIms ? new long[] { 5_000L, 7_000L } : new long[] { 2_000L };
         new Thread(new Runnable() {
             @Override public void run() {
@@ -801,6 +811,27 @@ public class MainActivity extends Activity {
                                 render();
                             }
                         });
+                        // If VoWiFi was requested and cellular VoLTE registered first while the
+                        // IWLAN ePDG tunnel is still coming up, quietly refresh once more at +4s.
+                        if (matched && expectIms && preferWifi && st != null && "VoLTE".equals(st.imsRegTech)) {
+                            try { Thread.sleep(4_000L); } catch (InterruptedException e) { return; }
+                            if (destroyed || !visible || busy) return;
+                            final List<SubscriptionInfo> subs2 = getActiveSims();
+                            if (subs2 != null && !subs2.isEmpty()) {
+                                final Map<Integer, ImsQueryTool.SlotStatus> result2 =
+                                        Broker.querySlotStatus(MainActivity.this, subs2);
+                                if (!result2.isEmpty()) {
+                                    ui.post(new Runnable() {
+                                        @Override public void run() {
+                                            Integer curGen = pollGen.get(subId);
+                                            if (curGen == null || curGen != gen) return;
+                                            slotLive.putAll(result2);
+                                            render();
+                                        }
+                                    });
+                                }
+                            }
+                        }
                         return;
                     }
                 }
@@ -835,7 +866,7 @@ public class MainActivity extends Activity {
                         busy = false;
                         slotLive.remove(subId);
                         if (r.ims != null) {
-                            slotLive.put(subId, ImsQueryTool.SlotStatus.fromImsOnly(r.ims));
+                            slotLive.put(subId, ImsQueryTool.SlotStatus.fromImsOnly(r.ims, r.imsTech));
                         }
                         log(getString(r.ok ? R.string.result_ok : R.string.result_fail, r.text));
                         render();
@@ -876,12 +907,11 @@ public class MainActivity extends Activity {
         boolean defVt      = base.vt;
         boolean defUssdIms = inDb ? dbEntry.ussi : base.ussdIms;
 
-        p.edit()
+        SharedPreferences.Editor ed = p.edit()
                 .putBoolean(Config.keyVolte(subId),      lockVolte  ? true  : p.getBoolean(Config.keyVolte(subId), defVolte))
                 .putBoolean(Config.keyVowifi(subId),     lockVowifi ? true  : p.getBoolean(Config.keyVowifi(subId), defVowifi))
                 .putBoolean(Config.keyVonr(subId),       lockVonr   ? true  : p.getBoolean(Config.keyVonr(subId), defVonr))
                 .putBoolean(Config.keySa(subId),         lockSa     ? true  : p.getBoolean(Config.keySa(subId), defSa))
-                .putBoolean(Config.keyApn(subId),        lockApn    ? false : p.getBoolean(Config.keyApn(subId), defApn))
                 .putBoolean(Config.keyS26Ua(subId),      p.getBoolean(Config.keyS26Ua(subId), defS26Ua))
                 .putBoolean(Config.keyEvs(subId),        p.getBoolean(Config.keyEvs(subId), defEvs))
                 .putBoolean(Config.keyVt(subId),         p.getBoolean(Config.keyVt(subId), defVt))
@@ -890,8 +920,13 @@ public class MainActivity extends Activity {
                 .putBoolean(Config.keyUssdIms(subId),    p.getBoolean(Config.keyUssdIms(subId), defUssdIms))
                 .putBoolean(Config.keyCrossSim(subId),   p.getBoolean(Config.keyCrossSim(subId), false))
                 .putBoolean(Config.keyLtePlus(subId),    p.getBoolean(Config.keyLtePlus(subId), true))
-                .putBoolean(Config.keyAllowApn(subId),   p.getBoolean(Config.keyAllowApn(subId), true))
-                .apply();
+                .putBoolean(Config.keyAllowApn(subId),   p.getBoolean(Config.keyAllowApn(subId), true));
+        if (lockApn) {
+            ed.remove(Config.keyApn(subId));
+        } else {
+            ed.putBoolean(Config.keyApn(subId), p.getBoolean(Config.keyApn(subId), defApn));
+        }
+        ed.apply();
     }
 
     private void applyAllSims(final List<SubscriptionInfo> sims) {
@@ -899,16 +934,20 @@ public class MainActivity extends Activity {
         busy = true;
         final Map<Integer, Integer> gens = new HashMap<>();
         final Map<Integer, Boolean> expects = new HashMap<>();
+        final Map<Integer, Boolean> preferWifis = new HashMap<>();
         final SharedPreferences p = Config.prefs(this);
+        final boolean wifiUp = Adb.isWifiConnected(this);
         for (SubscriptionInfo si : sims) {
             ensureSimResolvedPrefsSaved(si);
             int subId = si.getSubscriptionId();
             pollingSubs.remove(subId);
             gens.put(subId, nextPollGen(subId));
+            boolean wantVowifi = p.getBoolean(Config.keyVowifi(subId), false);
             boolean expectIms = p.getBoolean(Config.keyVolte(subId), true)
-                    || p.getBoolean(Config.keyVowifi(subId), false)
+                    || wantVowifi
                     || p.getBoolean(Config.keyVonr(subId), false);
             expects.put(subId, expectIms);
+            preferWifis.put(subId, wantVowifi && wifiUp);
         }
         render();
         log(getString(R.string.applying_all));
@@ -961,8 +1000,9 @@ public class MainActivity extends Activity {
                         for (Integer subId : okSubs) {
                             Integer g = gens.get(subId);
                             Boolean exp = expects.get(subId);
+                            Boolean pw = preferWifis.get(subId);
                             if (g != null && exp != null) {
-                                pollImsAfterApply(subId, exp, g);
+                                pollImsAfterApply(subId, exp, Boolean.TRUE.equals(pw), g);
                             }
                         }
                     }

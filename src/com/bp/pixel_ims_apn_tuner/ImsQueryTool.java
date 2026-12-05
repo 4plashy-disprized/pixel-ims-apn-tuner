@@ -3,14 +3,24 @@ package com.bp.pixel_ims_apn_tuner;
 import android.content.Context;
 import android.os.IBinder;
 import android.os.PersistableBundle;
+import android.telephony.AccessNetworkConstants;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
+import android.telephony.ims.ImsMmTelManager;
+import android.telephony.ims.ImsReasonInfo;
+import android.telephony.ims.ImsRegistrationAttributes;
+import android.telephony.ims.RegistrationManager;
 
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Lightweight CLI tool executed via `CLASSPATH=<apk> app_process /system/bin ...ImsQueryTool`
@@ -20,6 +30,29 @@ import java.util.List;
 public final class ImsQueryTool {
 
     private static final String SHELL_PKG = "com.android.shell";
+    private static final long REG_CALLBACK_TIMEOUT_MS = 1_000L;
+
+    private static final int REG_TECH_NONE      = readRegTechConstant("REGISTRATION_TECH_NONE", -1);
+    private static final int REG_TECH_LTE       = readRegTechConstant("REGISTRATION_TECH_LTE", 0);
+    private static final int REG_TECH_IWLAN     = readRegTechConstant("REGISTRATION_TECH_IWLAN", 1);
+    private static final int REG_TECH_CROSS_SIM = readRegTechConstant("REGISTRATION_TECH_CROSS_SIM", 2);
+    private static final int REG_TECH_NR        = readRegTechConstant("REGISTRATION_TECH_NR", 3);
+    private static final int REG_TECH_3G        = readRegTechConstant("REGISTRATION_TECH_3G", 4);
+
+    private static final Executor DIRECT_EXECUTOR = new Executor() {
+        @Override public void execute(Runnable r) { r.run(); }
+    };
+
+    /** Point-in-time IMS registration state and active radio technology label. */
+    public static final class RegState {
+        public final boolean registered;
+        public final String tech;
+
+        public RegState(boolean registered, String tech) {
+            this.registered = registered;
+            this.tech = tech != null ? tech : "";
+        }
+    }
 
     private static final String[] EFFECTIVE_KEYS = new String[] {
             "carrier_volte_available_bool",
@@ -40,6 +73,7 @@ public final class ImsQueryTool {
     /** Live IMS registration and effective CarrierConfig flags read from ICarrierConfigLoader. */
     public static final class SlotStatus {
         public final boolean imsRegistered;
+        public final String imsRegTech;
         public final boolean hasConfig;
         public final boolean volte;
         public final boolean vowifi;
@@ -54,11 +88,12 @@ public final class ImsQueryTool {
         public final boolean s26Ua;
         public final boolean evs;
 
-        public SlotStatus(boolean imsRegistered, boolean hasConfig,
+        public SlotStatus(boolean imsRegistered, String imsRegTech, boolean hasConfig,
                           boolean volte, boolean vowifi, boolean vonr, boolean sa,
                           boolean vt, boolean wfcRoaming, boolean ut, boolean ussi,
                           boolean crossSim, boolean ltePlus, boolean s26Ua, boolean evs) {
             this.imsRegistered = imsRegistered;
+            this.imsRegTech = imsRegTech != null ? imsRegTech : "";
             this.hasConfig = hasConfig;
             this.volte = volte;
             this.vowifi = vowifi;
@@ -75,13 +110,21 @@ public final class ImsQueryTool {
         }
 
         public static SlotStatus fromImsOnly(boolean imsRegistered) {
-            return new SlotStatus(imsRegistered, false,
+            return fromImsOnly(imsRegistered, "");
+        }
+
+        public static SlotStatus fromImsOnly(boolean imsRegistered, String imsRegTech) {
+            return new SlotStatus(imsRegistered, imsRegTech, false,
                     false, false, false, false, false, false, false, false, false, false, false, false);
         }
 
         public static SlotStatus parse(boolean imsRegistered, String cfgSpec) {
+            return parse(imsRegistered, "", cfgSpec);
+        }
+
+        public static SlotStatus parse(boolean imsRegistered, String imsRegTech, String cfgSpec) {
             if (cfgSpec == null || cfgSpec.isEmpty()) {
-                return fromImsOnly(imsRegistered);
+                return fromImsOnly(imsRegistered, imsRegTech);
             }
             boolean volte = false, vowifi = false, vonr = false, sa = false;
             boolean vt = false, wfcRoaming = false, ut = false, ussi = false, crossSim = false, ltePlus = false, s26Ua = false, evs = false;
@@ -105,7 +148,7 @@ public final class ImsQueryTool {
                     case "evs":       evs = v; break;
                 }
             }
-            return new SlotStatus(imsRegistered, true,
+            return new SlotStatus(imsRegistered, imsRegTech, true,
                     volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim, ltePlus, s26Ua, evs);
         }
 
@@ -192,8 +235,11 @@ public final class ImsQueryTool {
     }
 
     private static void emitSlotStatus(int subId, int slot) {
-        boolean reg = checkImsRegistered(subId, slot);
-        System.out.println("IMS:" + subId + ":" + reg);
+        RegState rs = queryImsRegistration(subId, slot);
+        System.out.println("IMS:" + subId + ":" + rs.registered);
+        if (!rs.tech.isEmpty()) {
+            System.out.println("TECH:" + subId + ":" + rs.tech);
+        }
         PersistableBundle cfg = readEffectiveCarrierConfig(subId);
         if (cfg != null) {
             System.out.println("CFG:" + subId + ":" + encodeEffectiveConfig(cfg));
@@ -307,6 +353,128 @@ public final class ImsQueryTool {
             if (v == 2) return true;
         }
         return false;
+    }
+
+    private static int readRegTechConstant(String fieldName, int fallback) {
+        try {
+            return Class.forName("android.telephony.ims.stub.ImsRegistrationImplBase")
+                    .getField(fieldName).getInt(null);
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    /**
+     * Initializes TelephonyFrameworkInitializer's TelephonyServiceManager when running in a bare
+     * `app_process` JVM where SystemServiceRegistry has not run yet. No-op inside an app process.
+     */
+    private static void ensureTelephonyServiceManager() {
+        try {
+            Class<?> tfi = Class.forName("android.telephony.TelephonyFrameworkInitializer");
+            Method get = tfi.getDeclaredMethod("getTelephonyServiceManager");
+            get.setAccessible(true);
+            if (get.invoke(null) == null) {
+                Class<?> tsm = Class.forName("android.os.TelephonyServiceManager");
+                Constructor<?> ctor = tsm.getDeclaredConstructor();
+                ctor.setAccessible(true);
+                Method set = tfi.getDeclaredMethod("setTelephonyServiceManager", tsm);
+                set.setAccessible(true);
+                set.invoke(null, ctor.newInstance());
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static String resolveRegTechLabel(ImsRegistrationAttributes attr) {
+        if (attr == null) return "";
+        int rawTech = REG_TECH_NONE;
+        try {
+            Object v = attr.getClass().getMethod("getRegistrationTechnology").invoke(attr);
+            if (v instanceof Integer) rawTech = (Integer) v;
+        } catch (Throwable ignored) {}
+
+        int flags = 0;
+        try {
+            flags = attr.getAttributeFlags();
+        } catch (Throwable ignored) {}
+        boolean epdgOverCell = (flags & ImsRegistrationAttributes.ATTR_EPDG_OVER_CELL_INTERNET) != 0;
+
+        if (rawTech == REG_TECH_CROSS_SIM || (rawTech == REG_TECH_IWLAN && epdgOverCell)) {
+            return "Cross-SIM";
+        }
+        if (rawTech == REG_TECH_IWLAN) return "VoWiFi";
+        if (rawTech == REG_TECH_NR)    return "VoNR";
+        if (rawTech == REG_TECH_LTE)   return "VoLTE";
+        if (rawTech == REG_TECH_3G)    return "3G";
+
+        try {
+            if (attr.getTransportType() == AccessNetworkConstants.TRANSPORT_TYPE_WLAN) {
+                return epdgOverCell ? "Cross-SIM" : "VoWiFi";
+            }
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    private static final class OneShotRegCallback extends RegistrationManager.RegistrationCallback {
+        private final AtomicReference<RegState> observed;
+        private final CountDownLatch latch;
+
+        OneShotRegCallback(AtomicReference<RegState> observed, CountDownLatch latch) {
+            this.observed = observed;
+            this.latch = latch;
+        }
+
+        @Override
+        public void onRegistered(ImsRegistrationAttributes attributes) {
+            observed.set(new RegState(true, resolveRegTechLabel(attributes)));
+            latch.countDown();
+        }
+
+        @Override
+        public void onRegistering(ImsRegistrationAttributes attributes) {
+            observed.compareAndSet(null, new RegState(false, ""));
+            latch.countDown();
+        }
+
+        @Override
+        public void onUnregistered(ImsReasonInfo info) {
+            observed.set(new RegState(false, ""));
+            latch.countDown();
+        }
+    }
+
+    /**
+     * Queries live IMS registration state and active radio technology (VoLTE / VoWiFi / VoNR /
+     * Cross-SIM / 3G) via a one-shot {@link RegistrationManager.RegistrationCallback} on
+     * {@link ImsMmTelManager}, falling back to {@link #checkImsRegistered(int, int)} if unavailable.
+     */
+    public static RegState queryImsRegistration(int subId, int slot) {
+        if (subId <= 0 || subId == Integer.MAX_VALUE) {
+            return new RegState(false, "");
+        }
+        ensureTelephonyServiceManager();
+        ImsMmTelManager mmTel = null;
+        OneShotRegCallback callback = null;
+        try {
+            Method create = ImsMmTelManager.class.getMethod("createForSubscriptionId", int.class);
+            mmTel = (ImsMmTelManager) create.invoke(null, subId);
+            if (mmTel != null) {
+                AtomicReference<RegState> observed = new AtomicReference<>(null);
+                CountDownLatch latch = new CountDownLatch(1);
+                callback = new OneShotRegCallback(observed, latch);
+                mmTel.registerImsRegistrationCallback(DIRECT_EXECUTOR, callback);
+                latch.await(REG_CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                RegState rs = observed.get();
+                if (rs != null) {
+                    return rs;
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (mmTel != null && callback != null) {
+                try { mmTel.unregisterImsRegistrationCallback(callback); } catch (Throwable ignored) {}
+            }
+        }
+        return new RegState(checkImsRegistered(subId, slot), "");
     }
 
     /**

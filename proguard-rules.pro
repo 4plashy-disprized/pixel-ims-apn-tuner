@@ -9,8 +9,8 @@
 -dontwarn dalvik.system.**
 -dontwarn sun.misc.**
 
-# App entry points (Activity, BroadcastReceivers, Instrumentation)
--keep public class com.bp.pixel_ims_apn_tuner.** { *; }
+# App entry points and internal callbacks (Activity, BroadcastReceivers, Instrumentation, ImsQueryTool)
+-keep class com.bp.pixel_ims_apn_tuner.** { *; }
 
 # HiddenApiBypass relies on exact field layout & MethodHandle stubs
 -keep class org.lsposed.hiddenapibypass.** { *; }

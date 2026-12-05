@@ -4,7 +4,7 @@
 
 **Google Pixel 6〜11 で VoLTE・VoWiFi・VoNR（5G 通話）・5G SA の有効化とキャリア APN プロファイルの自動設定を行うスタンドアロンアプリ — Root 不要・PC 不要・外部ツール（Shizuku）不要。**
 
-📦 ダウンロード：**[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
+📦 ダウンロード：**[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)** &nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/4plashy-disprized/pixel-ims-apn-tuner"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/refs/heads/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="48" align="absmiddle"></a>
 
 ---
 
@@ -18,7 +18,7 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 - 一部の通信事業者は SIP `User-Agent` を判定して **未認証の Google Pixel を拒否する**（Pixel 6〜10 の Samsung Shannon モデムおよび Pixel 11 の MediaTek M90 / AOSP `ImsStack` は完全互換であるにもかかわらず）。
 
 **Pixel IMS & APN Tuner** は、これらを単体の軽量アプリ（約 800 KB）だけで解決します。
-1. **737 プロファイル（461 MNO + `SPN` / `GID1` / `IMSI` 判定の 276 MVNO）収録の内蔵 `CARRIER_DB`**（**Samsung Galaxy S26** ファームウェア由来）：3G ロックを防止する永続 APN（`Internet` / `IMS` / `MMS` / `XCAP`）に加え、キャリア別 `XCAP`/`BSF` サーバー・ポート、VoLTE 三者通話 URI、IMS 上の SMS/USSD、SIP タイマーを自動構成します。
+1. **848 プロファイル（546 MNO + `SPN` / `GID1` / `IMSI` 判定の 302 MVNO、GSMA TS.32 `ts32profileupdate.json` 差分を含む）収録の内蔵 `CARRIER_DB`**（**Samsung Galaxy S26** ファームウェア由来）：3G ロックを防止する永続 APN（`Internet` / `IMS` / `MMS` / `XCAP`）に加え、キャリア別 `XCAP`/`BSF` サーバー・ポート、VoLTE 三者通話 URI、IMS 上の SMS/USSD、保留通話の `RTCP`/`RTP` 切断保護、`SIP`/`IPsec`/`GRUU`（Pixel 11 向け）、SIP トランザクション・`reg_expires` タイマーを自動構成します。
 2. **VoLTE・VoWiFi・VoNR・5G SA・ViLTE・バックアップ通話を解放**し、必要に応じて **Samsung S26 (Shannon) の IMS User-Agent**（厳格な 75 キャリア向けの専用プロファイルを含む）を設定します。
 3. **Root・PC・Shizuku すべて不要** — Google ウォレット（おサイフケータイ / タッチ決済）、銀行アプリ、Android のシステムアップデートもそのまま通常通り利用できます。
 
@@ -54,8 +54,8 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 
 #### SIM カード内のステータス表示
 
-- **`CARRIER_DB: ...`** — 内蔵の 737 プロファイル DB（`461` MNO + `276` MVNO）に一致したことを示します（`LTE_WIFI` = VoLTE・VoWiFi 両対応、`LTE_ONLY` = VoLTE のみ対応、`, EVS` = 3GPP EVS HD+ 通話対応、`, USSI` = IMS 経由 USSD 対応、`, MVNO` = `SPN` / `GID1` / `IMSI` による格安 SIM / MVNO 一致）。
-- **`IMS: 登録済み` / `未登録`** — キャリアの音声サーバー（IMS）に正常に接続されているかどうかのリアルタイム表示です。
+- **`CARRIER_DB: ...`** — 内蔵の 848 プロファイル DB（`546` MNO + `302` MVNO）に一致したことを示します（`LTE_WIFI` = VoLTE・VoWiFi 両対応、`LTE_ONLY` = VoLTE のみ対応、`, EVS` = 3GPP EVS HD+ 通話対応、`, USSI` = IMS 経由 USSD 対応、`, ePDG` = Samsung S26 `Iwlan` / `ePDG` IKEv2 プロファイル対応、`, MVNO` = `SPN` / `GID1` / `IMSI` による格安 SIM / MVNO 一致）。
+- **`IMS: 登録済み (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `未登録`** — キャリアの音声サーバー（IMS）への接続状態と現在の無線方式をリアルタイム表示します。
 - **`システム有効設定: ...`** — Android の `CarrierConfigLoader` から実際に有効になっているフラグを読み取って表示します。
 - **グレー表示の `(システムプロファイル)`** — Google 標準プロファイルで最初から有効な機能を誤操作でオフにしないよう保護しつつ、不足機能だけを追加できるようにしています。
 
@@ -64,7 +64,7 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 | 項目 | わかりやすい説明 |
 | :--- | :--- |
 | **VoLTE（4G 通話）** | 3G / 2G に落ちずに 4G LTE で高音質（HD）通話を行い、通話中も高速データ通信を維持します。**原則つねにオン推奨です。** |
-| **VoWiFi（Wi‑Fi 通話 + アイコン）** | 地下や屋内、山間部、海外滞在時など携帯電波が届かない場所でも Wi‑Fi 経由で通常の音声通話・SMS を利用できます（SIM 設定の手動選択を維持したままデフォルトで **Wi‑Fi 優先** に設定）。*契約キャリアが Wi‑Fi 通話に対応している場合にオンにします。* |
+| **VoWiFi（Wi‑Fi 通話 + アイコン）** | 地下や屋内、山間部、海外滞在時など携帯電波が届かない場所でも Wi‑Fi 経由で通常の音声通話・SMS を利用できます（SIM 設定の手動選択を維持したままデフォルトで **Wi‑Fi 優先** に設定し、Samsung S26 `epdg_apns_conf.xml` 由来の **`214` 件のキャリア別 `Iwlan` / `ePDG` IKEv2 安定化設定（カスタム/ホスト ePDG FQDN・IP、`DEVICE_IDENTITY` IMEI、`MODP 3072/4096` DH グループ + Child SA PFS、IKE/ESP 再鍵タイマー）を Google 標準認定外のキャリアにのみ適用**）。*契約キャリアが Wi‑Fi 通話に対応している場合にオンにします。* |
 | **VoNR（5G 通話）** | 通話時に 4G へ戻らず、5G ネットワーク上で直接音声通話を行います。 |
 | **5G（NSA / SA + NR 電波しきい値）** | Android 側で **5G NSA / 5G SA** の両方を有効化し（`[1, 2]`）、`USER` / `CARRIER` の NR ネットワークビットマスクおよび 5G NSA デュアルコネクティビティ（`EN-DC`）を開放し、VoNR 非利用時に IMS スタックが 5G SA を無効化するのを防ぎ（`ims.sa_disable_policy_int = 0`）、ステータスバーの **5G アンテナ本数表示（`SS-RSRP`）** を標準の 4G LTE スケール（`[-128, -118, -108, -98]` dBm）に揃えます。 |
 | **CARRIER_DB の APN プロファイル（Internet / IMS / MMS / XCAP）** | Samsung S26 由来の検証済みキャリア APN（3G での 30 分ロックを防ぐ `IMS`、`Internet`、`MMS`、通話設定用の `XCAP`、および Android 13–17 IPv4/IPv6 向け L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）を書き込みます。**再起動しても消えずに永続保持されます。** |
@@ -158,7 +158,7 @@ ADB が準備完了の状態で SIM カードの **「リセット」** をタ�
 <summary><b>必要なファイルと入手方法</b></summary>
 
 1. **Google Pixel 側ファイル**（`./firmware/pixel/CarrierSettings/`）：`carrier_list.pb`、`others.pb`、`*.pb` — Root 不要で実機から `adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings` で取得するか、公式 Pixel ファクトリーイメージ（[developers.google.com/android/images](https://developers.google.com/android/images)）の `product.img` から展開します。
-2. **Samsung One UI（Exynos / Shannon モデム機）側ファイル**（`./firmware/samsung/`）：`/system/etc/apns-conf.xml`、`/system/build.prop`（任意）、および `/system/priv-app/imsservice/imsservice.apk` 内の `res/raw/{mnomap,imsswitch,imsprofile,globalsettings}.json` — Exynos 版 Galaxy（S24/S25/S26 の `B` 型番など）から Root 不要で `adb pull` するか、`Bifrost` / `samloader` 等で取得した公式ファームウェア（`SM-S942B` など）の `system.img` から展開します。
+2. **Samsung One UI（Exynos / Shannon モデム機）側ファイル**（`./firmware/samsung/`）：`/system/etc/apns-conf.xml`、`ts32profileupdate.json`・`/system/etc/epdg_apns_conf.xml`・`/system/build.prop`（任意）、および `/system/priv-app/imsservice/imsservice.apk` 内の `res/raw/{mnomap,imsswitch,imsprofile,globalsettings}.json` — Exynos 版 Galaxy（S24/S25/S26 の `B` 型番など）から Root 不要で `adb pull` するか、`Bifrost` / `samloader` 等で取得した公式ファームウェア（`SM-S942B` など）の `system.img` から展開します。
 3. **実行：** `./generate-carrier-db.py --update && ./build.sh`（`./firmware/` は `.gitignore` 済みです。ライセンス保護のため生ファームウェアは Git にコミットしないでください）。
 </details>
 

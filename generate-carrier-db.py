@@ -14,6 +14,7 @@ Required input files
    - `imsswitch.json`   (from `/system/priv-app/imsservice/imsservice.apk` -> `res/raw/imsswitch.json`)
    - `imsprofile.json`  (from `/system/priv-app/imsservice/imsservice.apk` -> `res/raw/imsprofile.json`)
    - `globalsettings.json` (optional, from `/system/priv-app/imsservice/imsservice.apk` -> `res/raw/globalsettings.json`)
+   - `epdg_apns_conf.xml` (optional, from `/system/etc/epdg_apns_conf.xml` — per-carrier VoWiFi ePDG / IKEv2 profiles)
    - `apns-conf.xml`    (from `/system/etc/apns-conf.xml`)
    - `build.prop`       (optional, from `/system/build.prop` — reads model, 4-char PDA build,
                          and Android release version for Samsung IMS User-Agent templates;
@@ -95,6 +96,72 @@ EVS_BR_MAP = {
     "96.0": 10,
     "128": 11,
     "128.0": 11,
+}
+
+# Google Pixel `CarrierSettings` ApnType & Protocol enum values
+PIXEL_APN_TYPE_MAP = {
+    1: "default",
+    2: "mms",
+    3: "supl",
+    4: "dun",
+    5: "hipri",
+    6: "fota",
+    7: "ims",
+    8: "cbs",
+    9: "ia",
+    10: "emergency",
+    11: "xcap",
+}
+PIXEL_APN_PROTO_MAP = {0: "IP", 1: "IPV6", 2: "IPV4V6"}
+
+# Samsung `imsprofile.json` transport & IPsec mappings to `CarrierConfigManager.Ims`
+IMS_TRANSPORT_MAP = {
+    "udp": 0,            # PREFERRED_TRANSPORT_UDP
+    "tcp": 1,            # PREFERRED_TRANSPORT_TCP
+    "udp-preferred": 2,  # PREFERRED_TRANSPORT_DYNAMIC_UDP_TCP (AOSP default)
+    "tls": 3,            # PREFERRED_TRANSPORT_TLS
+}
+IMS_IPSEC_ENC_MAP = {
+    "null": 0,           # IPSEC_ENCRYPTION_ALGORITHM_NULL
+    "des-ede3-cbc": 1,   # IPSEC_ENCRYPTION_ALGORITHM_DES_EDE3_CBC
+    "aes-cbc": 2,        # IPSEC_ENCRYPTION_ALGORITHM_AES_CBC
+}
+IMS_IPSEC_AUTH_MAP = {
+    "hmac-md5-96": 0,    # IPSEC_AUTHENTICATION_ALGORITHM_HMAC_MD5
+    "hmac-sha-1-96": 1,  # IPSEC_AUTHENTICATION_ALGORITHM_HMAC_SHA1
+}
+IMS_SIP_TIMER_DEFAULTS = {
+    "1": ("t1", 2000, 250, 10000),
+    "2": ("t2", 16000, 2000, 64000),
+    "4": ("t4", 17000, 2000, 64000),
+    "B": ("b", 128000, 4000, 300000),
+    "C": ("c", 180000, 30000, 600000),
+    "D": ("d", 32000, 4000, 300000),
+    "F": ("f", 128000, 4000, 300000),
+    "H": ("h", 128000, 4000, 300000),
+    "J": ("j", 128000, 4000, 300000),
+}
+
+# Samsung `epdg_apns_conf.xml` DH group names supported by Android `EpdgTunnelManager.VALID_DH_GROUPS`
+# (RFC 8247 bans MODP_768=1; EpdgTunnelManager allows {2, 5, 14, 15, 16})
+IWLAN_DH_MAP = {
+    "MODP_1024": 2,
+    "MODP_1536": 5,
+    "MODP_2048": 14,
+    "MODP_3072": 15,
+    "MODP_4096": 16,
+}
+
+# PLMNs where Samsung `epdg_apns_conf.xml` contains verified MCC/MNC typos or dead hosts
+# while the SIM's own standard 3GPP `.pub.3gppnetwork.org` FQDN resolves to the live ePDG
+EPDG_TYPO_PLMNS = {
+    "23450",   # JT_GB: S26 wrote 2-digit `mnc50` (127.0.0.1); standard `mnc050` is live
+    "29370",   # Telemach_SI: S26 wrote `mcc637` (Somalia) instead of `mcc293` (Slovenia)
+    "310240",  # TMobile_US: S26 `mnc210` returns 127.0.0.1; own PLMN resolves live
+    "310260",  # TMobile_US: S26 `mnc210` returns 127.0.0.1; own PLMN resolves live
+    "310310",  # TMobile_US: S26 `mnc210` returns 127.0.0.1; own PLMN resolves live
+    "311370",  # GCI_US: S26 `mnc000` returns 127.0.0.1; own PLMN resolves live
+    "45205",   # Vietnamobile_VN: S26 wrote `mcc425` (Israel) instead of `mcc452` (Vietnam)
 }
 
 # Live-network verified overrides where an operator's production core or brand differs
@@ -201,33 +268,60 @@ def parse_proto(data: bytes) -> list:
 
 
 def parse_pixel_carrier_pb(raw_bytes: bytes) -> dict:
-    """Extract IMS APN presence, bearer bitmask, and VoLTE/VoWiFi flags from a Pixel CarrierSettings protobuf."""
+    """Extract IMS APN presence, bearer bitmask, VoLTE/VoWiFi flags, APNs, and stock `iwlan.*`/`ims*` keys from a Pixel CarrierSettings protobuf."""
     info = {
         "volte": False,
         "wfc": False,
         "ims_apn": False,
         "ims_iwlan": False,
         "ims_bearers": "",
+        "iwlan_keys": set(),
+        "ims_keys": set(),
+        "pb_apns": [],
     }
     for fn, wt, val in parse_proto(raw_bytes):
         if fn == 3 and wt == 2:  # Apns message
             for afn, awt, aval in parse_proto(val):
                 if afn == 2 and awt == 2:  # ApnItem
+                    apn_name = ""
                     apn_val = ""
                     types = []
                     bearer_mask = ""
+                    mmsc = ""
+                    proto = 0
+                    roam_proto = 0
                     for ifn, iwt, ival in parse_proto(aval):
-                        if ifn == 2 and iwt == 2:
-                            apn_val = ival.decode("utf-8", errors="ignore")
+                        if ifn == 1 and iwt == 2:
+                            apn_name = ival.decode("utf-8", errors="ignore").strip()
+                        elif ifn == 2 and iwt == 2:
+                            apn_val = ival.decode("utf-8", errors="ignore").strip()
                         elif ifn == 3 and iwt == 0:
                             types.append(ival)
                         elif ifn == 4 and iwt == 2:
                             bearer_mask = ival.decode("utf-8", errors="ignore")
+                        elif ifn == 11 and iwt == 2:
+                            mmsc = ival.decode("utf-8", errors="ignore").strip()
+                        elif ifn == 14 and iwt == 0:
+                            proto = int(ival)
+                        elif ifn == 15 and iwt == 0:
+                            roam_proto = int(ival)
                     if 7 in types or apn_val.lower() == "ims":
                         info["ims_apn"] = True
                         info["ims_bearers"] = bearer_mask
                         if "18" in bearer_mask.split("|") or bearer_mask in ("", "0"):
                             info["ims_iwlan"] = True
+                    type_names = [PIXEL_APN_TYPE_MAP[t] for t in types if t in PIXEL_APN_TYPE_MAP]
+                    if apn_val and type_names:
+                        info["pb_apns"].append(
+                            {
+                                "carrier": apn_name,
+                                "apn": apn_val,
+                                "type": ",".join(type_names),
+                                "protocol": PIXEL_APN_PROTO_MAP.get(proto, "IP"),
+                                "roaming_protocol": PIXEL_APN_PROTO_MAP.get(roam_proto, "IP"),
+                                "mmsc": mmsc,
+                            }
+                        )
         elif fn == 4 and wt == 2:  # Configs message
             for cfn, cwt, cval in parse_proto(val):
                 if cfn == 2 and cwt == 2:
@@ -242,6 +336,10 @@ def parse_pixel_carrier_pb(raw_bytes: bytes) -> dict:
                         info["volte"] = bval
                     elif key == "carrier_wfc_ims_available_bool":
                         info["wfc"] = bval
+                    elif key.startswith("iwlan."):
+                        info["iwlan_keys"].add(key)
+                    elif key.startswith(("ims.", "imsvoice.", "imsss.", "bsf.")):
+                        info["ims_keys"].add(key)
     return info
 
 
@@ -317,6 +415,9 @@ def load_pixel_database(pixel_dir: str):
                 "ims_apn": False,
                 "ims_iwlan": False,
                 "ims_bearers": "",
+                "iwlan_keys": set(),
+                "ims_keys": set(),
+                "pb_apns": [],
             }
         pb_path = os.path.join(pixel_dir, f"{cname}.pb")
         if os.path.exists(pb_path):
@@ -324,6 +425,9 @@ def load_pixel_database(pixel_dir: str):
                 with open(pb_path, "rb") as f:
                     pb_cache[cname] = parse_pixel_carrier_pb(f.read())
             res = dict(pb_cache[cname])
+            res["iwlan_keys"] = set(res.get("iwlan_keys", set()))
+            res["ims_keys"] = set(res.get("ims_keys", set()))
+            res["pb_apns"] = list(res.get("pb_apns", []))
             res["source"] = f"{cname}.pb"
             return res
         res = dict(
@@ -335,9 +439,15 @@ def load_pixel_database(pixel_dir: str):
                     "ims_apn": False,
                     "ims_iwlan": False,
                     "ims_bearers": "",
+                    "iwlan_keys": set(),
+                    "ims_keys": set(),
+                    "pb_apns": [],
                 },
             )
         )
+        res["iwlan_keys"] = set(res.get("iwlan_keys", set()))
+        res["ims_keys"] = set(res.get("ims_keys", set()))
+        res["pb_apns"] = list(res.get("pb_apns", []))
         res["source"] = f"others.pb[{cname}]"
         return res
 
@@ -798,6 +908,571 @@ def resolve_operator_voice_extras(
     return extras
 
 
+def load_samsung_epdg_conf(samsung_dir: str) -> tuple:
+    """Load `<epdgsettings>` and IMS `<iwlansettings>` from Samsung `epdg_apns_conf.xml` if present."""
+    epdg_path = os.path.join(samsung_dir, "epdg_apns_conf.xml")
+    if not os.path.isfile(epdg_path):
+        return {}, {}
+    root = ET.parse(epdg_path).getroot()
+    epdg_settings = {}
+    for el in root.findall("./epdgsettings/settings"):
+        m = el.attrib.get("mnoname", "").strip()
+        if m and m != "default":
+            epdg_settings.setdefault(m, dict(el.attrib))
+            epdg_settings.setdefault(m.split(":")[0].strip(), dict(el.attrib))
+    iwlan_ims = {}
+    for el in root.findall("./iwlansettings/apn"):
+        m = el.attrib.get("mnoname", "").strip()
+        if not m or m == "default":
+            continue
+        apn_name = el.attrib.get("apnname", "").strip().lower()
+        conn_name = el.attrib.get("connname", "").strip().lower()
+        if apn_name == "ims" or "ims" in conn_name:
+            iwlan_ims.setdefault(m, dict(el.attrib))
+            iwlan_ims.setdefault(m.split(":")[0].strip(), dict(el.attrib))
+    return epdg_settings, iwlan_ims
+
+
+def _parse_iwlan_dh_groups(raw_ike: str, raw_esp: str) -> list:
+    """
+    Extract extra valid Android IKEv2 DH groups (15=MODP_3072, 16=MODP_4096) from Samsung S26
+    `ikegroup` / `ipsecgroup` while keeping standard `[14, 5, 2]` fallback transforms in the
+    proposal and excluding RFC 8247 banned `MODP_768` (`1`) and unsupported `> 16` groups.
+    """
+    combined = f"{raw_ike or ''},{raw_esp or ''}".upper()
+    if "GROUP_ANY" in combined and "ANY_OR_NONE" not in combined:
+        return [14, 5, 2, 15, 16]
+    ordered = []
+    for tok in combined.split(","):
+        tok = tok.strip()
+        for suffix, gid in IWLAN_DH_MAP.items():
+            if tok.endswith(suffix) and gid not in ordered:
+                ordered.append(gid)
+    if 15 not in ordered and 16 not in ordered:
+        return []
+    for fb in (14, 5, 2):
+        if fb not in ordered:
+            ordered.append(fb)
+    return ordered
+
+
+def resolve_operator_iwlan_cfg(
+    mccmnc: str,
+    base_mno: str,
+    rat_mode: str,
+    epdg_settings: dict,
+    iwlan_ims: dict,
+    px_status: dict,
+) -> dict:
+    """
+    Extract verified per-carrier VoWiFi `iwlan.*` parameters from Samsung S26 `epdg_apns_conf.xml`
+    across Pixel 6–11 (`com.google.android.iwlan`), strictly deferring to Google Pixel's certified
+    `CarrierSettings` whenever Google already enables VoWiFi or defines a given `iwlan.*` key:
+      1. `epdg`: non-own-PLMN / custom ePDG FQDN or static IP (`epdg_static_address_string` + `[0, 1]`)
+      2. `dev_id`: 3GPP TS 24.302 `DEVICE_IDENTITY` IMEI notify (`ike_device_identity_supported_bool`)
+      3. `dh` & `rekey_ke`: MODP 3072/4096 DH groups (`15`/`16`) & Child SA PFS (`add_ke_to_child_session_rekey_bool`)
+      4. `ike_rekey`, `esp_rekey`, & `fast_reauth`: short SA lifetimes bounded to `IkeSessionParams` /
+         `ChildSessionParams` limits (`[300..86400]` IKE, `[300..14400]` Child, `hard - soft >= 60`)
+         and EAP-AKA fast reauthentication (`supports_eap_aka_fast_reauth_bool`).
+    """
+    if not epdg_settings and not iwlan_ims:
+        return {}
+    # Priority rule: if Google Pixel CarrierSettings already certifies VoWiFi (`wfc` + `ims_iwlan`),
+    # keep Google's stock VoWiFi / Iwlan profile completely untouched.
+    if px_status.get("wfc") and px_status.get("ims_iwlan"):
+        return {}
+
+    px_keys = px_status.get("iwlan_keys") or set()
+    st = epdg_settings.get(base_mno, {})
+    ap = iwlan_ims.get(base_mno, {})
+    if not st and not ap:
+        return {}
+
+    cfg = {}
+
+    # 1. Non-standard / host-MNO ePDG address (excluding private `.3gppnetwork.org` without `.pub` and S26 typos)
+    if (
+        "iwlan.epdg_static_address_string" not in px_keys
+        and "iwlan.epdg_address_priority_int_array" not in px_keys
+        and mccmnc not in EPDG_TYPO_PLMNS
+    ):
+        raw_srv = st.get("epdgserverip", "").strip()
+        srv = expand_3gpp_fqdn(raw_srv, mccmnc)
+        if srv and srv.lower() not in ("none", "127.0.0.1", "::1"):
+            mcc = mccmnc[:3]
+            mnc3 = mccmnc[3:].zfill(3)
+            std_fqdn = f"epdg.epc.mnc{mnc3}.mcc{mcc}.pub.3gppnetwork.org"
+            is_priv_3gpp = bool(re.search(r"\.mcc\d{3}\.3gppnetwork\.org$", srv, re.I))
+            is_unpadded_mnc = bool(re.search(r"\bmnc\d{2}\.mcc\d{3}\.pub\.3gppnetwork\.org$", srv, re.I))
+            if not is_priv_3gpp and not is_unpadded_mnc and srv.lower() != std_fqdn.lower():
+                cfg["epdg"] = srv
+
+    # 2. 3GPP TS 24.302 DEVICE_IDENTITY (IMEI) in IKE_AUTH
+    if "iwlan.ike_device_identity_supported_bool" not in px_keys:
+        if (
+            ap.get("imei", "").strip().upper() == "DEVICEIMEI"
+            or ap.get("deviceidentity", "").strip().lower() == "true"
+        ):
+            cfg["dev_id"] = True
+
+    # 3. MODP_3072 (15) / MODP_4096 (16) DH groups & Child SA PFS (`KE` payload on rekey)
+    if "iwlan.diffie_hellman_groups_int_array" not in px_keys:
+        dh = _parse_iwlan_dh_groups(ap.get("ikegroup", ""), ap.get("ipsecgroup", ""))
+        if dh:
+            cfg["dh"] = dh
+
+    if "iwlan.add_ke_to_child_session_rekey_bool" not in px_keys:
+        if ap.get("pfs", "").strip().lower() == "true":
+            cfg["rekey_ke"] = True
+
+    # 4. Short IKE / Child SA rekey lifetimes & EAP-AKA fast re-auth
+    if "iwlan.supports_eap_aka_fast_reauth_bool" not in px_keys:
+        if ap.get("fastreauth", "").strip().lower() == "true":
+            cfg["fast_reauth"] = True
+
+    if (
+        "iwlan.ike_rekey_hard_timer_in_sec" not in px_keys
+        and "iwlan.ike_rekey_soft_timer_sec_int" not in px_keys
+    ):
+        raw_ike_life = str(ap.get("ikelife", "")).strip()
+        if raw_ike_life.isdigit():
+            ike_val = int(raw_ike_life)
+            # Pixel default is soft=7200, hard=14400; align when S26 enforces <= 7200s
+            if 0 < ike_val <= 7200:
+                ike_hard = max(300, min(86400, ike_val))
+                ike_soft = max(120, min(ike_hard - 60, int(ike_hard * 0.8)))
+                cfg["ike_rekey"] = [ike_soft, ike_hard]
+
+    if (
+        "iwlan.child_sa_rekey_hard_timer_sec_int" not in px_keys
+        and "iwlan.child_sa_rekey_soft_timer_sec_int" not in px_keys
+    ):
+        raw_esp_life = str(ap.get("ipseclifevalue", "")).strip()
+        if raw_esp_life.isdigit():
+            esp_val = int(raw_esp_life)
+            # Pixel default is soft=3600, hard=7200 (ChildSessionParams max=14400); align when <= 4500s
+            if 0 < esp_val <= 4500:
+                esp_hard = max(300, min(14400, esp_val))
+                esp_soft = max(120, min(esp_hard - 60, int(esp_hard * 0.8)))
+                cfg["esp_rekey"] = [esp_soft, esp_hard]
+
+    return cfg
+
+
+def _parse_sip_timers(raw_timer: str, px_ims_keys: set) -> dict:
+    """
+    Parse Samsung `timer` string (e.g. `1:2000,2:16000,4:17000,...,B:20000,...`) into sparse
+    AOSP `CarrierConfigManager.Ims` timer overrides (ms), bounded to RFC 3261 limits and
+    skipping keys already defined in Google's `.pb` profile or matching S26 defaults.
+    """
+    if not raw_timer:
+        return {}
+    out = {}
+    for part in str(raw_timer).split(","):
+        if ":" not in part:
+            continue
+        k, v = part.split(":", 1)
+        k = k.strip().upper()
+        v = v.strip()
+        if k not in IMS_SIP_TIMER_DEFAULTS or not v.isdigit():
+            continue
+        out_key, def_ms, min_ms, max_ms = IMS_SIP_TIMER_DEFAULTS[k]
+        if f"ims.sip_timer_{out_key}_millis_int" in px_ims_keys:
+            continue
+        ms = int(v)
+        if min_ms <= ms <= max_ms and ms != def_ms:
+            out[out_key] = ms
+    return out
+
+
+def resolve_operator_ims_cfg(
+    mccmnc: str,
+    exact_ims_profiles: list,
+    all_ims_profiles: list,
+    default_prof: dict,
+    px_status: dict,
+) -> dict:
+    """
+    Extract per-carrier IMS transport/IPsec/GRUU, RTP/RTCP inactivity + Call Hold handling,
+    and SIP transaction/registration/session-refresh parameters from Samsung `imsprofile.json`
+    (including `ts32profileupdate.json` deltas), while preserving any key already present in
+    Google Pixel `CarrierSettings` (`px_status['ims_keys']`):
+      1. `rtp_sec`, `rtcp_sec`, `hold_no_rtcp`: media inactivity timers & Call Hold protection
+      2. `sip_tx`, `sip_port`, `ipsec`, `ipsec_enc`, `ipsec_auth`, `gruu`: SIP transport & IPsec/GRUU
+      3. `sip_timers`, `reg_exp`, `reg_retry`, `reg_sub`, `sess_ref_method`, `sess_refresher`
+    """
+    candidates = exact_ims_profiles if exact_ims_profiles else all_ims_profiles
+    prof = None
+    for p in candidates:
+        has_mmtel = (not p.get("network")) or any(
+            "mmtel" in net.get("services", [])
+            for net in p.get("network", [])
+            if net.get("enabled") is not False
+        )
+        if has_mmtel:
+            prof = p
+            break
+    if prof is None:
+        return {}
+
+    px_keys = px_status.get("ims_keys") or set()
+    cfg = {}
+
+    # 1. RTP / RTCP inactivity timers & Call Hold protection
+    def_rtp = default_prof.get("rtp_timeout", 20)
+    raw_rtp = prof.get("rtp_timeout", def_rtp)
+    if isinstance(raw_rtp, int) and "imsvoice.audio_rtp_inactivity_timer_millis_int" not in px_keys:
+        if raw_rtp == 0 or raw_rtp >= 3600:
+            cfg["rtp_sec"] = 0
+        elif 5 <= raw_rtp <= 180 and raw_rtp != 20:
+            cfg["rtp_sec"] = raw_rtp
+
+    def_rtcp = default_prof.get("rtcp_timeout", 20)
+    raw_rtcp = prof.get("rtcp_timeout", def_rtcp)
+    if isinstance(raw_rtcp, int) and "imsvoice.audio_rtcp_inactivity_timer_millis_int" not in px_keys:
+        if raw_rtcp == 0 or raw_rtcp >= 3600:
+            cfg["rtcp_sec"] = 0
+        elif 5 <= raw_rtcp <= 180 and raw_rtcp != 20:
+            cfg["rtcp_sec"] = raw_rtcp
+
+    ignore_hold_rtcp = bool(
+        prof.get(
+            "ignore_rtcp_timeout_on_hold_call",
+            default_prof.get("ignore_rtcp_timeout_on_hold_call", False),
+        )
+    )
+    if (
+        (ignore_hold_rtcp or (isinstance(raw_rtcp, int) and (raw_rtcp == 0 or raw_rtcp >= 3600)))
+        and "imsvoice.audio_inactivity_call_end_reasons_int_array" not in px_keys
+    ):
+        cfg["hold_no_rtcp"] = True
+
+    # 2. SIP transport, server port, IPsec SA & ciphers, and GRUU
+    raw_tx = str(prof.get("transport", default_prof.get("transport", "udp-preferred"))).strip().lower()
+    if raw_tx in IMS_TRANSPORT_MAP and "ims.sip_preferred_transport_int" not in px_keys:
+        tx_int = IMS_TRANSPORT_MAP[raw_tx]
+        if tx_int != 2:  # 2 = PREFERRED_TRANSPORT_DYNAMIC_UDP_TCP (AOSP default)
+            cfg["sip_tx"] = tx_int
+
+    raw_port = prof.get("port", default_prof.get("port", 5060))
+    if (
+        isinstance(raw_port, int)
+        and 1 <= raw_port <= 65535
+        and raw_port != 5060
+        and "ims.sip_server_port_number_int" not in px_keys
+    ):
+        cfg["sip_port"] = raw_port
+
+    sup_ipsec = bool(prof.get("support_ipsec", default_prof.get("support_ipsec", False)))
+    if not sup_ipsec:
+        if "ims.sip_over_ipsec_enabled_bool" not in px_keys:
+            cfg["ipsec"] = False
+    else:
+        if "ims.ipsec_encryption_algorithms_int_array" not in px_keys and "enc_algo" in prof:
+            enc_list = []
+            for tok in str(prof.get("enc_algo") or "").split(","):
+                t = tok.strip().lower()
+                if t in IMS_IPSEC_ENC_MAP and IMS_IPSEC_ENC_MAP[t] not in enc_list:
+                    enc_list.append(IMS_IPSEC_ENC_MAP[t])
+            if enc_list and enc_list != [0, 1, 2]:
+                cfg["ipsec_enc"] = enc_list
+
+        if "ims.ipsec_authentication_algorithms_int_array" not in px_keys and "auth_algo" in prof:
+            auth_list = []
+            for tok in str(prof.get("auth_algo") or "").split(","):
+                t = tok.strip().lower()
+                if t in IMS_IPSEC_AUTH_MAP and IMS_IPSEC_AUTH_MAP[t] not in auth_list:
+                    auth_list.append(IMS_IPSEC_AUTH_MAP[t])
+            if auth_list and auth_list != [0, 1]:
+                cfg["ipsec_auth"] = auth_list
+
+    enable_gruu = bool(prof.get("enable_gruu", default_prof.get("enable_gruu", True)))
+    if enable_gruu and "ims.gruu_enabled_bool" not in px_keys:
+        cfg["gruu"] = True
+
+    # 3. SIP transaction timers (`timer`), `reg_expires`, `reg_retry`, `subscribe_for_reg`, `session_refresh`
+    if "timer" in prof:
+        sip_timers = _parse_sip_timers(prof.get("timer", ""), px_keys)
+        if sip_timers:
+            cfg["sip_timers"] = sip_timers
+
+    raw_reg_exp = prof.get("reg_expires", default_prof.get("reg_expires", 600000))
+    if (
+        isinstance(raw_reg_exp, int)
+        and 300 <= raw_reg_exp <= 86400
+        and "ims.registration_expiry_timer_sec_int" not in px_keys
+    ):
+        cfg["reg_exp"] = raw_reg_exp
+
+    if (
+        "ims.registration_retry_base_timer_millis_int" not in px_keys
+        and "ims.registration_retry_max_timer_millis_int" not in px_keys
+        and ("reg_retry_base_time" in prof or "reg_retry_max_time" in prof)
+    ):
+        rb = prof.get("reg_retry_base_time", default_prof.get("reg_retry_base_time", 30))
+        rm = prof.get("reg_retry_max_time", default_prof.get("reg_retry_max_time", 1800))
+        if isinstance(rb, int) and isinstance(rm, int) and (rb != 30 or rm != 1800):
+            rb_c = max(5, min(600, rb))
+            rm_c = max(max(60, rb_c), min(7200, rm))
+            cfg["reg_retry"] = [rb_c, rm_c]
+
+    sub_reg = prof.get("subscribe_for_reg", default_prof.get("subscribe_for_reg", True))
+    if sub_reg is False and "ims.registration_event_package_supported_bool" not in px_keys:
+        cfg["reg_sub"] = False
+
+    srm = prof.get("session_refresh_method", default_prof.get("session_refresh_method", 1))
+    if srm == 0 and "imsvoice.session_refresh_method_int" not in px_keys:
+        cfg["sess_ref_method"] = 0
+
+    sr_type = str(prof.get("session_refresher", default_prof.get("session_refresher", "none"))).strip().lower()
+    if sr_type == "uas" and "imsvoice.session_refresher_type_int" not in px_keys:
+        cfg["sess_refresher"] = 2
+
+    return cfg
+
+
+def _parse_ts32_xcap_uri(raw_uri: str) -> tuple:
+    """Normalize `xcap_root_uri` from `ts32profileupdate.json` into `(fqdn, tls_bool)`."""
+    u = (raw_uri or "").strip()
+    if not u:
+        return "", False
+    tls = u.lower().startswith("https:")
+    u = re.sub(r"^https?:/*", "", u, flags=re.I)
+    u = u.split("/", 1)[0].strip()
+    # Guard against concatenated path typo like `ims.iristel.netxcap`
+    if not u or " " in u or "." not in u or u.lower().endswith(".netxcap"):
+        return "", False
+    return u, tls
+
+
+def apply_ts32_profile_updates(
+    samsung_dir: str,
+    mnomap: list,
+    mnomap_mvnos: dict,
+    switches: dict,
+    all_prof_list: list,
+    profiles: dict,
+    exact_profiles: dict,
+    gs_by_mno: dict,
+    s_apns: dict,
+    s_mvno_apns: dict,
+    get_pixel_status,
+) -> set:
+    """
+    Apply Samsung S26 `ts32profileupdate.json` (GSMA TS.32 delta patches, 2026.03.10):
+      1. Exclude IoT/data-only MVNOs explicitly marked `ims_enabled: False`
+      2. Overlay `profile` and `globalsettings` deltas onto existing MNO/MVNO entries
+      3. Register newly launched GSMA TS.32 MNOs & MVNOs (`TS32_DEFAULT` + delta) missing from `mnomap.json`
+    Returns a set of `(mccmnc, mvno_type, norm_match_data)` disabled MVNOs to skip.
+    """
+    disabled_mvnos = set()
+    ts32_path = os.path.join(samsung_dir, "ts32profileupdate.json")
+    if not os.path.isfile(ts32_path):
+        return disabled_mvnos
+
+    ts32 = load_samsung_json(ts32_path)
+    known_plmns = {e.get("mccmnc", "") for e in mnomap if e.get("mccmnc", "").isdigit()} | set(s_apns.keys())
+
+    def norm_plmn(p: str) -> str:
+        p = (p or "").strip()
+        if p in known_plmns or len(p) != 6:
+            return p
+        if p[3] == "0" and (p[:3] + p[4:]) in known_plmns:
+            return p[:3] + p[4:]
+        return p
+
+    ts32_base_prof = next(
+        (p for p in all_prof_list if p.get("mnoname") == "TS32_DEFAULT" and p.get("pdn") == "ims"),
+        {},
+    )
+    ts32_base_gs = dict(gs_by_mno.get("TS32_DEFAULT", {}))
+
+    merged_entries = {}
+    for row in ts32.get("profile", []):
+        plmn = norm_plmn(row.get("mvno", ""))
+        if not plmn.isdigit():
+            continue
+        gid1 = (row.get("gid1") or "").strip()
+        gnorm = (gid1.upper().rstrip("F") or gid1.upper()) if gid1 else ""
+        key = (plmn, gnorm)
+        rec = merged_entries.setdefault(key, {"plmn": plmn, "gid1": gid1, "gnorm": gnorm, "name": "", "prof": {}, "gs": {}})
+        if row.get("mvno_name", "").strip() and not rec["name"]:
+            rec["name"] = row["mvno_name"].strip()
+        for k, v in row.items():
+            if k not in ("mvno", "mvno_name", "gid1", "gid2", "imsi", "spn"):
+                rec["prof"][k] = v
+
+    for row in ts32.get("globalsettings", []):
+        plmn = norm_plmn(row.get("mvno", ""))
+        if not plmn.isdigit():
+            continue
+        gid1 = (row.get("gid1") or "").strip()
+        gnorm = (gid1.upper().rstrip("F") or gid1.upper()) if gid1 else ""
+        key = (plmn, gnorm)
+        rec = merged_entries.setdefault(key, {"plmn": plmn, "gid1": gid1, "gnorm": gnorm, "name": "", "prof": {}, "gs": {}})
+        if row.get("mvno_name", "").strip() and not rec["name"]:
+            rec["name"] = row["mvno_name"].strip()
+        for upd in row.get("update", []):
+            if isinstance(upd, dict):
+                rec["gs"].update(upd)
+
+    host_mno_by_plmn = {}
+    mcc_to_cc = {}
+    for e in mnomap:
+        mc = e.get("mccmnc", "")
+        if not mc.isdigit():
+            continue
+        raw_m = e.get("mnoname", "")
+        bm_cc = raw_m.split(":")[0].split("@")[0].strip()
+        if "_" in bm_cc and len(bm_cc.rsplit("_", 1)[1]) == 2 and bm_cc.rsplit("_", 1)[1].isalpha():
+            mcc_to_cc.setdefault(mc[:3], bm_cc.rsplit("_", 1)[1].upper())
+        if e.get("subset") or e.get("gid1") or e.get("spname") or ":Inbound" in raw_m:
+            continue
+        if bm_cc and bm_cc not in ("DEFAULT", "GoogleGC_ALL", "LABSIM", "Samsung_OPEN"):
+            host_mno_by_plmn.setdefault(mc, bm_cc)
+
+    def _apply_gs_delta(target_gs: dict, gs_delta: dict) -> dict:
+        out = dict(target_gs)
+        out.update(gs_delta)
+        if "xcap_root_uri" in gs_delta and not out.get("auth_proxy_ip"):
+            fqdn, is_tls = _parse_ts32_xcap_uri(gs_delta.get("xcap_root_uri", ""))
+            if fqdn:
+                out["auth_proxy_ip"] = fqdn
+                if is_tls:
+                    out["ss_support_tls"] = True
+        if gs_delta.get("ss_domain_setting") in ("CS", "CS_ALWAYS"):
+            out.pop("auth_proxy_ip", None)
+        return out
+
+    def _clean_mno_label(raw_name: str, cand_apns: list, plmn: str) -> str:
+        src = (raw_name or "").strip()
+        if not src and cand_apns:
+            c0 = (cand_apns[0].get("carrier") or "").strip()
+            c0 = re.sub(r"\b(internet|data|gprs|lte|ims|mms|mvno)\b", "", c0, flags=re.I).strip()
+            src = c0
+        cleaned = re.sub(r"[^A-Za-z0-9]+", "_", src).strip("_")
+        if not cleaned:
+            return f"TS32_{plmn}"
+        tokens = [t for t in cleaned.split("_") if t.lower() not in ("gmbh", "ltd", "llc", "inc", "ag", "pte")]
+        base = "_".join(tokens[:2]) if tokens else cleaned[:20]
+        if base.islower() or base.isupper():
+            base = "_".join(t.upper() if len(t) <= 3 else t.capitalize() for t in base.split("_"))
+        cc = mcc_to_cc.get(plmn[:3], "")
+        if cc and not base.upper().endswith(f"_{cc}"):
+            return f"{base}_{cc}"
+        return base
+
+    for (plmn, gnorm), rec in sorted(merged_entries.items()):
+        gid1 = rec["gid1"]
+        prof_delta = rec["prof"]
+        gs_delta = rec["gs"]
+
+        if gs_delta.get("ims_enabled") is False:
+            if gnorm:
+                disabled_mvnos.add((plmn, "gid", gnorm))
+            continue
+
+        # Determine whether TS.32 delta enables Wi-Fi Calling in `network`
+        delta_wfc = any(
+            net.get("enabled") is not False
+            and "mmtel" in net.get("services", [])
+            and "wifi" in net.get("type", "")
+            for net in prof_delta.get("network", [])
+        )
+
+        # Case A: Existing MNO or MVNO in `mnomap.json` -> overlay TS.32 delta in-place
+        existing_mno = ""
+        if not gnorm and plmn in host_mno_by_plmn:
+            existing_mno = host_mno_by_plmn[plmn]
+        elif gnorm and (plmn, "gid", gnorm) in mnomap_mvnos:
+            existing_mno = mnomap_mvnos[(plmn, "gid", gnorm)][0]
+
+        if existing_mno:
+            if prof_delta and existing_mno in profiles:
+                profiles[existing_mno] = [
+                    ({**p, **prof_delta} if (p.get("pdn") or "ims") == "ims" and "emergency" not in p.get("name", "").lower() else p)
+                    for p in profiles[existing_mno]
+                ]
+            if prof_delta and existing_mno in exact_profiles:
+                exact_profiles[existing_mno] = [
+                    ({**p, **prof_delta} if (p.get("pdn") or "ims") == "ims" and "emergency" not in p.get("name", "").lower() else p)
+                    for p in exact_profiles[existing_mno]
+                ]
+            if gs_delta:
+                gs_by_mno[existing_mno] = _apply_gs_delta(gs_by_mno.get(existing_mno, {}), gs_delta)
+            if delta_wfc and existing_mno in switches:
+                switches[existing_mno] = {**switches[existing_mno], "enableServiceVowifi": True}
+            continue
+
+        # Case B: Newly launched GSMA TS.32 MNO or MVNO not present in `mnomap.json`
+        px = get_pixel_status(plmn, "gid" if gnorm else "", gid1)
+        if px["ims_apn"] and px["volte"] and (not delta_wfc or (px["wfc"] and px["ims_iwlan"])):
+            continue
+
+        # Ensure verified Internet APN exists (either in Samsung `apns-conf.xml` or Google Pixel `.pb`)
+        cand_apns = []
+        if gnorm:
+            for (mt, md), mlist in s_mvno_apns.get(plmn, {}).items():
+                if mt == "gid" and (md.upper().rstrip("F") or md.upper()) == gnorm:
+                    cand_apns = list(mlist)
+                    break
+        if not cand_apns:
+            cand_apns = [a for a in s_apns.get(plmn, []) if not a.get("mvno_type")] or list(s_apns.get(plmn, []))
+        if not any("default" in a.get("type", "").lower() and a.get("apn", "").lower() != "ims" for a in cand_apns):
+            if any("default" in a.get("type", "").lower() and a.get("apn", "").lower() != "ims" for a in px.get("pb_apns", [])):
+                cand_apns = list(px["pb_apns"])
+            else:
+                # Skip stub/private PLMNs lacking any verified Internet APN so mobile data is never broken
+                continue
+
+        label = _clean_mno_label(rec["name"], cand_apns, plmn)
+        syn_mno = f"{label}_{plmn}" if label != f"TS32_{plmn}" and not label.endswith(f"_{plmn}") else label
+        merged_prof = dict(ts32_base_prof)
+        merged_prof.update(prof_delta)
+        merged_prof["mnoname"] = syn_mno
+        merged_gs = _apply_gs_delta(ts32_base_gs, gs_delta)
+        merged_gs["mnoname"] = syn_mno
+
+        profiles[syn_mno] = [merged_prof]
+        exact_profiles[syn_mno] = [merged_prof]
+        gs_by_mno[syn_mno] = merged_gs
+        switches[syn_mno] = {
+            "mnoname": syn_mno,
+            "enableIms": True,
+            "enableServiceVolte": True,
+            "enableServiceVowifi": delta_wfc,
+        }
+
+        if not gnorm:
+            if plmn not in s_apns:
+                s_apns[plmn] = cand_apns
+            mnomap.append({"mccmnc": plmn, "subset": "", "gid1": "", "gid2": "", "spname": "", "mnoname": label})
+            # Alias `label` to `syn_mno` if unique, or use `syn_mno` directly when label collides across countries
+            if label not in profiles:
+                profiles[label] = profiles[syn_mno]
+                exact_profiles[label] = exact_profiles[syn_mno]
+                gs_by_mno[label] = gs_by_mno[syn_mno]
+                switches[label] = switches[syn_mno]
+            else:
+                mnomap[-1]["mnoname"] = syn_mno
+            host_mno_by_plmn[plmn] = mnomap[-1]["mnoname"]
+        else:
+            use_mno = label if label not in profiles else syn_mno
+            if use_mno == label:
+                profiles[label] = profiles[syn_mno]
+                exact_profiles[label] = exact_profiles[syn_mno]
+                gs_by_mno[label] = gs_by_mno[syn_mno]
+                switches[label] = switches[syn_mno]
+            mnomap_mvnos[(plmn, "gid", gnorm)] = (use_mno, gid1.upper())
+            mv_bucket = s_mvno_apns.setdefault(plmn, {})
+            if not any(mt == "gid" and (md.upper().rstrip("F") or md.upper()) == gnorm for (mt, md) in mv_bucket):
+                mv_bucket[("gid", gid1.upper())] = cand_apns
+            if plmn not in host_mno_by_plmn and not any(e.get("mccmnc") == plmn and not e.get("gid1") and not e.get("spname") and not e.get("subset") for e in mnomap):
+                mnomap.append({"mccmnc": plmn, "subset": "", "gid1": "", "gid2": "", "spname": "", "mnoname": "GoogleGC_ALL"})
+
+    return disabled_mvnos
+
+
 def validate_inputs(samsung_dir: str, pixel_dir: str):
     """Verify all required input files are present and print actionable guidance if missing."""
     missing = []
@@ -840,6 +1515,7 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 gs_by_mno.setdefault(m_clean, g)
 
     apn_tree = ET.parse(os.path.join(samsung_dir, "apns-conf.xml"))
+    epdg_settings_by_mno, iwlan_ims_by_mno = load_samsung_epdg_conf(samsung_dir)
 
     s_apns = {}
     s_mvno_apns = {}
@@ -898,6 +1574,20 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
             profiles.setdefault(m_clean.split(":")[0].strip(), []).append(p)
             exact_profiles.setdefault(m_clean, []).append(p)
 
+    ts32_disabled_mvnos = apply_ts32_profile_updates(
+        samsung_dir,
+        mnomap,
+        mnomap_mvnos,
+        switches,
+        all_prof_list,
+        profiles,
+        exact_profiles,
+        gs_by_mno,
+        s_apns,
+        s_mvno_apns,
+        get_pixel_status,
+    )
+
     seen_plmns = set()
     audit_rows = []
     db_rows = []
@@ -918,14 +1608,21 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
         if ":Inbound" in raw_mno:
             continue
         base_mno = raw_mno.split(":")[0].split("@")[0]
+        has_ded_mvno = any(
+            (mccmnc, mt, (md.upper().rstrip("F") or md.upper()) if mt == "gid" else md.upper()) in mnomap_mvnos
+            for (mt, md) in s_mvno_apns.get(mccmnc, {})
+        )
         if base_mno in ("DEFAULT", "GoogleGC_ALL", "LABSIM", "Samsung_OPEN"):
-            continue
-
-        sw = switches.get(base_mno, {})
-        s_volte = bool(sw.get("enableServiceVolte"))
-        s_vowifi = bool(sw.get("enableServiceVowifi"))
-        if not s_volte and not s_vowifi:
-            continue
+            if not has_ded_mvno:
+                continue
+            s_volte = False
+            s_vowifi = False
+        else:
+            sw = switches.get(base_mno, {})
+            s_volte = bool(sw.get("enableServiceVolte"))
+            s_vowifi = bool(sw.get("enableServiceVowifi"))
+            if not s_volte and not s_vowifi and not has_ded_mvno:
+                continue
 
         ps = profiles.get(base_mno, [])
         ims_p = [
@@ -1177,12 +1874,13 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
 
         px = get_pixel_status(mccmnc)
         reasons = []
-        if not px["ims_apn"]:
-            reasons.append("NO_IMS_APN")
-        if s_volte and not px["volte"]:
-            reasons.append("VOLTE_OFF_IN_PIXEL")
-        if s_vowifi and (not px["wfc"] or not px["ims_iwlan"]):
-            reasons.append("VOWIFI_MISSING_IN_PIXEL")
+        if s_volte or s_vowifi:
+            if not px["ims_apn"]:
+                reasons.append("NO_IMS_APN")
+            if s_volte and not px["volte"]:
+                reasons.append("VOLTE_OFF_IN_PIXEL")
+            if s_vowifi and (not px["wfc"] or not px["ims_iwlan"]):
+                reasons.append("VOWIFI_MISSING_IN_PIXEL")
 
         included = len(reasons) > 0
         ims_ua = resolve_operator_ims_ua(mccmnc, base_mno, exact_ims_p, s_model, s_build, s_os)
@@ -1193,6 +1891,10 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
         evs_pt = (evs_cfg or {}).get("payload", 112)
         voice_extras = resolve_operator_voice_extras(
             mccmnc, exact_ims_p, ims_p, default_prof, gs_entry, evs_pt
+        )
+        ims_cfg = resolve_operator_ims_cfg(mccmnc, exact_ims_p, ims_p, default_prof, px)
+        iwlan_cfg = resolve_operator_iwlan_cfg(
+            mccmnc, base_mno, rat_mode, epdg_settings_by_mno, iwlan_ims_by_mno, px
         )
         if ovr:
             if "evs" in ovr:
@@ -1211,6 +1913,10 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                     voice_extras["qos_wifi"] = True
                 else:
                     voice_extras.pop("qos_wifi", None)
+            if "ims_cfg" in ovr:
+                ims_cfg = ovr["ims_cfg"] or {}
+            if "iwlan_cfg" in ovr:
+                iwlan_cfg = ovr["iwlan_cfg"] or {}
 
         def build_mvno_apn_list(mv_raw_apns: list, fallback_ims_obj: dict, mv_label: str) -> list:
             mv_inet = [
@@ -1339,6 +2045,8 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
         base_ims_obj = next((a for a in apns_list_json if a.get("type") == "ims"), None)
         for (mt, md), mv_raw_list in sorted(s_mvno_apns.get(mccmnc, {}).items()):
             norm_md = (md.upper().rstrip("F") or md.upper()) if mt == "gid" else md.upper()
+            if (mccmnc, mt, norm_md) in ts32_disabled_mvnos:
+                continue
             ded_info = mnomap_mvnos.get((mccmnc, mt, norm_md))
             ded_mno = ded_info[0] if ded_info else ""
 
@@ -1430,6 +2138,22 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                     (mv_evs_cfg or {}).get("payload", 112),
                 )
                 mv_rec.update(mv_ve)
+                mv_px_for_iwlan = get_pixel_status(mccmnc, mt, md)
+                mv_ims_cfg = resolve_operator_ims_cfg(
+                    mccmnc, mv_exact_p, mv_ims_p, default_prof, mv_px_for_iwlan
+                )
+                if mv_ims_cfg:
+                    mv_rec["ims_cfg"] = mv_ims_cfg
+                mv_iwlan = resolve_operator_iwlan_cfg(
+                    mccmnc,
+                    ded_mno,
+                    mv_rec["rat_mode"],
+                    epdg_settings_by_mno,
+                    iwlan_ims_by_mno,
+                    mv_px_for_iwlan,
+                )
+                if mv_iwlan:
+                    mv_rec["iwlan_cfg"] = mv_iwlan
 
             mv_rec["apns"] = mv_apns_built
             mvnos_json.append(mv_rec)
@@ -1470,6 +2194,10 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                     record["ims_ua"] = ims_ua
                 if ut_cfg:
                     record["ut_cfg"] = ut_cfg
+                if ims_cfg:
+                    record["ims_cfg"] = ims_cfg
+                if iwlan_cfg:
+                    record["iwlan_cfg"] = iwlan_cfg
                 record.update(voice_extras)
                 record["apns"] = apns_list_json
             if mvnos_json:
@@ -1495,10 +2223,17 @@ def write_carrier_db(db_dict: dict, output_path: str):
     conf_count = sum(1 for v in db_dict.values() if "conf_uri" in v)
     mtu_count = sum(1 for v in db_dict.values() if "sip_mtu" in v)
     ua_count = sum(1 for v in db_dict.values() if "ims_ua" in v)
+    iwlan_count = sum(1 for v in db_dict.values() if "iwlan_cfg" in v) + sum(
+        1 for v in db_dict.values() for mv in v.get("mvnos", []) if "iwlan_cfg" in mv
+    )
+    ims_cfg_count = sum(1 for v in db_dict.values() if "ims_cfg" in v) + sum(
+        1 for v in db_dict.values() for mv in v.get("mvnos", []) if "ims_cfg" in mv
+    )
     print(
         f"Updated {output_path} ({base_count} MNOs + {mvno_count} MVNO profiles, "
         f"{evs_count} EVS, {ut_count} UT/BSF, {conf_count} Conf-URI, "
-        f"{mtu_count} custom SIP MTUs, {ua_count} custom IMS User-Agents)"
+        f"{mtu_count} custom SIP MTUs, {ua_count} custom IMS User-Agents, "
+        f"{ims_cfg_count} SIP/IPsec/RTCP/Timer profiles, {iwlan_count} Iwlan/ePDG profiles)"
     )
 
 

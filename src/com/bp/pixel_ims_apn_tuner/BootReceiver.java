@@ -21,12 +21,23 @@ public class BootReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(final Context context, Intent intent) {
-        if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
+        if (intent == null) return;
+        String action = intent.getAction();
+        boolean isBoot = Intent.ACTION_BOOT_COMPLETED.equals(action);
+        boolean isPkgReplaced = Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
+        if (!isBoot && !isPkgReplaced) return;
+
+        Config.migratePrefsIfNeeded(context);
         if (!Config.prefs(context).getBoolean(Config.K_BOOT, false)) return;
         if (!Config.hasAnyEnabledSimPref(context)) return;
-        if (Config.isBootAlreadyApplied(context)) return;
 
-        Log.i(VolteInstrumentation.TAG, "BOOT_COMPLETED received: scheduling Wi-Fi boot reapply job");
+        if (isPkgReplaced) {
+            Config.clearBootApplied(context);
+            Log.i(VolteInstrumentation.TAG, "MY_PACKAGE_REPLACED received: scheduling Wi-Fi upgrade reapply job");
+        } else {
+            if (Config.isBootAlreadyApplied(context)) return;
+            Log.i(VolteInstrumentation.TAG, "BOOT_COMPLETED received: scheduling Wi-Fi boot reapply job");
+        }
         BootReapplyJobService.schedule(context);
     }
 

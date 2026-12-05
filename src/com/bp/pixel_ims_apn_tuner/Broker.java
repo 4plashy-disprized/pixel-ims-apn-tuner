@@ -25,14 +25,19 @@ public final class Broker {
         public final boolean ok;
         public final String text;
         public final Boolean ims;
+        public final String imsTech;
         public final boolean detached;
         Result(boolean ok, String text, Boolean ims) {
-            this(ok, text, ims, false);
+            this(ok, text, ims, "", false);
         }
         Result(boolean ok, String text, Boolean ims, boolean detached) {
+            this(ok, text, ims, "", detached);
+        }
+        Result(boolean ok, String text, Boolean ims, String imsTech, boolean detached) {
             this.ok = ok;
             this.text = text;
             this.ims = ims;
+            this.imsTech = imsTech != null ? imsTech : "";
             this.detached = detached;
         }
     }
@@ -127,10 +132,11 @@ public final class Broker {
             Log.d(VolteInstrumentation.TAG, "am instrument:\n" + out.text);
             String line = pick(out.text, "INSTRUMENTATION_RESULT: result=");
             String imsLine = pick(out.text, "INSTRUMENTATION_RESULT: ims=");
+            String imsTech = pick(out.text, "INSTRUMENTATION_RESULT: ims_tech=");
             Boolean ims = imsLine != null ? Boolean.valueOf("true".equals(imsLine)) : null;
             if (line != null) {
-                if (line.startsWith("ok:")) return new Result(true, line.substring(3), ims);
-                return new Result(false, line.startsWith("err:") ? line.substring(4) : line, ims);
+                if (line.startsWith("ok:")) return new Result(true, line.substring(3), ims, imsTech, false);
+                return new Result(false, line.startsWith("err:") ? line.substring(4) : line, ims, imsTech, false);
             }
             if (out.text.contains("INSTRUMENTATION_FAILED")) return new Result(false, out.text.trim(), null);
             return new Result(false, out.text.trim().isEmpty() ? L.s(ctx, R.string.err_no_result) : out.text.trim(), null);
@@ -189,6 +195,7 @@ public final class Broker {
             }
             Adb.Out out = Adb.exec(ctx, cmd.toString());
             Map<Integer, Boolean> imsMap = new HashMap<>();
+            Map<Integer, String> techMap = new HashMap<>();
             Map<Integer, String> cfgMap = new HashMap<>();
             for (String line : out.text.split("\n")) {
                 String s = line.trim();
@@ -197,6 +204,13 @@ public final class Broker {
                     if (parts.length == 3) {
                         try {
                             imsMap.put(Integer.parseInt(parts[1]), "true".equals(parts[2]));
+                        } catch (NumberFormatException ignored) {}
+                    }
+                } else if (s.startsWith("TECH:")) {
+                    String[] parts = s.split(":", 3);
+                    if (parts.length == 3) {
+                        try {
+                            techMap.put(Integer.parseInt(parts[1]), parts[2].trim());
                         } catch (NumberFormatException ignored) {}
                     }
                 } else if (s.startsWith("CFG:")) {
@@ -210,7 +224,8 @@ public final class Broker {
             }
             for (Map.Entry<Integer, Boolean> e : imsMap.entrySet()) {
                 int subId = e.getKey();
-                res.put(subId, ImsQueryTool.SlotStatus.parse(e.getValue(), cfgMap.get(subId)));
+                res.put(subId, ImsQueryTool.SlotStatus.parse(
+                        e.getValue(), techMap.get(subId), cfgMap.get(subId)));
             }
         } catch (Throwable t) {
             Log.w(VolteInstrumentation.TAG, "querySlotStatus failed: " + t.getMessage());

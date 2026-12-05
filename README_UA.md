@@ -4,7 +4,7 @@
 
 **Увімкнення VoLTE, VoWiFi, VoNR (дзвінків 5G), 5G SA та автоматичне налаштування операторських точок доступу APN на смартфонах Google Pixel 6–11 — без Root-прав, без комп'ютера та без сторонніх утиліт (Shizuku).**
 
-📦 Завантажити: **[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)**
+📦 Завантажити: **[Releases → pixel-ims-apn-tuner-v*.apk](https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases/latest)** &nbsp;<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/4plashy-disprized/pixel-ims-apn-tuner"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/refs/heads/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="48" align="absmiddle"></a>
 
 ---
 
@@ -18,7 +18,7 @@
 - Деякі оператори перевіряють заголовок пристрою та **відхиляють «невідомий» Google Pixel**, хоча модеми Pixel 6–10 (Samsung Shannon) і Pixel 11 (MediaTek M90 / AOSP `ImsStack`) технічно повністю сумісні з їхньою мережею.
 
 **Pixel IMS & APN Tuner** вирішує все це в одному легкому застосунку (~800 КБ):
-1. **Автоматично розпізнає вашого оператора (включно з віртуальними операторами MVNO за `SPN` / `GID1` / `IMSI`)** за вбудованою базою **737 профілів (461 MNO + 276 MVNO)** із прошивки **Samsung Galaxy S26**, прописує перевірені точки доступу **APN** (`Internet`, `IMS`, `MMS`, `XCAP`) із захистом від збоїв у 3G, а також сервери/порти `XCAP`/`BSF`, адреси тристоронніх конференцій VoLTE, SMS/USSD поверх IMS і таймери додзвону.
+1. **Автоматично розпізнає вашого оператора (включно з віртуальними операторами MVNO за `SPN` / `GID1` / `IMSI`)** за вбудованою базою **848 профілів (546 MNO + 302 MVNO, включно з правками GSMA TS.32 `ts32profileupdate.json`)** із прошивки **Samsung Galaxy S26**, прописує перевірені точки доступу **APN** (`Internet`, `IMS`, `MMS`, `XCAP`) із захистом від збоїв у 3G, а також сервери/порти `XCAP`/`BSF`, адреси тристоронніх конференцій VoLTE, SMS/USSD поверх IMS, захист утримання виклику (`RTCP`/`RTP`), `SIP`/`IPsec`/`GRUU` (для Pixel 11) і таймери SIP та `reg_expires`.
 2. **Розблоковує приховані функції зв'язку** (`VoLTE`, `VoWiFi`, `VoNR`, `5G SA`, `ViLTE`, `Cross-SIM`) і за потреби представляється мережі оператора як сертифікований Samsung S26 (включно з 75 спеціальними шаблонами).
 3. **Не потребує ПК, кабелю, Root або Shizuku** — Google Wallet (безконтактна оплата), банківські застосунки та оновлення системи працюють без жодних обмежень.
 
@@ -54,9 +54,9 @@
 
 #### Індикатори в картці SIM
 
-- **`CARRIER_DB: ...`** — вашу SIM знайдено у вбудованій базі 737 профілів (`461` MNO + `276` MVNO; `LTE_WIFI` — підтримуються і VoLTE, і VoWiFi; `LTE_ONLY` — лише VoLTE без VoWiFi; `, EVS` — підтримка HD+ Voice / 3GPP EVS; `, USSI` — USSD через IMS; `, MVNO` — правило віртуального оператора за `SPN` / `GID1` / `IMSI`).
+- **`CARRIER_DB: ...`** — вашу SIM знайдено у вбудованій базі 848 профілів (`546` MNO + `302` MVNO; `LTE_WIFI` — підтримуються і VoLTE, і VoWiFi; `LTE_ONLY` — лише VoLTE без VoWiFi; `, EVS` — підтримка HD+ Voice / 3GPP EVS; `, USSI` — USSD через IMS; `, ePDG` — профіль стабілізації `Iwlan` / `ePDG` IKEv2 від Samsung S26; `, MVNO` — правило віртуального оператора за `SPN` / `GID1` / `IMSI`).
 - **`Немає в CARRIER_DB (використовується заводський APN Pixel)`** — оператора немає в базі (або він уже офіційно сертифікований Google). Заводські/ручні APN зберігаються без змін, а всі перемикачі IMS/5G доступні.
-- **`IMS: зареєстровано` / `не зареєстровано`** — головний індикатор роботи. **«Зареєстровано»** означає активне підключення до голосового сервера оператора для дзвінків через 4G/5G або Wi‑Fi.
+- **`IMS: зареєстровано (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `не зареєстровано`** — головний індикатор роботи (разом із активною радіотехнологією сесії). **«Зареєстровано»** означає активне підключення до голосового сервера оператора.
 - **`Активно в системі: ...`** — показує фактично активні системні прапорці Android у реальному часі.
 - **Сірі (заблоковані) галочки `(системний профіль)`** — захищають функції, які вже працюють із заводу для цієї SIM, дозволяючи доувімкнути відсутні.
 
@@ -65,7 +65,7 @@
 | Опція | Що робить простими словами |
 | :--- | :--- |
 | **VoLTE (дзвінки 4G)** | Голосові дзвінки високої чіткості (HD Voice) через 4G без скидання у 3G/2G і без переривання інтернету під час розмови. **Рекомендовано вмикати завжди.** |
-| **VoWiFi (дзвінки по Wi‑Fi + значок)** | Звичайні дзвінки та SMS через будь-яку мережу Wi‑Fi навіть там, де немає мобільного сигналу (укриття, підвали, заміські будинки, за кордоном за домашнім тарифом); за замовчуванням виставляє пріоритет **«Дзвінки через Wi‑Fi»**, зберігаючи ручний вибір у налаштуваннях SIM. *Вмикайте, якщо ваш оператор підтримує послугу Wi‑Fi Calling.* |
+| **VoWiFi (дзвінки по Wi‑Fi + значок)** | Звичайні дзвінки та SMS через будь-яку мережу Wi‑Fi навіть там, де немає мобільного сигналу (укриття, підвали, заміські будинки, за кордоном за домашнім тарифом); за замовчуванням виставляє пріоритет **«Дзвінки через Wi‑Fi»**, зберігаючи ручний вибір у налаштуваннях SIM, і застосовує операторський профіль **`Iwlan` / `ePDG` IKEv2 (`214` профілів з `epdg_apns_conf.xml` Samsung S26: FQDN/IP шлюзів ePDG, `DEVICE_IDENTITY` IMEI, DH `MODP 3072/4096` + Child SA PFS і таймери IKE/ESP rekey — не зачіпаючи сертифіковані Google профілі)**. *Вмикайте, якщо ваш оператор підтримує послугу Wi‑Fi Calling.* |
 | **VoNR (дзвінки 5G)** | Голосові виклики напряму через мережу 5G без переходу назад у 4G. |
 | **5G (NSA / SA + пороги сигналу NR)** | Дозволяє в Android режими **5G NSA та 5G SA** (`[1, 2]`), відкриває бітові маски NR (`USER` / `CARRIER`) та режим `EN-DC` для 5G NSA, забороняє стеку IMS примусово вимикати 5G SA за відсутності VoNR (`ims.sa_disable_policy_int = 0`) і вирівнює **шкалу поділок («паличок») антени 5G (`SS-RSRP`)** у рядку стану зі звичною шкалою 4G LTE (`[-128, -118, -108, -98]` дБм замість завищених стокових `[-110, -90, -80, -65]` дБм, де за `-111` дБм показується 0 поділок). |
 | **Профілі APN (Internet, IMS, MMS, XCAP) з CARRIER_DB** | Автоматично записує перевірені точки доступу від Samsung S26 (`Internet`, `MMS`, `IMS` із захистом від 30-хвилинного блокування у 3G та `XCAP` для керування переадресацією), включно із синхронним L3 **`MTU` (`mtu`, `mtu_v4`, `mtu_v6` для IPv4/IPv6 на Android 13–17)**. **Зберігаються в пам'яті постійно і не скидаються після перезавантаження.** |
@@ -170,7 +170,7 @@
 1. **Файли Google Pixel** (`./firmware/pixel/CarrierSettings/`): `carrier_list.pb`, `others.pb` та всі `*.pb`.
    - **Зі смартфона Pixel через ADB (без Root):** `adb pull /product/etc/CarrierSettings firmware/pixel/CarrierSettings`
    - **Або з офіційного образу прошивки Pixel** ([developers.google.com/android/images](https://developers.google.com/android/images) → розпакувати `product.img` → `etc/CarrierSettings/`).
-2. **Файли Samsung One UI на модемі Shannon** (`./firmware/samsung/`): `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `globalsettings.json`, `apns-conf.xml` та (необов'язково) `build.prop`.
+2. **Файли Samsung One UI на модемі Shannon** (`./firmware/samsung/`): `mnomap.json`, `imsswitch.json`, `imsprofile.json`, `globalsettings.json`, `apns-conf.xml` та (необов'язково) `ts32profileupdate.json`, `epdg_apns_conf.xml` і `build.prop`.
    - **Зі смартфона Samsung Exynos/Shannon (наприклад, S24/S25/S26 серії `B`, без Root):**
      ```sh
      mkdir -p firmware/samsung
