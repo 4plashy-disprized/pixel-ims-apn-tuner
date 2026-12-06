@@ -18,7 +18,7 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 - Einige Anbieter prüfen den SIP-`User-Agent` und **lehnen nicht zertifizierte Google-Pixel-Modelle ab**, obwohl die Modems von Pixel 6–10 (Samsung Shannon) und Pixel 11 (MediaTek M90 / AOSP `ImsStack`) technisch vollständig kompatibel sind.
 
 **Pixel IMS & APN Tuner** behebt all das in einer einzigen, eigenständigen App (~800 KB):
-1. **Integrierte `CARRIER_DB` mit 848 Profilen (546 MNOs + 302 MVNOs per `SPN` / `GID1` / `IMSI`, inkl. GSMA-TS.32-Updates `ts32profileupdate.json`)** aus der Firmware des **Samsung Galaxy S26**: richtet dauerhafte **Internet-, IMS-, MMS- und XCAP-APNs** inklusive Schutz vor 3G-P-CSCF-Sperren sowie anbieterspezifische `XCAP`-/`BSF`-Server & Ports, VoLTE-Konferenz-URIs, SMS/USSD über IMS, `RTCP`-/`RTP`-Halteschutz, `SIP`-/`IPsec`-/`GRUU`-Parameter (Pixel 11) und SIP-/`reg_expires`-Timer ein.
+1. **Integrierte `CARRIER_DB` mit 848 Profilen (546 MNOs + 302 MVNOs per `SPN` / `GID1` / `IMSI`, inkl. GSMA-TS.32-Updates `ts32profileupdate.json`)** aus der Firmware des **Samsung Galaxy S26**: richtet dauerhafte **Internet-, IMS-, MMS- und XCAP-APNs** inklusive Schutz vor 3G-P-CSCF-Sperren sowie anbieterspezifische `XCAP`-/`BSF`-Server, Ports & Registrierungsregeln, `ISIM`/`USIM`-Fallback, VoLTE-Konferenz-URIs & Event-Pakete, SMS/USSD über IMS, `RTCP`-/`RTP`-Halteschutz, `SIP`/`IPsec`/`GRUU`/`5G-NR`-Notruf/`single-SA-ePDG` (Pixel 11) und SIP-/`reg_expires`-Timer ein.
 2. **Schaltet VoLTE, VoWiFi, VoNR, 5G SA, ViLTE und Backup-Anrufe frei** und setzt bei Bedarf den **Samsung S26 Shannon IMS-User-Agent** (inklusive 75 anbieterspezifischer Profile).
 3. **Kein Root, kein PC und kein Shizuku nötig** — Google Wallet, Banking-Apps und Android-Updates funktionieren uneingeschränkt weiter.
 
@@ -44,9 +44,9 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 #### Schritt 2. Einstellungen für die SIM-Karte anwenden
 
 1. In der SIM-Karte sind die empfohlenen Optionen für Ihren Anbieter **bereits vorausgewählt**.
-2. Auf **„Einstellungen anwenden"** tippen (bzw. **„Auf alle SIMs anwenden"** bei Dual-SIM).
+2. Auf **„Anwenden"** tippen (bzw. **„Auf alle SIMs anwenden"** bei Dual-SIM).
 3. Nach wenigen Sekunden wechselt der Status auf **„IMS: registriert"** und darunter erscheint **„Im System aktiv: VoLTE, …"**.
-4. **Wenn Sie VoWiFi aktiviert haben:** auf **„SIM-Einstellungen öffnen"** tippen → **WLAN-Anrufe** öffnen → Schalter einschalten und bevorzugten Modus wählen.
+4. **Wenn Sie VoWiFi aktiviert haben:** auf **„SIM-Einstellungen"** tippen → **WLAN-Anrufe** öffnen → Schalter einschalten und bevorzugten Modus wählen.
 
 ---
 
@@ -87,9 +87,9 @@ Google Pixel-Smartphones schalten VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur
 
 #### Schaltflächen & „Optionen"
 
-- **„Einstellungen anwenden"** — speichert und aktiviert die Auswahl für diese SIM.
+- **„Anwenden"** — speichert und aktiviert die Auswahl für diese SIM.
 - **„Zurücksetzen"** — entfernt alle Überschreibungen und stellt die Werks-APNs wieder her.
-- **„SIM-Einstellungen öffnen"** — öffnet direkt das Android-Einstellungsmenü dieser SIM.
+- **„SIM-Einstellungen"** — öffnet direkt das Android-Einstellungsmenü dieser SIM.
 - **„Auf alle SIMs anwenden"** *(bei 2 aktiven SIMs)* — konfiguriert beide SIMs mit einem Tippen.
 - **„Nach dem Start erneut anwenden"** *(empfohlen ab Android 16 QPR2 / Android 17+)* — Basis-**VoLTE und APNs** bleiben dauerhaft erhalten; diese Option wartet nach einem Neustart, App-Update oder SIM-Wechsel / eSIM-Umschaltung auf WLAN, weckt bei Bedarf das kabellose Debugging automatisch auf und stellt `CarrierConfig`-Funktionen (**VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**) im Hintergrund wieder her (bzw. bereinigt das Slot-Override der vorherigen SIM automatisch).
 

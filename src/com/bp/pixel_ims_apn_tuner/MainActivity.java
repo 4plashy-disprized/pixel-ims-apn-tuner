@@ -7,25 +7,36 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -43,16 +54,24 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIF = 1002;
     private static final int REQ_PAIR  = 1003;
 
+    private static final String STATE_ADV_SUBS   = "state_adv_subs";
+    private static final String STATE_STEPS_OPEN = "state_steps_open";
+    private static final String STATE_DRAFT_CODE = "state_draft_code";
+    private static final String STATE_LOG_TEXT   = "state_log_text";
+    private static final String STATE_SCROLL_Y   = "state_scroll_y";
+
     private static volatile boolean activeForeground = false;
 
     public static boolean isActiveInForeground() {
         return activeForeground;
     }
 
+    private ScrollView scrollView;
     private LinearLayout root;
     private LinearLayout adbBox;
     private LinearLayout simBox;
     private TextView logView;
+    private Insets lastInsets = Insets.NONE;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private boolean busy = false;
@@ -60,6 +79,9 @@ public class MainActivity extends Activity {
     private boolean queryingIms = false;
     private boolean awaitingPermDialog = false;
     private String pendingPairCode = null;
+    private String draftPairCode = "";
+    private boolean stepsExpanded = false;
+    private int pendingRestoreScrollY = 0;
     private volatile boolean visible = false;
     private volatile boolean destroyed = false;
     private Boolean adbOk = null;   // null = not probed yet
@@ -99,12 +121,71 @@ public class MainActivity extends Activity {
         Config.migratePrefsIfNeeded(this);
         setTitle(getString(R.string.app_name));
 
-        ScrollView sv = new ScrollView(this);
+        String restoredLog = null;
+        if (b != null) {
+            int[] adv = b.getIntArray(STATE_ADV_SUBS);
+            if (adv != null) {
+                for (int id : adv) expandedAdvanced.add(id);
+            }
+            stepsExpanded = b.getBoolean(STATE_STEPS_OPEN, false);
+            draftPairCode = b.getString(STATE_DRAFT_CODE, "");
+            restoredLog = b.getString(STATE_LOG_TEXT, null);
+            pendingRestoreScrollY = b.getInt(STATE_SCROLL_Y, 0);
+        }
+
+        Window win = getWindow();
+        if (win != null) {
+            win.setDecorFitsSystemWindows(false);
+            WindowInsetsController ic = win.getInsetsController();
+            if (ic != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                ic.setSystemBarsAppearance(night() ? 0 : mask, mask);
+            }
+        }
+
+        int winBg = windowBg();
+        final FrameLayout container = new FrameLayout(this) {
+            @Override protected void onMeasure(int ws, int hs) {
+                applyResponsivePadding(MeasureSpec.getSize(ws));
+                super.onMeasure(ws, hs);
+            }
+        };
+        container.setBackgroundColor(winBg);
+        container.setForceDarkAllowed(false);
+
+        scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
+        scrollView.setClipToPadding(false);
+
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(24), dp(20), dp(32));
-        sv.addView(root);
-        setContentView(sv);
+        root.setPadding(dp(16), dp(20), dp(16), dp(28));
+        scrollView.addView(root);
+
+        final View statusScrim = new View(this);
+        statusScrim.setBackgroundColor(winBg);
+
+        container.addView(scrollView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        container.addView(statusScrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.TOP));
+
+        container.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                lastInsets = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout()
+                        | WindowInsets.Type.ime());
+                applyResponsivePadding(v.getWidth());
+                ViewGroup.LayoutParams sp = statusScrim.getLayoutParams();
+                if (sp.height != lastInsets.top) {
+                    sp.height = lastInsets.top;
+                    statusScrim.setLayoutParams(sp);
+                }
+                return insets;
+            }
+        });
+        setContentView(container);
 
         root.addView(headerRow());
         root.addView(text(getString(R.string.intro), 13, false, muted()));
@@ -123,7 +204,7 @@ public class MainActivity extends Activity {
 
         LinearLayout logCard = card();
         logCard.addView(text(getString(R.string.log_title), 12, true, muted()));
-        logView = text("—", 12, false, muted());
+        logView = text(restoredLog != null ? restoredLog : "—", 12, false, muted());
         logView.setTypeface(Typeface.MONOSPACE);
         logCard.addView(logView);
         root.addView(logCard);
@@ -167,12 +248,41 @@ public class MainActivity extends Activity {
         super.onResume();
         lastSubSig = computeActiveSubsSignature();
         render();
+        if (pendingRestoreScrollY > 0 && scrollView != null) {
+            final int sy = pendingRestoreScrollY;
+            pendingRestoreScrollY = 0;
+            scrollView.post(new Runnable() {
+                @Override public void run() {
+                    if (scrollView != null) scrollView.scrollTo(0, sy);
+                }
+            });
+        }
         // When returning to the app after entering the pairing code in the notification shade,
         // the channel may have just become ready; re-probe so the UI updates automatically.
         if (!awaitingPermDialog && !probing && !Boolean.TRUE.equals(adbOk)) {
             probeAdb();
         } else if (Boolean.TRUE.equals(adbOk) && !busy && !queryingIms && pollingSubs.isEmpty()) {
             queryImsLive();
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (!expandedAdvanced.isEmpty()) {
+            int[] adv = new int[expandedAdvanced.size()];
+            int idx = 0;
+            for (Integer id : expandedAdvanced) adv[idx++] = id;
+            out.putIntArray(STATE_ADV_SUBS, adv);
+        }
+        out.putBoolean(STATE_STEPS_OPEN, stepsExpanded);
+        if (draftPairCode != null && !draftPairCode.isEmpty()) {
+            out.putString(STATE_DRAFT_CODE, draftPairCode);
+        }
+        if (logView != null && logView.getText() != null) {
+            out.putString(STATE_LOG_TEXT, logView.getText().toString());
+        }
+        if (scrollView != null) {
+            out.putInt(STATE_SCROLL_Y, scrollView.getScrollY());
         }
     }
 
@@ -357,9 +467,19 @@ public class MainActivity extends Activity {
             return c;
         }
         if (adbOk) {
-            c.addView(text(getString(R.string.adb_ready), 15, true, null));
-            Button b = new Button(this);
-            b.setText(getString(R.string.recheck));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(2), 0, 0);
+
+            TextView ready = text(getString(R.string.adb_ready), 14, true, null);
+            LinearLayout.LayoutParams lpReady = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lpReady.setMarginEnd(dp(8));
+            row.addView(ready, lpReady);
+
+            Button b = pillButton(getString(R.string.recheck), false, true);
+            b.setSingleLine(true);
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     adbOk = null;
@@ -368,7 +488,8 @@ public class MainActivity extends Activity {
                     probeAdb();
                 }
             });
-            c.addView(b);
+            row.addView(b);
+            c.addView(row);
             return c;
         }
 
@@ -376,8 +497,11 @@ public class MainActivity extends Activity {
         c.addView(text(getString(R.string.pair_steps),
                 13, false, muted()));
 
-        Button go = new Button(this);
-        go.setText(getString(R.string.start_pairing));
+        Button go = pillButton(getString(R.string.start_pairing), true, false);
+        LinearLayout.LayoutParams lpGo = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpGo.topMargin = dp(8);
+        lpGo.bottomMargin = dp(6);
         go.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 List<String> needed = new ArrayList<>();
@@ -398,17 +522,45 @@ public class MainActivity extends Activity {
                 log(getString(R.string.pair_notif_posted));
             }
         });
-        c.addView(go);
+        c.addView(go, lpGo);
 
         c.addView(text(getString(R.string.manual_hint), 11, false, muted()));
+
+        LinearLayout pairRow = new LinearLayout(this);
+        pairRow.setOrientation(LinearLayout.HORIZONTAL);
+        pairRow.setGravity(Gravity.CENTER_VERTICAL);
+        pairRow.setPadding(0, dp(4), 0, 0);
 
         final EditText code = new EditText(this);
         code.setHint(getString(R.string.code_hint));
         code.setInputType(InputType.TYPE_CLASS_NUMBER);
-        c.addView(code);
+        code.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        code.setTextColor(primaryText());
+        code.setHintTextColor(muted());
+        if (draftPairCode != null && !draftPairCode.isEmpty()) {
+            code.setText(draftPairCode);
+            code.setSelection(draftPairCode.length());
+        }
+        code.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) {
+                draftPairCode = s != null ? s.toString() : "";
+            }
+        });
+        GradientDrawable codeBg = new GradientDrawable();
+        codeBg.setCornerRadius(dp(12));
+        codeBg.setColor(windowBg());
+        codeBg.setStroke(Math.max(1, dp(1)), cardStroke());
+        code.setBackground(codeBg);
+        code.setPadding(dp(12), dp(9), dp(12), dp(9));
+        LinearLayout.LayoutParams lpCode = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lpCode.setMarginEnd(dp(8));
+        pairRow.addView(code, lpCode);
 
-        Button pair = new Button(this);
-        pair.setText(getString(R.string.pair));
+        Button pair = pillButton(getString(R.string.pair), false, false);
+        pair.setSingleLine(true);
         pair.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 final String s = code.getText().toString().trim();
@@ -422,7 +574,8 @@ public class MainActivity extends Activity {
                 runManualPair(s);
             }
         });
-        c.addView(pair);
+        pairRow.addView(pair);
+        c.addView(pairRow);
         return c;
     }
 
@@ -446,6 +599,7 @@ public class MainActivity extends Activity {
                 final boolean fo = ok;
                 ui.post(new Runnable() {
                     @Override public void run() {
+                        if (fo) draftPairCode = "";
                         adbOk = fo;
                         log(fm);
                         render();
@@ -493,15 +647,14 @@ public class MainActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_HORIZONTAL);
-            row.setPadding(0, dp(10), 0, 0);
-            Button applyAllBtn = new Button(this);
-            applyAllBtn.setText(getString(R.string.btn_apply_all));
-            applyAllBtn.setAllCaps(false);
+            row.setPadding(0, dp(12), 0, 0);
+            Button applyAllBtn = rowActionButton(getString(R.string.btn_apply_all), true);
             applyAllBtn.setEnabled(Boolean.TRUE.equals(adbOk) && !busy);
             applyAllBtn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { applyAllSims(allSims); }
             });
-            row.addView(applyAllBtn);
+            row.addView(applyAllBtn, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
             simBox.addView(row);
         }
     }
@@ -542,7 +695,7 @@ public class MainActivity extends Activity {
             ImsQueryTool.SlotStatus st = slotLive.get(subId);
             final boolean isForeignSwap = base.foreignOverride || (st != null && st.staleOverride);
             final boolean missingBaseSnapshot = base.hasOverride
-                    && !p.getBoolean(Config.keyBaseSaved(subId), false);
+                    && !Config.hasValidBaseSnapshot(p, subId);
             boolean needsReconcile = (isForeignSwap || missingBaseSnapshot)
                     && !busy && !ApplyMode.isDetached() && reconcilingSubs.add(subId);
             if (needsReconcile) {
@@ -557,7 +710,7 @@ public class MainActivity extends Activity {
                 if (st.imsRegistered && !st.imsRegTech.isEmpty()) {
                     imsLabel = imsLabel + " (" + st.imsRegTech + ")";
                 }
-                c.addView(text(imsLabel, 13, true, st.imsRegistered ? accentOk() : accentWarn()));
+                c.addView(imsBadge(imsLabel, st.imsRegistered));
                 if (st.hasConfig) {
                     String active = st.formatActiveFeatures(getString(R.string.eff_cfg_none));
                     c.addView(text(getString(R.string.eff_cfg_fmt, active), 12, false, muted()));
@@ -598,7 +751,7 @@ public class MainActivity extends Activity {
         final boolean lockWfcRoaming = inGoogle && base.vowifi && base.wfcRoaming;
         final boolean lockUt         = inGoogle && base.ut;
         final boolean lockUssdIms    = inGoogle && base.ussdIms;
-        final boolean lockCrossSim   = inGoogle && base.crossSim;
+        final boolean lockCrossSim   = inGoogle && base.vowifi && base.crossSim;
         final boolean lockLtePlus    = inGoogle && base.ltePlus;
         final boolean lockAllowApn   = inGoogle && base.allowApn;
 
@@ -608,7 +761,7 @@ public class MainActivity extends Activity {
         final boolean defWfcRoaming = inGoogle ? (base.vowifi && base.wfcRoaming) : true;
         final boolean defUt         = inGoogle ? base.ut : true;
         final boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
-        final boolean defCrossSim   = inGoogle ? base.crossSim : false;
+        final boolean defCrossSim   = inGoogle ? (base.vowifi && base.crossSim) : false;
         final boolean defLtePlus    = inGoogle ? base.ltePlus : true;
         final boolean defAllowApn   = inGoogle ? base.allowApn : true;
 
@@ -678,8 +831,8 @@ public class MainActivity extends Activity {
         });
 
         final boolean hasOverrideOrApplied = base.hasOverride || p.getBoolean(Config.keyOn(subId), false);
-        final Button applyBtn = new Button(this);
-        final Button resetBtn = new Button(this);
+        final Button applyBtn = rowActionButton(getString(R.string.btn_apply), true);
+        final Button resetBtn = rowActionButton(getString(R.string.btn_reset), false);
 
         CompoundButton.OnCheckedChangeListener onOptionChanged = new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean checked) {
@@ -713,15 +866,15 @@ public class MainActivity extends Activity {
         cbLtePlus.setOnCheckedChangeListener(onOptionChanged);
         cbAllowApn.setOnCheckedChangeListener(onOptionChanged);
 
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.CENTER_HORIZONTAL);
-        actions.setPadding(0, dp(8), 0, 0);
+        float btnTextPx = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, 13f, getResources().getDisplayMetrics());
+        BalancedActionRow actions = new BalancedActionRow(
+                this, dp(8), dp(42), dp(10), btnTextPx);
+        actions.setPadding(0, dp(10), 0, 0);
 
         boolean initialHasDelta = !inGoogle || Config.hasGoogleDelta(
                 valVolte, valVonr, valSa, valVowifi, valWfcRoaming, valVt,
                 valUt, valUssdIms, valCrossSim, valAllowApn, valLtePlus, base);
-        applyBtn.setText(getString(R.string.btn_apply));
         applyBtn.setEnabled(Boolean.TRUE.equals(adbOk) && !busy && (hasOverrideOrApplied || initialHasDelta));
         applyBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -749,7 +902,6 @@ public class MainActivity extends Activity {
             }
         });
 
-        resetBtn.setText(getString(R.string.btn_reset));
         boolean canReset = !busy && (hasOverrideOrApplied
                 ? Boolean.TRUE.equals(adbOk)
                 : p.getBoolean(Config.keyEdited(subId), false));
@@ -766,26 +918,16 @@ public class MainActivity extends Activity {
             }
         });
 
-        LinearLayout.LayoutParams lpApply = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lpApply.rightMargin = dp(8);
-        actions.addView(applyBtn, lpApply);
-        actions.addView(resetBtn);
-        c.addView(actions);
-
-        LinearLayout settingsRow = new LinearLayout(this);
-        settingsRow.setOrientation(LinearLayout.HORIZONTAL);
-        settingsRow.setGravity(Gravity.CENTER_HORIZONTAL);
-        settingsRow.setPadding(0, dp(4), 0, 0);
-        Button simSettingsBtn = new Button(this);
-        simSettingsBtn.setText(getString(R.string.btn_sim_settings));
-        simSettingsBtn.setAllCaps(false);
-        simSettingsBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        Button simSettingsBtn = rowActionButton(getString(R.string.btn_sim_settings), false);
         simSettingsBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openSimSettings(subId); }
         });
-        settingsRow.addView(simSettingsBtn);
-        c.addView(settingsRow);
+
+        actions.addView(applyBtn);
+        actions.addView(resetBtn);
+        actions.addView(simSettingsBtn);
+        c.addView(actions, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return c;
     }
 
@@ -797,6 +939,7 @@ public class MainActivity extends Activity {
         cb.setChecked(checked);
         cb.setEnabled(!lockedBySystem && !disabledPlain && !busy);
         cb.setTag(key);
+        styleCheckBox(cb);
         return cb;
     }
 
@@ -804,13 +947,13 @@ public class MainActivity extends Activity {
         final String collapsed = getString(R.string.steps_collapsed);
         final String expanded  = getString(R.string.steps_expanded);
         LinearLayout c = card();
-        final TextView header = text(collapsed, 13, true, muted());
+        final TextView header = text(stepsExpanded ? expanded : collapsed, 13, true, muted());
         header.setPadding(0, dp(2), 0, dp(2));
         c.addView(header);
 
         final LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setVisibility(View.GONE);
+        body.setVisibility(stepsExpanded ? View.VISIBLE : View.GONE);
         body.setPadding(0, dp(6), 0, 0);
 
         body.addView(text(getString(R.string.setup_title), 14, true, null));
@@ -825,6 +968,7 @@ public class MainActivity extends Activity {
         header.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 boolean show = body.getVisibility() != View.VISIBLE;
+                stepsExpanded = show;
                 body.setVisibility(show ? View.VISIBLE : View.GONE);
                 header.setText(show ? expanded : collapsed);
             }
@@ -845,6 +989,7 @@ public class MainActivity extends Activity {
         cb.setText(label);
         cb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         cb.setChecked(p.getBoolean(key, def));
+        styleCheckBox(cb);
         cb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean on) {
                 p.edit().putBoolean(key, on).apply();
@@ -1075,7 +1220,7 @@ public class MainActivity extends Activity {
         boolean lockWfcRoaming = inGoogle && base.vowifi && base.wfcRoaming;
         boolean lockUt         = inGoogle && base.ut;
         boolean lockUssdIms    = inGoogle && base.ussdIms;
-        boolean lockCrossSim   = inGoogle && base.crossSim;
+        boolean lockCrossSim   = inGoogle && base.vowifi && base.crossSim;
         boolean lockLtePlus    = inGoogle && base.ltePlus;
         boolean lockAllowApn   = inGoogle && base.allowApn;
 
@@ -1085,7 +1230,7 @@ public class MainActivity extends Activity {
         boolean defWfcRoaming = inGoogle ? (base.vowifi && base.wfcRoaming) : true;
         boolean defUt         = inGoogle ? base.ut : true;
         boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
-        boolean defCrossSim   = inGoogle ? base.crossSim : false;
+        boolean defCrossSim   = inGoogle ? (base.vowifi && base.crossSim) : false;
         boolean defLtePlus    = inGoogle ? base.ltePlus : true;
         boolean defAllowApn   = inGoogle ? base.allowApn : true;
 
@@ -1271,12 +1416,13 @@ public class MainActivity extends Activity {
         }
         LinearLayout.LayoutParams lpTitle = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lpTitle.rightMargin = dp(8);
+        lpTitle.setMarginEnd(dp(8));
         row.addView(titleBox, lpTitle);
 
-        Button lang = new Button(this);
-        lang.setText(L.NAMES[L.index(this)] + "  ▾");
-        lang.setAllCaps(false);
+        Button lang = pillButton(L.NAMES[L.index(this)] + "  ▾", false, true);
+        lang.setSingleLine(true);
+        lang.setEllipsize(TextUtils.TruncateAt.END);
+        lang.setMaxWidth(dp(156));
         lang.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { pickLanguage(); }
         });
@@ -1311,6 +1457,26 @@ public class MainActivity extends Activity {
 
     // ---------------- Helpers ----------------
 
+    /**
+     * Applies edge-to-edge system/cutout/IME insets and centers the content column (`<= 600dp`)
+     * on wide screens (Pixel Fold / 9–11 Pro Fold inner displays, Pixel Tablet, and Landscape).
+     */
+    private void applyResponsivePadding(int containerWidth) {
+        if (root == null) return;
+        int basePadH = dp(16);
+        int safeW = Math.max(0, containerWidth - lastInsets.left - lastInsets.right);
+        int maxCol = dp(600);
+        int extraSide = safeW > maxCol ? (safeW - maxCol) / 2 : 0;
+        int pl = basePadH + lastInsets.left + extraSide;
+        int pt = dp(14) + lastInsets.top;
+        int pr = basePadH + lastInsets.right + extraSide;
+        int pb = dp(24) + lastInsets.bottom;
+        if (root.getPaddingLeft() != pl || root.getPaddingTop() != pt
+                || root.getPaddingRight() != pr || root.getPaddingBottom() != pb) {
+            root.setPadding(pl, pt, pr, pb);
+        }
+    }
+
     private int dp(int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
                 getResources().getDisplayMetrics());
@@ -1321,16 +1487,197 @@ public class MainActivity extends Activity {
         return m == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    private int sysColor(int resId, int fallback) {
+        try {
+            return getColor(resId);
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private static int withAlpha(int rgb, int alpha) {
+        return (rgb & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
+    }
+
+    private int windowBg() {
+        return night()
+                ? sysColor(android.R.color.system_neutral1_900, 0xFF131318)
+                : sysColor(android.R.color.system_neutral1_50, 0xFFF5F6FA);
+    }
+
+    private int cardBg() {
+        return night()
+                ? sysColor(android.R.color.system_neutral1_800, 0xFF1F1F26)
+                : sysColor(android.R.color.system_neutral1_0, 0xFFFFFFFF);
+    }
+
+    private int cardStroke() {
+        return night()
+                ? sysColor(android.R.color.system_neutral2_700, 0xFF353542)
+                : sysColor(android.R.color.system_neutral2_100, 0xFFE1E2EC);
+    }
+
+    private int primaryText() {
+        return night()
+                ? sysColor(android.R.color.system_neutral1_50, 0xFFE5E4EC)
+                : sysColor(android.R.color.system_neutral1_900, 0xFF1B1B21);
+    }
+
     private Integer muted() {
-        return night() ? Color.parseColor("#9AA0A6") : Color.parseColor("#5F6368");
+        return night()
+                ? sysColor(android.R.color.system_neutral2_200, 0xFFC6C5D4)
+                : sysColor(android.R.color.system_neutral2_600, 0xFF5C5D6B);
+    }
+
+    private int accentFill() {
+        return night()
+                ? sysColor(android.R.color.system_accent1_200, 0xFFA8C7FA)
+                : sysColor(android.R.color.system_accent1_600, 0xFF1B6EF3);
+    }
+
+    private int onAccentFill() {
+        return night()
+                ? sysColor(android.R.color.system_accent1_800, 0xFF062E6F)
+                : sysColor(android.R.color.system_accent1_0, 0xFFFFFFFF);
+    }
+
+    private int tonalFill() {
+        return night()
+                ? sysColor(android.R.color.system_neutral2_700, 0xFF323344)
+                : sysColor(android.R.color.system_accent2_100, 0xFFE2E3F8);
+    }
+
+    private int onTonalFill() {
+        return night()
+                ? sysColor(android.R.color.system_neutral1_100, 0xFFE2E2F2)
+                : sysColor(android.R.color.system_accent2_800, 0xFF262B61);
     }
 
     private Integer accentOk() {
-        return night() ? Color.parseColor("#81C995") : Color.parseColor("#188038");
+        return night() ? 0xFF81C995 : 0xFF146C2E;
     }
 
     private Integer accentWarn() {
-        return night() ? Color.parseColor("#FDD663") : Color.parseColor("#B06000");
+        return night() ? 0xFFFDD663 : 0xFF9A5000;
+    }
+
+    private View imsBadge(String label, boolean ok) {
+        TextView t = new TextView(this);
+        t.setText("\u25CF  " + label);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        int fg = ok ? accentOk() : accentWarn();
+        int fill;
+        int stroke;
+        if (night()) {
+            fill = withAlpha(fg, 0x24);
+            stroke = withAlpha(fg, 0x52);
+        } else {
+            fill = ok ? 0xFFE6F4EA : 0xFFFEF3E2;
+            stroke = ok ? 0xFFC4E5CE : 0xFFFAD8A5;
+        }
+        t.setTextColor(fg);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(999));
+        bg.setColor(fill);
+        bg.setStroke(Math.max(1, dp(1)), stroke);
+        t.setBackground(bg);
+        t.setPadding(dp(11), dp(4), dp(11), dp(4));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(4);
+        lp.bottomMargin = dp(2);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private Button pillButton(String label, boolean primary, boolean compact) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setStateListAnimator(null);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 12.5f : 13f);
+        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+
+        int fill = primary ? accentFill() : tonalFill();
+        int fg = primary ? onAccentFill() : onTonalFill();
+        int disBase = primaryText();
+        int disFill = withAlpha(disBase, 0x17);
+        int disFg = withAlpha(disBase, night() ? 0x5C : 0x61);
+
+        GradientDrawable activeShape = new GradientDrawable();
+        activeShape.setCornerRadius(dp(999));
+        activeShape.setColor(fill);
+
+        GradientDrawable maskShape = new GradientDrawable();
+        maskShape.setCornerRadius(dp(999));
+        maskShape.setColor(Color.WHITE);
+
+        RippleDrawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(withAlpha(fg, 0x26)), activeShape, maskShape);
+
+        GradientDrawable disabledShape = new GradientDrawable();
+        disabledShape.setCornerRadius(dp(999));
+        disabledShape.setColor(disFill);
+
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[] { android.R.attr.state_enabled }, ripple);
+        bg.addState(new int[] {}, disabledShape);
+        b.setBackground(bg);
+
+        b.setTextColor(new ColorStateList(
+                new int[][] { new int[] { android.R.attr.state_enabled }, new int[] {} },
+                new int[] { fg, disFg }));
+
+        int padH = dp(compact ? 12 : 16);
+        int padV = dp(compact ? 8 : 9);
+        b.setPadding(padH, padV, padH, padV);
+        return b;
+    }
+
+    /** Equal-width single-line pill button for full-width SIM action rows (auto-shrinks long labels). */
+    private Button rowActionButton(String label, boolean primary) {
+        Button b = pillButton(label, primary, false);
+        b.setGravity(Gravity.CENTER);
+        b.setSingleLine(true);
+        b.setEllipsize(TextUtils.TruncateAt.END);
+        b.setPadding(dp(8), 0, dp(8), 0);
+        b.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, TypedValue.COMPLEX_UNIT_SP);
+        return b;
+    }
+
+    private void styleCheckBox(CheckBox cb) {
+        int txt = primaryText();
+        int acc = accentFill();
+        int unchecked = night()
+                ? sysColor(android.R.color.system_neutral2_400, 0xFF9090A0)
+                : sysColor(android.R.color.system_neutral2_500, 0xFF757684);
+        cb.setTextColor(new ColorStateList(
+                new int[][] {
+                        new int[] { android.R.attr.state_enabled },
+                        new int[] {}
+                },
+                new int[] {
+                        txt,
+                        withAlpha(txt, 0x9E)
+                }));
+        cb.setButtonTintList(new ColorStateList(
+                new int[][] {
+                        new int[] {  android.R.attr.state_enabled,  android.R.attr.state_checked },
+                        new int[] { -android.R.attr.state_enabled,  android.R.attr.state_checked },
+                        new int[] {  android.R.attr.state_enabled, -android.R.attr.state_checked },
+                        new int[] {}
+                },
+                new int[] {
+                        acc,
+                        withAlpha(acc, 0x70),
+                        unchecked,
+                        withAlpha(txt, 0x48)
+                }));
     }
 
     private TextView text(String s, int sp, boolean bold, Integer color) {
@@ -1338,7 +1685,7 @@ public class MainActivity extends Activity {
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        if (color != null) t.setTextColor(color);
+        t.setTextColor(color != null ? color : primaryText());
         t.setPadding(0, dp(3), 0, dp(3));
         t.setGravity(Gravity.START);
         return t;
@@ -1348,14 +1695,140 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(16));
-        bg.setColor(night() ? Color.parseColor("#1E2022") : Color.parseColor("#F1F3F4"));
+        bg.setCornerRadius(dp(18));
+        bg.setColor(cardBg());
+        bg.setStroke(Math.max(1, dp(1)), cardStroke());
         c.setBackground(bg);
-        c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        c.setPadding(dp(15), dp(14), dp(15), dp(14));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(14);
+        lp.topMargin = dp(12);
         c.setLayoutParams(lp);
         return c;
+    }
+
+    /**
+     * Full-width single-row button bar using water-filling width allocation:
+     * all buttons get equal width when labels fit inside 1/N; if one label is longer,
+     * it receives its exact full-font width while shorter neighbors share the remaining width equally.
+     */
+    private static final class BalancedActionRow extends ViewGroup {
+        private final int gap;
+        private final int rowHeight;
+        private final int minPadH;
+        private final float targetTextPx;
+
+        BalancedActionRow(android.content.Context ctx, int gap, int rowHeight,
+                          int minPadH, float targetTextPx) {
+            super(ctx);
+            this.gap = gap;
+            this.rowHeight = rowHeight;
+            this.minPadH = minPadH;
+            this.targetTextPx = targetTextPx;
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int padL = getPaddingLeft();
+            int padR = getPaddingRight();
+            int padT = getPaddingTop();
+            int padB = getPaddingBottom();
+            int totalW = MeasureSpec.getSize(widthMeasureSpec);
+            int count = getChildCount();
+            if (count == 0) {
+                setMeasuredDimension(padL + padR, padT + padB);
+                return;
+            }
+
+            int availW = Math.max(0, totalW - padL - padR - gap * (count - 1));
+            int[] nat = new int[count];
+            int sumNat = 0;
+            for (int i = 0; i < count; i++) {
+                View ch = getChildAt(i);
+                if (ch instanceof TextView) {
+                    TextView tv = (TextView) ch;
+                    android.text.TextPaint tp = new android.text.TextPaint(tv.getPaint());
+                    tp.setTextSize(targetTextPx);
+                    CharSequence cs = tv.getText();
+                    float tw = (cs != null && cs.length() > 0)
+                            ? tp.measureText(cs, 0, cs.length()) : 0f;
+                    nat[i] = (int) Math.ceil(tw) + 2 * minPadH;
+                } else {
+                    nat[i] = availW / count;
+                }
+                sumNat += nat[i];
+            }
+
+            int[] widths = new int[count];
+            if (availW <= 0) {
+                for (int i = 0; i < count; i++) widths[i] = nat[i];
+            } else if (sumNat <= availW) {
+                boolean[] locked = new boolean[count];
+                int remW = availW;
+                int remCnt = count;
+                while (remCnt > 0) {
+                    int share = remW / remCnt;
+                    boolean lockedAny = false;
+                    for (int i = 0; i < count; i++) {
+                        if (!locked[i] && nat[i] > share) {
+                            locked[i] = true;
+                            widths[i] = nat[i];
+                            remW -= nat[i];
+                            remCnt--;
+                            lockedAny = true;
+                        }
+                    }
+                    if (!lockedAny) {
+                        int extra = remW - share * remCnt;
+                        for (int i = 0; i < count; i++) {
+                            if (!locked[i]) {
+                                widths[i] = share + (extra > 0 ? 1 : 0);
+                                if (extra > 0) extra--;
+                            }
+                        }
+                        break;
+                    }
+                }
+            } else {
+                int assigned = 0;
+                for (int i = 0; i < count; i++) {
+                    widths[i] = (i == count - 1)
+                            ? Math.max(0, availW - assigned)
+                            : Math.round((float) nat[i] * availW / sumNat);
+                    assigned += widths[i];
+                }
+            }
+
+            int hSpec = MeasureSpec.makeMeasureSpec(rowHeight, MeasureSpec.EXACTLY);
+            for (int i = 0; i < count; i++) {
+                getChildAt(i).measure(
+                        MeasureSpec.makeMeasureSpec(widths[i], MeasureSpec.EXACTLY), hSpec);
+            }
+            setMeasuredDimension(
+                    resolveSize(totalW, widthMeasureSpec),
+                    resolveSize(rowHeight + padT + padB, heightMeasureSpec));
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            int padL = getPaddingLeft();
+            int padR = getPaddingRight();
+            int padT = getPaddingTop();
+            boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            int x = rtl ? ((r - l) - padR) : padL;
+            int count = getChildCount();
+            for (int i = 0; i < count; i++) {
+                View ch = getChildAt(i);
+                int cw = ch.getMeasuredWidth();
+                int chH = ch.getMeasuredHeight();
+                if (rtl) {
+                    ch.layout(x - cw, padT, x, padT + chH);
+                    x -= cw + gap;
+                } else {
+                    ch.layout(x, padT, x + cw, padT + chH);
+                    x += cw + gap;
+                }
+            }
+        }
     }
 }

@@ -18,7 +18,7 @@ Google Pixel phones only enable VoLTE, VoWiFi, and 5G out of the box for carrier
 - Some carriers inspect the SIP `User-Agent` header and **reject uncertified Google Pixel devices**, even though Pixel 6–10 (Samsung Shannon) and Pixel 11 (MediaTek M90 / AOSP `ImsStack`) modems are fully 3GPP-compatible with their IMS core.
 
 **Pixel IMS & APN Tuner** solves all of this in a single standalone app (~800 KB):
-1. **Built-in `CARRIER_DB` for 848 carrier profiles (546 MNOs + 302 MVNOs by `SPN` / `GID1` / `IMSI`, including GSMA TS.32 `ts32profileupdate.json` deltas)** sourced from **Samsung Galaxy S26** firmware running the same Shannon modem family: automatically provisions persistent **Internet, IMS, MMS, and XCAP APNs** with proper bearer bitmasks that prevent 3G P-CSCF lockouts, plus per-carrier **XCAP / BSF (GBA) servers & ports**, **3-way VoLTE conference URIs**, **SMS/USSD over IMS**, **RTP/RTCP inactivity & Call-Hold protection**, **SIP transport / IPsec / ciphers / GRUU** (critical for Pixel 11), and **SIP transaction & `reg_expires` timers**.
+1. **Built-in `CARRIER_DB` for 848 carrier profiles (546 MNOs + 302 MVNOs by `SPN` / `GID1` / `IMSI`, including GSMA TS.32 `ts32profileupdate.json` deltas)** sourced from **Samsung Galaxy S26** firmware running the same Shannon modem family: automatically provisions persistent **Internet, IMS, MMS, and XCAP APNs** with proper bearer bitmasks that prevent 3G P-CSCF lockouts, plus per-carrier **XCAP / BSF (GBA) servers, ports & IMS-registration gates**, **ISIM/USIM fallback**, **3-way VoLTE conference URIs & event-package policy**, **SMS/USSD over IMS**, **RTP/RTCP inactivity & Call-Hold protection**, **SIP transport / IPsec / ciphers / GRUU / 5G NR emergency / single-SA ePDG** (critical for Pixel 11), and **SIP transaction & `reg_expires` timers**.
 2. **Unlocks VoLTE, VoWiFi, VoNR, 5G SA, ViLTE, and Backup Calling**, and optionally sets the **Samsung S26 Shannon IMS User-Agent** (including 75 carrier-specific templates).
 3. **No Root, no PC, and no external Shizuku app needed** — Google Wallet, banking apps, and OTA updates keep working normally.
 
@@ -44,9 +44,9 @@ Google Pixel phones only enable VoLTE, VoWiFi, and 5G out of the box for carrier
 #### Step 2. Apply settings for your SIM
 
 1. Check your SIM card panel — recommended options are **already pre-selected** for your carrier.
-2. Tap **Apply settings** (or **Apply to all SIMs** on Dual-SIM setups).
+2. Tap **Apply** (or **Apply to all SIMs** on Dual-SIM setups).
 3. Within a few seconds, the status line changes to **IMS: registered**, followed by **Active in system: VoLTE, …** confirming the live system flags.
-4. **If you enabled VoWiFi:** tap **Open SIM settings** right on the SIM card → open **Wi‑Fi calling** → make sure the toggle is turned ON and choose your preferred calling mode.
+4. **If you enabled VoWiFi:** tap **SIM settings** right on the SIM card → open **Wi‑Fi calling** → make sure the toggle is turned ON and choose your preferred calling mode.
 
 ---
 
@@ -87,9 +87,9 @@ Google Pixel phones only enable VoLTE, VoWiFi, and 5G out of the box for carrier
 
 #### Action buttons & global Options
 
-- **Apply settings** — writes the selected settings for that SIM and triggers immediate IMS re-registration.
+- **Apply** — writes the selected settings for that SIM and triggers immediate IMS re-registration.
 - **Reset** — clears all overrides for that SIM and restores factory APNs and Google's default profile.
-- **Open SIM settings** — jumps straight to Android's system settings screen for that specific SIM.
+- **SIM settings** — jumps straight to Android's system settings screen for that specific SIM.
 - **Apply to all SIMs** *(shown when 2 SIMs are active)* — configures all active SIMs in one tap.
 - **Re-apply after boot** *(in the bottom Options card)* — **recommended on Android 16 QPR2+ and Android 17+**. Basic **VoLTE and all carrier APNs** are stored persistently in `telephony.db` and survive reboots on their own, while session-only `CarrierConfig` features (**VoWiFi**, **5G / VoNR**, **Samsung S26 User-Agent**, **Cross-SIM**, etc.) reset when the phone powers off. With this option checked, the app waits for Wi‑Fi after boot, app updates, or SIM hot-swaps / eSIM switches, automatically wakes Wireless debugging if Android turned it off, and silently restores the SIM's `CarrierConfig` bundle in the background (while automatically clearing any previous SIM's slot override when inserting a different SIM).
 - **Language** *(top-right button)* — switches the app UI between 15 languages on the fly.

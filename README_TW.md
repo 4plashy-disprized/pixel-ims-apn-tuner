@@ -18,7 +18,7 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 - 部分電信業者還會檢查 SIP `User-Agent` 標頭，**拒絕未認證的 Google Pixel 註冊 IMS**（儘管 Pixel 6–10 的三星 Shannon 數據機與 Pixel 11 的聯發科 M90 / AOSP `ImsStack` 完全相容）。
 
 **Pixel IMS & APN Tuner** 透過單一輕量應用程式（約 800 KB）一次解決所有問題：
-1. **內建涵蓋 848 個電信設定檔（546 家基礎業者 + 302 家依 `SPN` / `GID1` / `IMSI` 比對的 MVNO 虛擬業者，含 GSMA TS.32 `ts32profileupdate.json` 增量修正）的 `CARRIER_DB` 資料庫**（擷取自 **Samsung Galaxy S26** 韌體）：自動寫入永久保存的 **Internet、IMS、MMS、XCAP APN**（防止 3G 鎖死），並套用專屬 `XCAP`/`BSF` 伺服器與連接埠、三方 VoLTE 會議通話 URI、IMS 簡訊/USSD、通話保留 `RTCP`/`RTP` 防斷線、`SIP`/`IPsec`/`GRUU`（針對 Pixel 11）與 SIP 交易及 `reg_expires` 計時器。
+1. **內建涵蓋 848 個電信設定檔（546 家基礎業者 + 302 家依 `SPN` / `GID1` / `IMSI` 比對的 MVNO 虛擬業者，含 GSMA TS.32 `ts32profileupdate.json` 增量修正）的 `CARRIER_DB` 資料庫**（擷取自 **Samsung Galaxy S26** 韌體）：自動寫入永久保存的 **Internet、IMS、MMS、XCAP APN**（防止 3G 鎖死），並套用專屬 `XCAP`/`BSF` 伺服器、連接埠與註冊策略、`ISIM`/`USIM` 相容回退、三方 VoLTE 會議通話 URI 與事件套件、IMS 簡訊/USSD、通話保留 `RTCP`/`RTP` 防斷線、`SIP`/`IPsec`/`GRUU`/`5G NR` 緊急通話/`single-SA ePDG`（針對 Pixel 11）與 SIP 交易及 `reg_expires` 計時器。
 2. **解鎖 VoLTE、VoWiFi、VoNR、5G SA、ViLTE 視訊通話與跨卡備援通話**，並支援套用 **Samsung S26 (Shannon) IMS User-Agent**（包含 CSL HK 等 75 家嚴格業者的專屬格式）。
 3. **免 Root、免電腦、免 Shizuku** —— 網銀 App、Google 錢包（感應支付）與 Android OTA 系統更新皆正常運作。
 
@@ -44,9 +44,9 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 #### 步驟 2：為 SIM 卡套用設定
 
 1. 在 SIM 卡卡片中，應用程式**已經依據你的電信業者自動勾選好建議選項**。
-2. 點擊 **「套用設定」**（雙卡使用者可直接點 **「套用到所有 SIM 卡」**）。
+2. 點擊 **「套用」**（雙卡使用者可直接點 **「套用到所有 SIM 卡」**）。
 3. 等待 3–5 秒，狀態會變為 **「IMS：已註冊」**，下方同時顯示 **「系統目前生效：VoLTE, …」**。
-4. **若已啟用 VoWiFi（Wi‑Fi 通話）：** 點擊卡片上的 **「開啟 SIM 卡設定」** → 進入 **「Wi‑Fi 通話」**，確認開關已開啟並選擇偏好模式。
+4. **若已啟用 VoWiFi（Wi‑Fi 通話）：** 點擊卡片上的 **「SIM 卡設定」** → 進入 **「Wi‑Fi 通話」**，確認開關已開啟並選擇偏好模式。
 
 ---
 
@@ -87,9 +87,9 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 
 #### 操作按鈕與底部「選項」
 
-- **「套用設定」** —— 儲存並寫入該 SIM 卡的設定，立即重新註冊 IMS。
+- **「套用」** —— 儲存並寫入該 SIM 卡的設定，立即重新註冊 IMS。
 - **「重設」** —— 清除該 SIM 卡的所有覆寫，並還原原廠預設 APN 與 Google 設定檔。
-- **「開啟 SIM 卡設定」** —— 直接跳轉至該 SIM 卡的 Android 系統設定頁。
+- **「SIM 卡設定」** —— 直接跳轉至該 SIM 卡的 Android 系統設定頁。
 - **「套用到所有 SIM 卡」** *(雙卡啟用時顯示)* —— 一鍵套用到兩張 SIM 卡。
 - **「開機後自動重新套用」** *(建議於 Android 16 QPR2+ 與 Android 17+ 開啟)* —— 基礎 **VoLTE 與所有 APN 皆為永久保存**；而關機時會重設的 `CarrierConfig` 進階項目（**VoWiFi、5G / VoNR、S26 User-Agent、跨卡通話**等），會在重開機、更新應用程式或熱插拔 SIM / 切換 eSIM 並連上熟識的 Wi‑Fi 時自動喚醒無線偵錯並在背景靜默還原（換入其他 SIM 卡時也會自動清除前一張卡殘留的卡槽覆寫）。
 - **右上角「語言」按鈕** —— 隨時切換 15 種介面語言。

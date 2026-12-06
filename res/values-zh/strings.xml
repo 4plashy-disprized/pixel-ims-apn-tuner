@@ -32,7 +32,7 @@
     <string name="setup_title">"① 首次准备（只需做一次）"</string>
     <string name="setup_body">"1. 先打开 Wi-Fi 并连上网络。\n    ⚠️ 无线调试只有在 Wi-Fi 连着时才工作，这步必须做。\n2. 打开「开发者选项」：\n    设置 → 关于手机 → 连续点 7 下「版本号」，\n    看到「已处于开发者模式」即可。\n3. 打开「无线调试」：\n    设置 → 系统 → 开发者选项 → 找到「无线调试」打开，\n    并让它保持打开。\n4. 回到本页，在下方「ADB 通道」卡片点「开始配对」，\n    按提示把系统给的 6 位配对码填进通知里发送。\n    看到「已就绪」就配对好了，以后不用再配。"</string>
     <string name="daily_title">"② 日常使用"</string>
-    <string name="daily_body">"1. 确认下方「ADB 通道」显示「已就绪」\n    （若显示不可用，多半是 Wi-Fi 或无线调试没开）。\n2. 在每张 SIM 卡卡片中勾选需要的选项（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN），\n    默认值会自动从 CARRIER_DB 或系统配置读取。\n3. 点击「应用设置」写入该 SIM 卡，\n    或点击「重置」恢复为系统配置。\n4. 手机重启后 CarrierConfig 覆盖会失效——回到本页再次点击「应用设置」，\n    或在「选项」中勾选「开机后自动重新应用」以自动重放。"</string>
+    <string name="daily_body">"1. 确认下方「ADB 通道」显示「已就绪」\n    （若显示不可用，多半是 Wi-Fi 或无线调试没开）。\n2. 在每张 SIM 卡卡片中勾选需要的选项（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN），\n    默认值会自动从 CARRIER_DB 或系统配置读取。\n3. 点击「应用」写入该 SIM 卡，\n    或点击「重置」恢复为系统配置。\n4. 手机重启后 CarrierConfig 覆盖会失效——回到本页再次点击「应用」，\n    或在「选项」中勾选「开机后自动重新应用」以自动重放。"</string>
     <string name="options">"选项"</string>
     <string name="opt_apn">"来自 CARRIER_DB 的 APN 配置文件（Internet、IMS、MMS、XCAP，%1$d 家运营商）"</string>
     <string name="opt_vonr">"VoNR（5G 通话）"</string>
@@ -64,7 +64,7 @@
     <string name="result_fmt">"%1$s，IMS %2$s"</string>
     <string name="opt_volte">"VoLTE（4G 通话）"</string>
     <string name="opt_system_profile">"%1$s（系统配置）"</string>
-    <string name="btn_apply">"应用设置"</string>
+    <string name="btn_apply">"应用"</string>
     <string name="btn_reset">"重置"</string>
     <string name="status_custom">"状态：已应用自定义设置"</string>
     <string name="status_system">"状态：系统配置"</string>
@@ -85,7 +85,7 @@
     <string name="opt_s26_ua">"Samsung S26 (Shannon) IMS User-Agent"</string>
     <string name="opt_evs">"EVS 语音编解码器 (HD+ 超清通话)"</string>
     <string name="opt_ussd_ims">"通过 IMS 发送 USSD（4G / Wi-Fi，3G 回退）"</string>
-    <string name="btn_sim_settings">"打开 SIM 卡设置"</string>
+    <string name="btn_sim_settings">"SIM 卡设置"</string>
     <string name="btn_apply_all">"应用到所有 SIM 卡"</string>
     <string name="applying_all">"正在应用设置到所有 SIM 卡 …"</string>
     <string name="boot_notif_channel">"自动应用 IMS 设置"</string>

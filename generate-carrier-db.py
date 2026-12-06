@@ -277,6 +277,7 @@ def parse_pixel_carrier_pb(raw_bytes: bytes) -> dict:
         "ims_bearers": "",
         "iwlan_keys": set(),
         "ims_keys": set(),
+        "ut_csfb_off": False,
         "pb_apns": [],
     }
     for fn, wt, val in parse_proto(raw_bytes):
@@ -338,8 +339,12 @@ def parse_pixel_carrier_pb(raw_bytes: bytes) -> dict:
                         info["wfc"] = bval
                     elif key.startswith("iwlan."):
                         info["iwlan_keys"].add(key)
-                    elif key.startswith(("ims.", "imsvoice.", "imsss.", "bsf.")):
+                    elif key.startswith(("ims.", "imsvoice.", "imsss.", "imsemergency.", "bsf.")) or key in (
+                        "support_ims_conference_event_package_bool",
+                    ):
                         info["ims_keys"].add(key)
+                        if key == "imsss.use_csfb_on_xcap_over_ut_failure_bool" and not bval:
+                            info["ut_csfb_off"] = True
     return info
 
 
@@ -706,13 +711,15 @@ def expand_3gpp_fqdn(raw: str, mccmnc: str, strip_sip: bool = False) -> str:
     return val
 
 
-def resolve_operator_ut_cfg(mccmnc: str, gs_entry: dict, default_gs: dict) -> dict:
+def resolve_operator_ut_cfg(mccmnc: str, gs_entry: dict, default_gs: dict, px_status: dict = None) -> dict:
     """
     Extract Supplementary Services (UT / XCAP & BSF / GBA) parameters from Samsung
     `globalsettings.json`, mapped to AOSP `CarrierConfigManager.ImsSs` and `Bsf`.
     """
     if not gs_entry:
         return {}
+    px_status = px_status or {}
+    px_ims_keys = px_status.get("ims_keys") or set()
     cfg = {}
     fqdn = expand_3gpp_fqdn(str(gs_entry.get("auth_proxy_ip") or ""), mccmnc)
     tls = bool(gs_entry.get("ss_support_tls", False))
@@ -758,6 +765,13 @@ def resolve_operator_ut_cfg(mccmnc: str, gs_entry: dict, default_gs: dict) -> di
         cfg["cw_net"] = True
     if roam is False:
         cfg["roam"] = False
+    ss_dom = str(gs_entry.get("ss_domain_setting") or "").strip().upper()
+    if (
+        ss_dom == "PS_ONLY_VOLTEREGIED"
+        and "imsss.ut_requires_ims_registration_bool" not in px_ims_keys
+        and not px_status.get("ut_csfb_off")
+    ):
+        cfg["req_reg"] = True
     return cfg
 
 
@@ -1056,6 +1070,22 @@ def resolve_operator_iwlan_cfg(
                 esp_soft = max(120, min(esp_hard - 60, int(esp_hard * 0.8)))
                 cfg["esp_rekey"] = [esp_soft, esp_hard]
 
+    # 5. Single SA proposal for strict CBC-only ePDGs on Pixel 11+ (avoiding unrequested AEAD bloat)
+    if (
+        "iwlan.supports_ike_session_multiple_sa_proposals_bool" not in px_keys
+        and "iwlan.supports_child_session_multiple_sa_proposals_bool" not in px_keys
+    ):
+        ie = ap.get("ikeencryption", "").strip().upper()
+        ce = ap.get("ipsecencryption", "").strip().upper()
+        if (
+            (ie or ce)
+            and "GCM" not in ie
+            and "GCM" not in ce
+            and ie not in ("", "ANY", "BASIC")
+            and ce not in ("ANY", "BASIC")
+        ):
+            cfg["single_sa"] = True
+
     return cfg
 
 
@@ -1091,6 +1121,8 @@ def resolve_operator_ims_cfg(
     all_ims_profiles: list,
     default_prof: dict,
     px_status: dict,
+    gs_entry: dict = None,
+    all_mno_profiles: list = None,
 ) -> dict:
     """
     Extract per-carrier IMS transport/IPsec/GRUU, RTP/RTCP inactivity + Call Hold handling,
@@ -1227,6 +1259,42 @@ def resolve_operator_ims_cfg(
     sr_type = str(prof.get("session_refresher", default_prof.get("session_refresher", "none"))).strip().lower()
     if sr_type == "uas" and "imsvoice.session_refresher_type_int" not in px_keys:
         cfg["sess_refresher"] = 2
+
+    # 4. Conference event package (`support_ims_conference_event_package_bool` & `conference_subscribe_type_int`)
+    conf_sub = str(
+        prof.get("conference_subscribe", default_prof.get("conference_subscribe", "both_subscribe_unsubscribe"))
+    ).strip().lower()
+    if conf_sub == "not_use":
+        if "support_ims_conference_event_package_bool" not in px_keys:
+            cfg["conf_pkg_off"] = True
+    elif (
+        "conference_dialog_type" in prof
+        and str(prof.get("conference_dialog_type")).strip() == "0"
+        and "imsvoice.conference_subscribe_type_int" not in px_keys
+    ):
+        cfg["conf_sub_type"] = 0
+
+    # 5. Invalid ISIM domain fallback (`vendor.ims.carrier_skip_check_isim_domain_for_block_ims_regi_bool`)
+    gs = gs_entry or {}
+    if gs.get("block_regi_on_invalid_isim") is False or gs.get("use_usim_on_invalid_isim") is True:
+        cfg["skip_isim"] = True
+
+    # 6. PS Emergency over 5G NR (`imsemergency.emergency_over_ims_supported_rats_int_array` on Pixel 11+)
+    emc_dom = str(gs.get("emergency_domain_setting") or "").strip().upper()
+    if emc_dom in ("PS", "IMS") and "imsemergency.emergency_over_ims_supported_rats_int_array" not in px_keys:
+        has_emc_nr = False
+        for ep in (all_mno_profiles or []):
+            if ep.get("emergency_support") or ep.get("pdn") == "emergency" or "emergency" in ep.get("name", "").lower():
+                for net in ep.get("network", []):
+                    if net.get("enabled") is not False and "nr" in [
+                        t.strip().lower() for t in str(net.get("type") or "").split(",")
+                    ]:
+                        has_emc_nr = True
+                        break
+            if has_emc_nr:
+                break
+        if has_emc_nr:
+            cfg["emc_nr"] = True
 
     return cfg
 
@@ -1891,12 +1959,14 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
         s_evs, evs_cfg = resolve_operator_evs(exact_ims_p, ims_p, default_prof)
         sip_mtu = resolve_operator_sip_mtu(exact_ims_p, ims_p, default_prof, ims_mtu)
         gs_entry = gs_by_mno.get(base_mno, {})
-        ut_cfg = resolve_operator_ut_cfg(mccmnc, gs_entry, default_gs)
+        ut_cfg = resolve_operator_ut_cfg(mccmnc, gs_entry, default_gs, px)
         evs_pt = (evs_cfg or {}).get("payload", 112)
         voice_extras = resolve_operator_voice_extras(
             mccmnc, exact_ims_p, ims_p, default_prof, gs_entry, evs_pt
         )
-        ims_cfg = resolve_operator_ims_cfg(mccmnc, exact_ims_p, ims_p, default_prof, px)
+        ims_cfg = resolve_operator_ims_cfg(
+            mccmnc, exact_ims_p, ims_p, default_prof, px, gs_entry, ps
+        )
         iwlan_cfg = resolve_operator_iwlan_cfg(
             mccmnc, base_mno, rat_mode, epdg_settings_by_mno, iwlan_ims_by_mno, px
         )
@@ -2129,8 +2199,9 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 mv_ua = resolve_operator_ims_ua(mccmnc, ded_mno, mv_exact_p, s_model, s_build, s_os)
                 if mv_ua:
                     mv_rec["ims_ua"] = mv_ua
+                mv_px_for_iwlan = get_pixel_status(mccmnc, mt, md)
                 mv_gs = gs_by_mno.get(ded_mno, {})
-                mv_ut = resolve_operator_ut_cfg(mccmnc, mv_gs, default_gs)
+                mv_ut = resolve_operator_ut_cfg(mccmnc, mv_gs, default_gs, mv_px_for_iwlan)
                 if mv_ut:
                     mv_rec["ut_cfg"] = mv_ut
                 mv_ve = resolve_operator_voice_extras(
@@ -2142,9 +2213,8 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                     (mv_evs_cfg or {}).get("payload", 112),
                 )
                 mv_rec.update(mv_ve)
-                mv_px_for_iwlan = get_pixel_status(mccmnc, mt, md)
                 mv_ims_cfg = resolve_operator_ims_cfg(
-                    mccmnc, mv_exact_p, mv_ims_p, default_prof, mv_px_for_iwlan
+                    mccmnc, mv_exact_p, mv_ims_p, default_prof, mv_px_for_iwlan, mv_gs, mv_ps or ps
                 )
                 if mv_ims_cfg:
                     mv_rec["ims_cfg"] = mv_ims_cfg

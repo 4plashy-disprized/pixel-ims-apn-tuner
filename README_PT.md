@@ -18,7 +18,7 @@ Os celulares Google Pixel só trazem VoLTE, Chamadas Wi‑Fi (VoWiFi) e 5G liber
 - Algumas operadoras verificam o cabeçalho `User-Agent` e **recusam aparelhos Google Pixel não homologados**, embora os modems do Pixel 6–10 (Samsung Shannon) e do Pixel 11 (MediaTek M90 / AOSP `ImsStack`) sejam totalmente compatíveis.
 
 O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800 KB):
-1. **Base integrada `CARRIER_DB` com 848 perfis (546 MNOs + 302 MVNOs por `SPN` / `GID1` / `IMSI`, incluindo deltas GSMA TS.32 `ts32profileupdate.json`)** extraída do firmware do **Samsung Galaxy S26**: grava automaticamente os APNs permanentes **Internet, IMS, MMS e XCAP** com proteção contra bloqueios em 3G, além de servidores/portas `XCAP`/`BSF`, URIs de conferência VoLTE a 3, SMS/USSD sobre IMS, proteção de chamada em espera (`RTCP`/`RTP`), `SIP`/`IPsec`/`GRUU` (Pixel 11) e temporizadores SIP e `reg_expires`.
+1. **Base integrada `CARRIER_DB` com 848 perfis (546 MNOs + 302 MVNOs por `SPN` / `GID1` / `IMSI`, incluindo deltas GSMA TS.32 `ts32profileupdate.json`)** extraída do firmware do **Samsung Galaxy S26**: grava automaticamente os APNs permanentes **Internet, IMS, MMS e XCAP** com proteção contra bloqueios em 3G, além de servidores/portas/regras `XCAP`/`BSF`, fallback `ISIM`/`USIM`, URIs e pacotes de conferência VoLTE a 3, SMS/USSD sobre IMS, proteção de chamada em espera (`RTCP`/`RTP`), `SIP`/`IPsec`/`GRUU`/emergência `5G NR`/`single-SA ePDG` (Pixel 11) e temporizadores SIP e `reg_expires`.
 2. **Desbloqueia VoLTE, VoWiFi, VoNR, 5G SA, ViLTE e Chamadas de reserva**, e permite usar o **IMS User-Agent do Samsung S26** (incluindo 75 perfis específicos de operadoras).
 3. **Sem Root, sem PC e sem Shizuku** — Carteira do Google (NFC), aplicativos de banco e atualizações do Android continuam funcionando normalmente.
 
@@ -44,9 +44,9 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 #### Passo 2. Aplicar configurações ao seu SIM
 
 1. No cartão do seu SIM, as opções recomendadas para sua operadora **já vêm marcadas automaticamente**.
-2. Toque em **«Aplicar configurações»** (ou **«Aplicar a todos os SIMs»** se usar dois chips).
+2. Toque em **«Aplicar»** (ou **«Aplicar a todos os SIMs»** se usar dois chips).
 3. Em poucos segundos aparecerá **«IMS: registrado»** e abaixo **«Ativo no sistema: VoLTE, …»**.
-4. **Se você ativou o VoWiFi:** toque em **«Abrir configurações do SIM»** → entre em **Chamadas por Wi‑Fi** e verifique se a chave está ligada.
+4. **Se você ativou o VoWiFi:** toque em **«Ajustes do SIM»** → entre em **Chamadas por Wi‑Fi** e verifique se a chave está ligada.
 
 ---
 
@@ -87,9 +87,9 @@ O **Pixel IMS & APN Tuner** resolve tudo isso em um único aplicativo leve (~800
 
 #### Botões de ação e «Opções»
 
-- **«Aplicar configurações»** — grava e ativa as opções escolhidas para o SIM.
+- **«Aplicar»** — grava e ativa as opções escolhidas para o SIM.
 - **«Redefinir»** — limpa as alterações do SIM e restaura os APNs de fábrica.
-- **«Abrir configurações do SIM»** — abre diretamente as configurações do Android para esse SIM.
+- **«Ajustes do SIM»** — abre diretamente as configurações do Android para esse SIM.
 - **«Aplicar a todos os SIMs»** *(com 2 SIMs ativos)* — aplica aos dois chips com um toque.
 - **«Reaplicar após iniciar»** *(recomendado no Android 16 QPR2+ e Android 17+)* — o **VoLTE básico e os APNs** são permanentes; esta opção aguarda o Wi‑Fi após reiniciar, atualizar o app ou trocar de SIM / eSIM, reativa sozinha a Depuração por Wi‑Fi se necessário e restaura em segundo plano os recursos do `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**), limpando automaticamente qualquer perfil residual do SIM anterior no slot.
 

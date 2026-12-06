@@ -18,7 +18,7 @@ Sa Google Pixel, naka-enable lang nang default ang VoLTE, Wi‑Fi Calling (VoWiF
 - Tinitingnan din ng ilang carrier ang `User-Agent` ng telepono at **tinatanggihan ang hindi sertipikadong Google Pixel**, kahit buong compatible naman ang modem ng Pixel 6–10 (Samsung Shannon) at Pixel 11 (MediaTek M90 / AOSP `ImsStack`).
 
 Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app (~800 KB):
-1. **May built-in na `CARRIER_DB` para sa 848 profile (546 MNO + 302 MVNO ayon sa `SPN` / `GID1` / `IMSI`, kasama ang GSMA TS.32 `ts32profileupdate.json` deltas)** mula sa firmware ng **Samsung Galaxy S26**: awtomatikong naglalagay ng permanenteng **Internet, IMS, MMS, at XCAP APN** na may proteksyon laban sa 3G lockout, pati mga carrier `XCAP`/`BSF` server at port, 3-way VoLTE conference URI, SMS/USSD sa IMS, Call-Hold (`RTCP`/`RTP`) protection, `SIP`/`IPsec`/`GRUU` (Pixel 11), at SIP & `reg_expires` timer.
+1. **May built-in na `CARRIER_DB` para sa 848 profile (546 MNO + 302 MVNO ayon sa `SPN` / `GID1` / `IMSI`, kasama ang GSMA TS.32 `ts32profileupdate.json` deltas)** mula sa firmware ng **Samsung Galaxy S26**: awtomatikong naglalagay ng permanenteng **Internet, IMS, MMS, at XCAP APN** na may proteksyon laban sa 3G lockout, pati mga carrier `XCAP`/`BSF` server, port at rule, `ISIM`/`USIM` fallback, 3-way VoLTE conference URI at event package, SMS/USSD sa IMS, Call-Hold (`RTCP`/`RTP`) protection, `SIP`/`IPsec`/`GRUU`/`5G NR` emergency/`single-SA ePDG` (Pixel 11), at SIP & `reg_expires` timer.
 2. **Binubuksan ang VoLTE, VoWiFi, VoNR, 5G SA, ViLTE, at Backup calling**, at maaaring gumamit ng **Samsung S26 Shannon IMS User-Agent** (kasama ang 75 carrier-specific profile).
 3. **Walang Root, walang PC, at walang Shizuku** — tuloy-tuloy na gagana nang normal ang GCash, Maya, banking apps, Google Wallet, at Android OTA updates.
 
@@ -44,9 +44,9 @@ Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app 
 #### Hakbang 2. Ilapat ang settings para sa iyong SIM
 
 1. Sa card ng iyong SIM, **naka-check na nang kusa** ang mga inirerekomendang opsyon para sa iyong network.
-2. Pindutin ang **«Ilapat ang mga setting»** (o **«Ilapat sa lahat ng SIM»** kung dalawa ang SIM mo).
+2. Pindutin ang **«Ilapat»** (o **«Ilapat sa lahat ng SIM»** kung dalawa ang SIM mo).
 3. Makalipas ang ilang segundo, magiging **«IMS: nakarehistro»** ang status kasama ang listahan ng mga aktibong feature.
-4. **Kung in-enable mo ang VoWiFi:** pindutin ang **«Buksan ang mga setting ng SIM»** → buksan ang **Wi‑Fi calling** at siguraduhing naka-ON ang switch.
+4. **Kung in-enable mo ang VoWiFi:** pindutin ang **«Setting ng SIM»** → buksan ang **Wi‑Fi calling** at siguraduhing naka-ON ang switch.
 
 ---
 
@@ -87,9 +87,9 @@ Nilulutas ng **Pixel IMS & APN Tuner** ang lahat ng ito sa iisang magaan na app 
 
 #### Mga button at «Options»
 
-- **«Ilapat ang mga setting»** — sine-save at ina-activate ang mga piniling opsyon para sa SIM.
+- **«Ilapat»** — sine-save at ina-activate ang mga piniling opsyon para sa SIM.
 - **«I-reset»** — binubura ang mga pagbabago at ibinabalik ang factory APN.
-- **«Buksan ang mga setting ng SIM»** — direktang binubuksan ang Android settings ng SIM na iyon.
+- **«Setting ng SIM»** — direktang binubuksan ang Android settings ng SIM na iyon.
 - **«Ilapat sa lahat ng SIM»** *(kapag 2 SIM ang aktibo)* — sine-setup ang parehong SIM sa isang pindot.
 - **«Ilapat muli pagkatapos mag-boot»** *(inirerekomenda sa Android 16 QPR2+ at Android 17+)* — permanente na ang **basic VoLTE at mga APN**; hinihintay ng opsyong ito ang Wi‑Fi matapos mag-restart, mag-update ng app, o magpalit ng SIM / eSIM, kusang binubuhay ang Wireless debugging kung namatay ito, at tahimik na ibinabalik ang mga `CarrierConfig` feature (**VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**) habang kusang nililinis ang naiwang slot override ng nakaraang SIM.
 

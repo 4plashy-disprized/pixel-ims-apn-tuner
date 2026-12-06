@@ -18,7 +18,7 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 - 특히 한국 통신사(SKT/KT/LG U+) 등은 SIP `User-Agent` 헤더를 엄격하게 검사하여 **미인증 Google Pixel의 IMS 등록을 거부**할 수 있습니다(Pixel 6–10의 Samsung Shannon 모뎀 및 Pixel 11의 MediaTek M90 / AOSP `ImsStack` 모두 표준 3GPP IMS와 완벽히 호환됨에도 불구하고).
 
 **Pixel IMS & APN Tuner**는 가벼운 단독 앱 하나(약 800KB)로 이 모든 문제를 해결합니다:
-1. **848개 통신사 프로필(546개 MNO + `SPN` / `GID1` / `IMSI` 기반 302개 알뜰폰/MVNO, GSMA TS.32 `ts32profileupdate.json` 업데이트 포함) 내장 `CARRIER_DB`**(**Samsung Galaxy S26** 펌웨어에서 추출): 3G 차단 방지 마스크가 포함된 영구 APN(`Internet`, `IMS`, `MMS`, `XCAP`)은 물론, 통신사별 `XCAP`/`BSF` 서버·포트, 3자 VoLTE 회의 통화 URI, IMS 기반 SMS/USSD, 통화 보류 `RTCP`/`RTP` 끊김 방지, `SIP`/`IPsec`/`GRUU`(Pixel 11), SIP 트랜잭션 및 `reg_expires` 타이머까지 자동으로 설정합니다.
+1. **848개 통신사 프로필(546개 MNO + `SPN` / `GID1` / `IMSI` 기반 302개 알뜰폰/MVNO, GSMA TS.32 `ts32profileupdate.json` 업데이트 포함) 내장 `CARRIER_DB`**(**Samsung Galaxy S26** 펌웨어에서 추출): 3G 차단 방지 마스크가 포함된 영구 APN(`Internet`, `IMS`, `MMS`, `XCAP`)은 물론, 통신사별 `XCAP`/`BSF` 서버·포트·등록 조건, `ISIM`/`USIM` 폴백, 3자 VoLTE 회의 통화 URI 및 이벤트 패키지, IMS 기반 SMS/USSD, 통화 보류 `RTCP`/`RTP` 끊김 방지, `SIP`/`IPsec`/`GRUU`/`5G NR` 긴급 통화/`single-SA ePDG`(Pixel 11), SIP 트랜잭션 및 `reg_expires` 타이머까지 자동으로 설정합니다.
 2. **VoLTE, VoWiFi, VoNR, 5G SA, ViLTE, 백업 통화를 활성화**하고, **Samsung S26 (Shannon) IMS User-Agent**(한국 SKT/KT/LGU+용 `TTA-VoLTE/3.0 SM-S942B/...` 포함 총 75개 통신사 전용 규격 지원)를 적용합니다.
 3. **루팅·PC·Shizuku 불필요** — 금융/은행 앱, 삼성/구글 월렛(NFC 결제), Android 시스템 OTA 업데이트가 모두 정상 작동합니다.
 
@@ -44,9 +44,9 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 #### 2단계. SIM 설정 적용하기
 
 1. SIM 카드 패널에 이미 해당 통신사에 맞는 권장 항목이 **자동으로 체크**되어 있습니다.
-2. **「설정 적용」**(듀얼 SIM인 경우 **「모든 SIM에 적용」**)을 누릅니다.
+2. **「적용」**(듀얼 SIM인 경우 **「모든 SIM에 적용」**)을 누릅니다.
 3. 몇 초 뒤 **「IMS: 등록됨」**과 함께 **「시스템 활성 항목: VoLTE, …」**이 표시되면 완료입니다!
-4. **VoWiFi(Wi‑Fi 통화)를 사용하는 경우:** 카드 안의 **「SIM 설정 열기」** → **Wi‑Fi 통화**로 들어가 스위치가 켜져 있는지 확인하세요.
+4. **VoWiFi(Wi‑Fi 통화)를 사용하는 경우:** 카드 안의 **「SIM 설정」** → **Wi‑Fi 통화**로 들어가 스위치가 켜져 있는지 확인하세요.
 
 ---
 
@@ -87,9 +87,9 @@ Google Pixel 스마트폰은 Google이 공식 인증한 국가/통신사에서�
 
 #### 실행 버튼 및 「옵션」
 
-- **「설정 적용」** — 선택한 옵션을 SIM에 적용하고 즉시 IMS 재등록을 수행합니다.
+- **「적용」** — 선택한 옵션을 SIM에 적용하고 즉시 IMS 재등록을 수행합니다.
 - **「재설정」** — 모든 오버라이드를 지우고 순정 APN 및 기본 프로필로 되돌립니다.
-- **「SIM 설정 열기」** — 해당 SIM의 Android 시스템 설정 화면으로 바로 이동합니다.
+- **「SIM 설정」** — 해당 SIM의 Android 시스템 설정 화면으로 바로 이동합니다.
 - **「모든 SIM에 적용」** *(SIM 2개 활성 시)* — 한 번의 터치로 두 SIM 모두에 적용합니다.
 - **「부팅 후 자동으로 다시 적용」** *(Android 16 QPR2+ 및 Android 17+에서 권장)* — 기본 **VoLTE와 APN은 영구 유지**되지만, 전원을 끄면 초기화되는 `CarrierConfig` 전용 기능(**VoWiFi, 5G / VoNR, S26 User-Agent, Cross-SIM** 등)을 재부팅, 앱 업데이트 또는 유심 교체 / eSIM 전환 후 Wi‑Fi 연결 시 무선 디버깅 자동 깨우기와 함께 백그라운드에서 자동 복구해 줍니다(다른 유심 장착 시 이전 유심의 슬롯 오버라이드도 자동 정리).
 

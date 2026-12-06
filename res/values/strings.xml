@@ -32,7 +32,7 @@
     <string name="setup_title">"① First-time setup (once only)"</string>
     <string name="setup_body">"1. Turn on Wi-Fi and connect to a network.\n    ⚠️ Wireless debugging only works while Wi-Fi is connected — required.\n2. Enable Developer options:\n    Settings → About phone → tap \"Build number\" 7 times\n    until you see \"You are now a developer\".\n3. Enable Wireless debugging:\n    Settings → System → Developer options → Wireless debugging,\n    turn it on and keep it on.\n4. Back here, tap \"Start pairing\" in the ADB channel card below,\n    then type the 6-digit code from the system into the notification.\n    Once it shows \"Ready\" you are paired — no need to pair again."</string>
     <string name="daily_title">"② Daily use"</string>
-    <string name="daily_body">"1. Make sure the ADB channel below shows \"Ready\"\n    (if unavailable, Wi-Fi or wireless debugging is usually off).\n2. In each SIM card, choose the desired options (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    defaults are pre-filled from CARRIER_DB or the system profile.\n3. Tap \"Apply settings\" to write them for that SIM,\n    or \"Reset\" to restore the system profile.\n4. CarrierConfig overrides are lost after a reboot — tap \"Apply settings\" again here,\n    or tick \"Re-apply after boot\" in Options to replay them automatically."</string>
+    <string name="daily_body">"1. Make sure the ADB channel below shows \"Ready\"\n    (if unavailable, Wi-Fi or wireless debugging is usually off).\n2. In each SIM card, choose the desired options (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    defaults are pre-filled from CARRIER_DB or the system profile.\n3. Tap \"Apply\" to write them for that SIM,\n    or \"Reset\" to restore the system profile.\n4. CarrierConfig overrides are lost after a reboot — tap \"Apply\" again here,\n    or tick \"Re-apply after boot\" in Options to replay them automatically."</string>
     <string name="options">"Options"</string>
     <string name="opt_apn">"APN profiles (Internet, IMS, MMS, XCAP) from CARRIER_DB (%1$d carriers)"</string>
     <string name="opt_vonr">"VoNR (5G calling)"</string>
@@ -64,7 +64,7 @@
     <string name="result_fmt">"%1$s, IMS %2$s"</string>
     <string name="opt_volte">"VoLTE (4G calling)"</string>
     <string name="opt_system_profile">"%1$s (system profile)"</string>
-    <string name="btn_apply">"Apply settings"</string>
+    <string name="btn_apply">"Apply"</string>
     <string name="btn_reset">"Reset"</string>
     <string name="status_custom">"Status: custom settings applied"</string>
     <string name="status_system">"Status: system profile"</string>
@@ -85,7 +85,7 @@
     <string name="opt_s26_ua">"Samsung S26 (Shannon) IMS User-Agent"</string>
     <string name="opt_evs">"EVS codec (HD+ Voice)"</string>
     <string name="opt_ussd_ims">"USSD over IMS (4G / Wi-Fi, 3G fallback)"</string>
-    <string name="btn_sim_settings">"Open SIM settings"</string>
+    <string name="btn_sim_settings">"SIM settings"</string>
     <string name="btn_apply_all">"Apply to all SIMs"</string>
     <string name="applying_all">"Applying settings to all SIMs …"</string>
     <string name="boot_notif_channel">"IMS auto-apply"</string>

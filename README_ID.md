@@ -18,7 +18,7 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi‑Fi (V
 - Sebagian operator memeriksa identitas ponsel dan **menolak Google Pixel yang tidak tersertifikasi**, padahal modem Pixel 6–10 (Samsung Shannon) maupun Pixel 11 (MediaTek M90 / AOSP `ImsStack`) sepenuhnya kompatibel.
 
 **Pixel IMS & APN Tuner** mengatasi semuanya dalam satu aplikasi ringan (~800 KB):
-1. **Basis data bawaan `CARRIER_DB` untuk 848 profil (546 MNO + 302 MVNO berdasarkan `SPN` / `GID1` / `IMSI`, termasuk delta GSMA TS.32 `ts32profileupdate.json`)** dari firmware **Samsung Galaxy S26**: menulis otomatis APN permanen **Internet, IMS, MMS, dan XCAP** dengan perlindungan anti-kunci 3G, serta mengatur server/port `XCAP`/`BSF`, URI panggilan konferensi VoLTE 3-arah, SMS/USSD via IMS, proteksi panggilan ditahan (`RTCP`/`RTP`), `SIP`/`IPsec`/`GRUU` (Pixel 11), dan timer SIP & `reg_expires`.
+1. **Basis data bawaan `CARRIER_DB` untuk 848 profil (546 MNO + 302 MVNO berdasarkan `SPN` / `GID1` / `IMSI`, termasuk delta GSMA TS.32 `ts32profileupdate.json`)** dari firmware **Samsung Galaxy S26**: menulis otomatis APN permanen **Internet, IMS, MMS, dan XCAP** dengan perlindungan anti-kunci 3G, serta mengatur server/port/aturan `XCAP`/`BSF`, fallback `ISIM`/`USIM`, URI & paket konferensi VoLTE 3-arah, SMS/USSD via IMS, proteksi panggilan ditahan (`RTCP`/`RTP`), `SIP`/`IPsec`/`GRUU`/darurat `5G NR`/`single-SA ePDG` (Pixel 11), dan timer SIP & `reg_expires`.
 2. **Membuka kunci VoLTE, VoWiFi, VoNR, 5G SA, ViLTE, dan Panggilan cadangan**, serta dapat memakai **IMS User-Agent Samsung S26** (termasuk 75 profil khusus operator).
 3. **Tanpa Root, tanpa PC, dan tanpa Shizuku** — aplikasi perbankan, QRIS/Google Wallet, dan update OTA Android tetap aman dan normal.
 
@@ -44,9 +44,9 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi‑Fi (V
 #### Langkah 2. Terapkan setelan untuk SIM Anda
 
 1. Pada kartu SIM Anda, opsi yang disarankan untuk operator Anda **sudah dicentang otomatis**.
-2. Ketuk **«Terapkan setelan»** (atau **«Terapkan ke semua SIM»** untuk Dual-SIM).
+2. Ketuk **«Terapkan»** (atau **«Terapkan ke semua SIM»** untuk Dual-SIM).
 3. Dalam beberapa detik, status akan menjadi **«IMS: terdaftar»** beserta daftar fitur yang aktif di sistem.
-4. **Jika Anda mengaktifkan VoWiFi:** ketuk **«Buka setelan SIM»** → masuk ke **Panggilan Wi‑Fi** dan pastikan tombolnya menyala.
+4. **Jika Anda mengaktifkan VoWiFi:** ketuk **«Setelan SIM»** → masuk ke **Panggilan Wi‑Fi** dan pastikan tombolnya menyala.
 
 ---
 
@@ -87,9 +87,9 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi‑Fi (V
 
 #### Tombol aksi & «Opsi»
 
-- **«Terapkan setelan»** — menyimpan dan mengaktifkan pilihan untuk SIM tersebut.
+- **«Terapkan»** — menyimpan dan mengaktifkan pilihan untuk SIM tersebut.
 - **«Reset»** — menghapus perubahan SIM dan mengembalikan APN bawaan pabrik.
-- **«Buka setelan SIM»** — langsung membuka halaman setelan Android untuk SIM tersebut.
+- **«Setelan SIM»** — langsung membuka halaman setelan Android untuk SIM tersebut.
 - **«Terapkan ke semua SIM»** *(saat 2 SIM aktif)* — mengatur kedua SIM sekaligus.
 - **«Terapkan ulang setelah boot»** *(disarankan di Android 16 QPR2+ dan Android 17+)* — **VoLTE dasar & semua APN** bersifat permanen; opsi ini menunggu Wi‑Fi setelah restart, pembaruan aplikasi, atau ganti SIM / eSIM, membangunkan Proses debug nirkabel secara otomatis bila mati, dan memulihkan fitur `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**) di latar belakang (serta membersihkan sisa profil SIM sebelumnya pada slot secara otomatis).
 

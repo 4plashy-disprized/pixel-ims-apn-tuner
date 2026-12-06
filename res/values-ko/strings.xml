@@ -32,7 +32,7 @@
     <string name="setup_title">"① 최초 설정 (한 번만)"</string>
     <string name="setup_body">"1. Wi-Fi를 켜고 네트워크에 연결합니다.\n    ⚠️ 무선 디버깅은 Wi-Fi에 연결되어 있을 때만 작동합니다. 필수입니다.\n2. 개발자 옵션 켜기:\n    설정 → 휴대전화 정보 → \'빌드 번호\'를 7번 탭,\n    \'개발자가 되셨습니다\'가 표시되면 됩니다.\n3. 무선 디버깅 켜기:\n    설정 → 시스템 → 개발자 옵션 → 무선 디버깅을\n    켜고 켠 상태로 둡니다.\n4. 이 화면으로 돌아와 아래 ADB 채널 카드에서 \'페어링 시작\'을 누르고,\n    시스템에 표시된 6자리 코드를 알림에 입력해 전송합니다.\n    \'준비됨\'이 표시되면 페어링 완료이며 다시 할 필요가 없습니다."</string>
     <string name="daily_title">"② 일상 사용"</string>
-    <string name="daily_body">"1. 아래 ADB 채널이 \'준비됨\'인지 확인\n    (사용할 수 없다면 대개 Wi-Fi나 무선 디버깅이 꺼져 있습니다).\n2. 각 SIM 카드에서 원하는 옵션(VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN)을 선택하세요.\n    기본값은 CARRIER_DB 또는 시스템 프로필에서 자동으로 채워집니다.\n3. \'설정 적용\'을 눌러 해당 SIM에 기록하거나,\n    \'재설정\'을 눌러 시스템 프로필로 되돌리세요.\n4. 재부팅하면 CarrierConfig 덮어쓰기가 사라집니다. 여기서 \'설정 적용\'을 다시 누르거나\n    \'옵션\'에서 \'부팅 후 자동으로 다시 적용\'을 체크하세요."</string>
+    <string name="daily_body">"1. 아래 ADB 채널이 \'준비됨\'인지 확인\n    (사용할 수 없다면 대개 Wi-Fi나 무선 디버깅이 꺼져 있습니다).\n2. 각 SIM 카드에서 원하는 옵션(VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN)을 선택하세요.\n    기본값은 CARRIER_DB 또는 시스템 프로필에서 자동으로 채워집니다.\n3. \'적용\'을 눌러 해당 SIM에 기록하거나,\n    \'재설정\'을 눌러 시스템 프로필로 되돌리세요.\n4. 재부팅하면 CarrierConfig 덮어쓰기가 사라집니다. 여기서 \'적용\'을 다시 누르거나\n    \'옵션\'에서 \'부팅 후 자동으로 다시 적용\'을 체크하세요."</string>
     <string name="options">"옵션"</string>
     <string name="opt_apn">"CARRIER_DB의 APN 프로필 (Internet, IMS, MMS, XCAP · %1$d개 통신사)"</string>
     <string name="opt_vonr">"VoNR (5G 통화)"</string>
@@ -64,7 +64,7 @@
     <string name="result_fmt">"%1$s, IMS %2$s"</string>
     <string name="opt_volte">"VoLTE (4G 통화)"</string>
     <string name="opt_system_profile">"%1$s (시스템 프로필)"</string>
-    <string name="btn_apply">"설정 적용"</string>
+    <string name="btn_apply">"적용"</string>
     <string name="btn_reset">"재설정"</string>
     <string name="status_custom">"상태: 사용자 지정 설정 적용됨"</string>
     <string name="status_system">"상태: 시스템 프로필"</string>
@@ -85,7 +85,7 @@
     <string name="opt_s26_ua">"Samsung S26 (Shannon) IMS User-Agent"</string>
     <string name="opt_evs">"EVS 코덱 (HD+ 음성 통화)"</string>
     <string name="opt_ussd_ims">"IMS 기반 USSD (4G / Wi-Fi, 3G 폴백)"</string>
-    <string name="btn_sim_settings">"SIM 설정 열기"</string>
+    <string name="btn_sim_settings">"SIM 설정"</string>
     <string name="btn_apply_all">"모든 SIM에 적용"</string>
     <string name="applying_all">"모든 SIM에 설정 적용 중 …"</string>
     <string name="boot_notif_channel">"IMS 설정 자동 적용"</string>

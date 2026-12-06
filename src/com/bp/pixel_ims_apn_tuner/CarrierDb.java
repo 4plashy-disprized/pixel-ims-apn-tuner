@@ -89,9 +89,15 @@ public final class CarrierDb {
         public final Boolean gba;
         public final boolean cwNet;
         public final boolean roam;
+        public final boolean reqReg;
 
         public UtSpec(String fqdn, int port, boolean tls, String bsfFqdn,
                       int bsfPort, Boolean gba, boolean cwNet, boolean roam) {
+            this(fqdn, port, tls, bsfFqdn, bsfPort, gba, cwNet, roam, false);
+        }
+
+        public UtSpec(String fqdn, int port, boolean tls, String bsfFqdn,
+                      int bsfPort, Boolean gba, boolean cwNet, boolean roam, boolean reqReg) {
             this.fqdn = fqdn == null ? "" : fqdn.trim();
             this.port = (port >= 1 && port <= 65535) ? port : (tls ? 443 : 80);
             this.tls = tls || this.port == 443;
@@ -100,11 +106,12 @@ public final class CarrierDb {
             this.gba = gba;
             this.cwNet = cwNet;
             this.roam = roam;
+            this.reqReg = reqReg;
         }
     }
 
     public static final UtSpec DEFAULT_UT_SPEC =
-            new UtSpec("", 80, false, "", 80, null, false, true);
+            new UtSpec("", 80, false, "", 80, null, false, true, false);
 
     /** Per-carrier AMR-WB / AMR-NB modesets & custom DTMF payload numbers from S26 `imsprofile.json`. */
     public static final class AmrSpec {
@@ -139,11 +146,20 @@ public final class CarrierDb {
         public final int ikeHardSec;
         public final int espSoftSec;
         public final int espHardSec;
+        public final boolean singleSa;
 
         public IwlanSpec(String epdg, boolean devId, int[] dhGroups,
                          boolean rekeyKe, boolean fastReauth,
                          int ikeSoftSec, int ikeHardSec,
                          int espSoftSec, int espHardSec) {
+            this(epdg, devId, dhGroups, rekeyKe, fastReauth,
+                    ikeSoftSec, ikeHardSec, espSoftSec, espHardSec, false);
+        }
+
+        public IwlanSpec(String epdg, boolean devId, int[] dhGroups,
+                         boolean rekeyKe, boolean fastReauth,
+                         int ikeSoftSec, int ikeHardSec,
+                         int espSoftSec, int espHardSec, boolean singleSa) {
             String cleanEpdg = epdg == null ? "" : epdg.trim();
             if ("none".equalsIgnoreCase(cleanEpdg)
                     || "127.0.0.1".equals(cleanEpdg)
@@ -171,11 +187,12 @@ public final class CarrierDb {
                 this.espSoftSec = 0;
                 this.espHardSec = 0;
             }
+            this.singleSa = singleSa;
         }
 
         public boolean hasAny() {
             return !epdg.isEmpty() || devId || dhGroups != null
-                    || rekeyKe || fastReauth || ikeHardSec > 0 || espHardSec > 0;
+                    || rekeyKe || fastReauth || ikeHardSec > 0 || espHardSec > 0 || singleSa;
         }
 
         private static int[] sanitizeDhGroups(int[] raw) {
@@ -235,6 +252,10 @@ public final class CarrierDb {
         public final Boolean regSubscribe;  // null = default (true), Boolean.FALSE = disable SUBSCRIBE reg
         public final int sessRefreshMethod; // -1 = default (1=UPDATE), 0 = INVITE
         public final int sessRefresher;     // -1 = default (1=UAC), 2 = UAS
+        public final boolean confPkgOff;    // true = support_ims_conference_event_package_bool = false
+        public final int confSubType;       // -1 = default (1=OUT_OF_DIALOG), 0 = IN_DIALOG
+        public final boolean skipIsim;      // true = vendor.ims.carrier_skip_check_isim_domain_for_block_ims_regi_bool
+        public final boolean emcNr;         // true = PS 5G NR emergency supported (Pixel 11+)
 
         public ImsSpec(int rtpSec, int rtcpSec, boolean holdNoRtcp,
                        int sipTransport, int sipPort,
@@ -243,6 +264,22 @@ public final class CarrierDb {
                        int timerB, int timerC, int timerD, int timerF, int timerH, int timerJ,
                        int regExpirySec, int regRetryBaseSec, int regRetryMaxSec,
                        Boolean regSubscribe, int sessRefreshMethod, int sessRefresher) {
+            this(rtpSec, rtcpSec, holdNoRtcp, sipTransport, sipPort,
+                    ipsecEnabled, ipsecEnc, ipsecAuth, gruu,
+                    timerT1, timerT2, timerT4, timerB, timerC, timerD, timerF, timerH, timerJ,
+                    regExpirySec, regRetryBaseSec, regRetryMaxSec,
+                    regSubscribe, sessRefreshMethod, sessRefresher,
+                    false, -1, false, false);
+        }
+
+        public ImsSpec(int rtpSec, int rtcpSec, boolean holdNoRtcp,
+                       int sipTransport, int sipPort,
+                       Boolean ipsecEnabled, int[] ipsecEnc, int[] ipsecAuth, boolean gruu,
+                       int timerT1, int timerT2, int timerT4,
+                       int timerB, int timerC, int timerD, int timerF, int timerH, int timerJ,
+                       int regExpirySec, int regRetryBaseSec, int regRetryMaxSec,
+                       Boolean regSubscribe, int sessRefreshMethod, int sessRefresher,
+                       boolean confPkgOff, int confSubType, boolean skipIsim, boolean emcNr) {
             this.rtpSec = (rtpSec == 0 || (rtpSec >= 5 && rtpSec <= 180)) ? rtpSec : -1;
             this.rtcpSec = (rtcpSec == 0 || (rtcpSec >= 5 && rtcpSec <= 180)) ? rtcpSec : -1;
             this.holdNoRtcp = holdNoRtcp || this.rtcpSec == 0;
@@ -275,6 +312,10 @@ public final class CarrierDb {
             this.regSubscribe = regSubscribe;
             this.sessRefreshMethod = (sessRefreshMethod == 0) ? 0 : -1;
             this.sessRefresher = (sessRefresher == 2) ? 2 : -1;
+            this.confPkgOff = confPkgOff;
+            this.confSubType = (confSubType == 0) ? 0 : -1;
+            this.skipIsim = skipIsim;
+            this.emcNr = emcNr;
         }
 
         public boolean hasAny() {
@@ -285,7 +326,8 @@ public final class CarrierDb {
                     || timerB > 0 || timerC > 0 || timerD > 0
                     || timerF > 0 || timerH > 0 || timerJ > 0
                     || regExpirySec > 0 || regRetryBaseSec > 0
-                    || regSubscribe != null || sessRefreshMethod >= 0 || sessRefresher >= 0;
+                    || regSubscribe != null || sessRefreshMethod >= 0 || sessRefresher >= 0
+                    || confPkgOff || confSubType >= 0 || skipIsim || emcNr;
         }
 
         private static int[] sanitizeAllowedInts(int[] raw, int minVal, int maxVal) {
@@ -469,7 +511,7 @@ public final class CarrierDb {
             StringBuilder sb = new StringBuilder(ratMode);
             if (evsEnabled) sb.append(", EVS");
             if (ussi) sb.append(", USSI");
-            if (iwlanSpec != null) sb.append(", ePDG");
+            if (supportsWifiCalling() && iwlanSpec != null) sb.append(", ePDG");
             if (hasCustomUa) sb.append(", UA");
             if (isMvno()) sb.append(", MVNO");
             return sb.toString();
@@ -740,7 +782,11 @@ public final class CarrierDb {
                 rrMax,
                 regSub,
                 ic.optInt("sess_ref_method", -1),
-                ic.optInt("sess_refresher", -1));
+                ic.optInt("sess_refresher", -1),
+                ic.optBoolean("conf_pkg_off", false),
+                ic.optInt("conf_sub_type", -1),
+                ic.optBoolean("skip_isim", false),
+                ic.optBoolean("emc_nr", false));
         return spec.hasAny() ? spec : null;
     }
 
@@ -769,7 +815,8 @@ public final class CarrierDb {
                 ikeSoft,
                 ikeHard,
                 espSoft,
-                espHard);
+                espHard,
+                iw.optBoolean("single_sa", false));
         return spec.hasAny() ? spec : null;
     }
 
@@ -786,7 +833,8 @@ public final class CarrierDb {
                 u.optInt("bsf_port", 80),
                 gba,
                 u.optBoolean("cw_net", false),
-                u.optBoolean("roam", true));
+                u.optBoolean("roam", true),
+                u.optBoolean("req_reg", false));
     }
 
     private static AmrSpec parseAmrSpec(JSONObject a) {

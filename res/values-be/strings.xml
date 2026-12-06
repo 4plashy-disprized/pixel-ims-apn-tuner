@@ -32,7 +32,7 @@
     <string name="setup_title">"① Першая налада (адзін раз)"</string>
     <string name="setup_body">"1. Уключыце Wi-Fi і падключыцеся да сеткі.\n    ⚠️ Адладка па Wi-Fi працуе толькі пры падключаным Wi-Fi — абавязкова.\n2. Уключыце рэжым распрацоўшчыка:\n    Налады → Пра тэлефон → націсніце «Нумар зборкі» 7 разоў,\n    пакуль не з\'явіцца «Вы сталі распрацоўшчыкам!».\n3. Уключыце адладку па Wi-Fi:\n    Налады → Сістэма → Для распрацоўшчыкаў → Адладка па Wi-Fi,\n    уключыце і не выключайце.\n4. Вярніцеся сюды, націсніце «Пачаць спалучэнне» ў картцы канала ADB ніжэй\n    і ўвядзіце 6-значны код з сістэмы ў апавяшчэнне.\n    Калі з\'явіцца «Гатова», спалучэнне выканана — паўтараць не трэба."</string>
     <string name="daily_title">"② Штодзённае выкарыстанне"</string>
-    <string name="daily_body">"1. Пераканайцеся, што канал ADB ніжэй паказвае «Гатова»\n    (калі недаступны — звычайна выключаны Wi-Fi або адладка па Wi-Fi).\n2. У картцы кожнай SIM адзначце патрэбныя параметры (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    значэнні па змаўчанні падцягваюцца з CARRIER_DB або сістэмнага профілю.\n3. Націсніце «Ужыць налады», каб запісаць іх для гэтай SIM,\n    або «Скінуць», каб вярнуць сістэмны профіль.\n4. Пасля перазагрузкі перавызначэнні CarrierConfig скідаюцца — націсніце «Ужыць налады» зноў\n    або адзначце «Прымяняць пасля загрузкі» ў «Параметрах» для аўтаматычнага паўтору."</string>
+    <string name="daily_body">"1. Пераканайцеся, што канал ADB ніжэй паказвае «Гатова»\n    (калі недаступны — звычайна выключаны Wi-Fi або адладка па Wi-Fi).\n2. У картцы кожнай SIM адзначце патрэбныя параметры (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    значэнні па змаўчанні падцягваюцца з CARRIER_DB або сістэмнага профілю.\n3. Націсніце «Ужыць», каб запісаць іх для гэтай SIM,\n    або «Скінуць», каб вярнуць сістэмны профіль.\n4. Пасля перазагрузкі перавызначэнні CarrierConfig скідаюцца — націсніце «Ужыць» зноў\n    або адзначце «Прымяняць пасля загрузкі» ў «Параметрах» для аўтаматычнага паўтору."</string>
     <string name="options">"Параметры"</string>
     <string name="opt_apn">"Профілі APN (Internet, IMS, MMS, XCAP) з CARRIER_DB (%1$d аператараў)"</string>
     <string name="opt_vonr">"VoNR (званкі 5G)"</string>
@@ -64,7 +64,7 @@
     <string name="result_fmt">"%1$s, IMS %2$s"</string>
     <string name="opt_volte">"VoLTE (званкі 4G)"</string>
     <string name="opt_system_profile">"%1$s (сістэмны профіль)"</string>
-    <string name="btn_apply">"Ужыць налады"</string>
+    <string name="btn_apply">"Ужыць"</string>
     <string name="btn_reset">"Скінуць"</string>
     <string name="status_custom">"Статус: ужыты карыстальніцкія налады"</string>
     <string name="status_system">"Статус: сістэмны профіль"</string>
@@ -85,7 +85,7 @@
     <string name="opt_s26_ua">"IMS User-Agent ад Samsung S26 (Shannon)"</string>
     <string name="opt_evs">"Кодэк EVS (HD+ Voice)"</string>
     <string name="opt_ussd_ims">"USSD праз IMS (4G / Wi-Fi, рэзерв 3G)"</string>
-    <string name="btn_sim_settings">"Адкрыць налады SIM"</string>
+    <string name="btn_sim_settings">"Налады SIM"</string>
     <string name="btn_apply_all">"Ужыць да ўсіх SIM"</string>
     <string name="applying_all">"Ужыванне налад да ўсіх SIM …"</string>
     <string name="boot_notif_channel">"Аўтапрымяненне налад IMS"</string>

@@ -32,7 +32,7 @@
     <string name="setup_title">"① Configuración inicial (solo una vez)"</string>
     <string name="setup_body">"1. Activa el Wi-Fi y conéctate a una red.\n    ⚠️ La depuración inalámbrica solo funciona con Wi-Fi conectado: obligatorio.\n2. Activa las Opciones para desarrolladores:\n    Ajustes → Información del teléfono → toca «Número de compilación» 7 veces\n    hasta ver «Ahora eres desarrollador».\n3. Activa la Depuración inalámbrica:\n    Ajustes → Sistema → Opciones para desarrolladores → Depuración inalámbrica,\n    actívala y déjala activada.\n4. Vuelve aquí, toca «Iniciar vinculación» en la tarjeta del canal ADB\n    y escribe en la notificación el código de 6 dígitos del sistema.\n    Cuando aparezca «Listo» ya está vinculado; no hace falta repetirlo."</string>
     <string name="daily_title">"② Uso diario"</string>
-    <string name="daily_body">"1. Comprueba que el canal ADB de abajo muestra «Listo»\n    (si no está disponible, suele estar apagado el Wi-Fi o la depuración inalámbrica).\n2. En cada tarjeta SIM, marca las opciones deseadas (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN);\n    los valores predeterminados se cargan desde CARRIER_DB o el perfil del sistema.\n3. Pulsa «Aplicar ajustes» para guardarlos en esa SIM,\n    o «Restablecer» para volver al perfil del sistema.\n4. Tras reiniciar se pierden los ajustes de CarrierConfig: vuelve a pulsar «Aplicar ajustes»\n    o marca «Volver a aplicar al arrancar» en Opciones para hacerlo automáticamente."</string>
+    <string name="daily_body">"1. Comprueba que el canal ADB de abajo muestra «Listo»\n    (si no está disponible, suele estar apagado el Wi-Fi o la depuración inalámbrica).\n2. En cada tarjeta SIM, marca las opciones deseadas (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN);\n    los valores predeterminados se cargan desde CARRIER_DB o el perfil del sistema.\n3. Pulsa «Aplicar» para guardarlos en esa SIM,\n    o «Restablecer» para volver al perfil del sistema.\n4. Tras reiniciar se pierden los ajustes de CarrierConfig: vuelve a pulsar «Aplicar»\n    o marca «Volver a aplicar al arrancar» en Opciones para hacerlo automáticamente."</string>
     <string name="options">"Opciones"</string>
     <string name="opt_apn">"Perfiles APN (Internet, IMS, MMS, XCAP) desde CARRIER_DB (%1$d operadores)"</string>
     <string name="opt_vonr">"VoNR (llamadas 5G)"</string>
@@ -64,7 +64,7 @@
     <string name="result_fmt">"%1$s, IMS %2$s"</string>
     <string name="opt_volte">"VoLTE (llamadas 4G)"</string>
     <string name="opt_system_profile">"%1$s (perfil del sistema)"</string>
-    <string name="btn_apply">"Aplicar ajustes"</string>
+    <string name="btn_apply">"Aplicar"</string>
     <string name="btn_reset">"Restablecer"</string>
     <string name="status_custom">"Estado: ajustes personalizados aplicados"</string>
     <string name="status_system">"Estado: perfil del sistema"</string>
@@ -85,7 +85,7 @@
     <string name="opt_s26_ua">"IMS User-Agent de Samsung S26 (Shannon)"</string>
     <string name="opt_evs">"Códec EVS (HD+ Voice)"</string>
     <string name="opt_ussd_ims">"USSD por IMS (4G / Wi-Fi, respaldo 3G)"</string>
-    <string name="btn_sim_settings">"Abrir ajustes de SIM"</string>
+    <string name="btn_sim_settings">"Ajustes SIM"</string>
     <string name="btn_apply_all">"Aplicar a todas las SIM"</string>
     <string name="applying_all">"Aplicando ajustes a todas las SIM …"</string>
     <string name="boot_notif_channel">"Aplicación automática de IMS"</string>

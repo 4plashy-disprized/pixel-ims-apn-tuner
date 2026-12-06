@@ -330,6 +330,20 @@ public class VolteInstrumentation extends Instrumentation {
         }
     }
 
+    private static Config.Baseline waitForLoadedBaseline(Context ctx, SharedPreferences prefs,
+                                                         int subId, int maxAttempts, long delayMs) {
+        Config.Baseline bl = null;
+        for (int attempt = 0; attempt < maxAttempts; attempt++) {
+            try { Thread.sleep(delayMs); } catch (InterruptedException ignored) {}
+            bl = Config.readBaseline(ctx, subId);
+            if (Config.isCarrierVersionLoaded(bl.version)
+                    || Config.hasValidBaseSnapshot(prefs, subId)) {
+                break;
+            }
+        }
+        return bl;
+    }
+
     private WorkResult cleanStale(int subId, int slot, String plmnArg, String shannonArg) throws Exception {
         try {
             HiddenApiBypass.addHiddenApiExemptions("L");
@@ -351,20 +365,14 @@ public class VolteInstrumentation extends Instrumentation {
             }
 
             CarrierConfigManager ccm = ctx.getSystemService(CarrierConfigManager.class);
+            SharedPreferences prefs = Config.prefs(ctx);
             Config.Baseline pre = Config.readBaseline(ctx, subId);
             Log.i(TAG, "cleanStale for subId=" + subId + " slot=" + resolvedSlot
                     + " foreignOverride=" + pre.foreignOverride + " fromSub=" + pre.overrideSubId);
 
-            // 1. Clear slot-level mOverrideConfigs[phoneId] so stock Google .pb is exposed
+            // 1. Clear slot-level mOverrideConfigs[phoneId] and wait for non-no_sim stock .pb
             applyCarrierConfig(ccm, subId, null);
-            Config.Baseline bl = null;
-            for (int attempt = 0; attempt < 5; attempt++) {
-                try { Thread.sleep(150L); } catch (InterruptedException ignored) {}
-                bl = Config.readBaseline(ctx, subId);
-                if (!bl.version.isEmpty() || Config.prefs(ctx).getBoolean(Config.keyBaseSaved(subId), false)) {
-                    break;
-                }
-            }
+            Config.Baseline bl = waitForLoadedBaseline(ctx, prefs, subId, 25, 200L);
 
             // 2. Snapshot clean unpolluted stock Google baseline for the new SIM
             String plmn = plmnArg.isEmpty() ? resolvePlmn(ctx, subId) : plmnArg;
@@ -425,25 +433,25 @@ public class VolteInstrumentation extends Instrumentation {
             boolean hadForeignOverride = false;
             Config.Baseline bl = null;
 
-            // 1. Auto-grant READ_PHONE_STATE and refresh clean baseline if foreign override or schema upgrade invalidated cache
+            // 1. Auto-grant READ_PHONE_STATE and ensure non-no_sim stock baseline is loaded & cached
             grantPhonePermission(ctx);
             if (plmnArg.isEmpty() && subId > 0) {
                 bl = Config.readBaseline(ctx, subId);
-                boolean missingBaseSnapshot = bl.hasOverride
-                        && !prefs.getBoolean(Config.keyBaseSaved(subId), false);
-                if (bl.foreignOverride || missingBaseSnapshot) {
+                boolean hasValidBase = Config.hasValidBaseSnapshot(prefs, subId);
+                if (bl.foreignOverride || (bl.hasOverride && !hasValidBase)) {
                     if (bl.foreignOverride) hadForeignOverride = true;
                     Log.i(TAG, "Refreshing stock CarrierConfig baseline for subId=" + subId
                             + " (foreignOverride=" + bl.foreignOverride
-                            + ", missingBase=" + missingBaseSnapshot + ")");
+                            + ", missingBase=" + !hasValidBase + ")");
                     applyCarrierConfig(ccm, subId, null);
-                    for (int attempt = 0; attempt < 5; attempt++) {
-                        try { Thread.sleep(150L); } catch (InterruptedException ignored) {}
-                        bl = Config.readBaseline(ctx, subId);
-                        if (!bl.version.isEmpty() || prefs.getBoolean(Config.keyBaseSaved(subId), false)) {
-                            break;
-                        }
-                    }
+                    bl = waitForLoadedBaseline(ctx, prefs, subId, 25, 200L);
+                    baseVolte = bl.volte;
+                    baseVowifi = bl.vowifi;
+                    baseUssdIms = bl.ussdIms;
+                } else if (!hasValidBase && !Config.isCarrierVersionLoaded(bl.version)) {
+                    Log.i(TAG, "Waiting for carrier profile to finish loading for subId=" + subId
+                            + " (ver=" + bl.version + ")");
+                    bl = waitForLoadedBaseline(ctx, prefs, subId, 25, 200L);
                     baseVolte = bl.volte;
                     baseVowifi = bl.vowifi;
                     baseUssdIms = bl.ussdIms;
@@ -473,7 +481,7 @@ public class VolteInstrumentation extends Instrumentation {
                     if (!prefs.contains(Config.keyVt(subId)))         vt         = bl.vt;
                     if (!prefs.contains(Config.keyWfcRoaming(subId))) wfcRoaming = bl.vowifi && bl.wfcRoaming;
                     if (!prefs.contains(Config.keyUt(subId)))         ut         = bl.ut;
-                    if (!prefs.contains(Config.keyCrossSim(subId)))   crossSim   = bl.crossSim;
+                    if (!prefs.contains(Config.keyCrossSim(subId)))   crossSim   = bl.vowifi && bl.crossSim;
                     if (!prefs.contains(Config.keyLtePlus(subId)))    ltePlus    = bl.ltePlus;
                     if (!prefs.contains(Config.keyAllowApn(subId)))   allowApn   = bl.allowApn;
                 }
@@ -486,7 +494,7 @@ public class VolteInstrumentation extends Instrumentation {
                 vt         = bl.vt         || vt;
                 wfcRoaming = (bl.vowifi && bl.wfcRoaming) || wfcRoaming;
                 ut         = bl.ut         || ut;
-                crossSim   = bl.crossSim   || crossSim;
+                crossSim   = (bl.vowifi && bl.crossSim)   || crossSim;
                 ltePlus    = bl.ltePlus    || ltePlus;
                 allowApn   = bl.allowApn   || allowApn;
             }

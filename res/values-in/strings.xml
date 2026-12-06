@@ -32,7 +32,7 @@
     <string name="setup_title">"① Pengaturan awal (hanya sekali)"</string>
     <string name="setup_body">"1. Aktifkan Wi-Fi dan hubungkan ke jaringan.\n    ⚠️ Proses debug nirkabel hanya berfungsi saat terhubung ke Wi-Fi — wajib.\n2. Aktifkan Opsi developer:\n    Setelan → Tentang ponsel → ketuk \"Nomor versi\" 7 kali\n    hingga muncul \"Anda sekarang adalah developer\".\n3. Aktifkan Proses debug nirkabel:\n    Setelan → Sistem → Opsi developer → Proses debug nirkabel,\n    aktifkan dan biarkan tetap aktif.\n4. Kembali ke sini, ketuk \"Mulai pemasangan\" di kartu saluran ADB di bawah,\n    lalu masukkan kode 6 digit dari sistem ke dalam notifikasi.\n    Setelah menampilkan \"Siap\", pemasangan selesai — tidak perlu memasangkan lagi."</string>
     <string name="daily_title">"② Penggunaan sehari-hari"</string>
-    <string name="daily_body">"1. Pastikan saluran ADB di bawah menampilkan \"Siap\"\n    (jika tidak tersedia, biasanya Wi-Fi atau proses debug nirkabel mati).\n2. Di setiap kartu SIM, pilih opsi yang diinginkan (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    nilai bawaan diisi otomatis dari CARRIER_DB atau profil sistem.\n3. Ketuk \"Terapkan setelan\" untuk menerapkannya pada SIM tersebut,\n    atau \"Reset\" untuk mengembalikan profil sistem.\n4. Penimpaan CarrierConfig hilang setelah mulai ulang — ketuk \"Terapkan setelan\" lagi di sini,\n    atau centang \"Terapkan ulang setelah boot\" di Opsi untuk menerapkannya secara otomatis."</string>
+    <string name="daily_body">"1. Pastikan saluran ADB di bawah menampilkan \"Siap\"\n    (jika tidak tersedia, biasanya Wi-Fi atau proses debug nirkabel mati).\n2. Di setiap kartu SIM, pilih opsi yang diinginkan (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    nilai bawaan diisi otomatis dari CARRIER_DB atau profil sistem.\n3. Ketuk \"Terapkan\" untuk menerapkannya pada SIM tersebut,\n    atau \"Reset\" untuk mengembalikan profil sistem.\n4. Penimpaan CarrierConfig hilang setelah mulai ulang — ketuk \"Terapkan\" lagi di sini,\n    atau centang \"Terapkan ulang setelah boot\" di Opsi untuk menerapkannya secara otomatis."</string>
     <string name="options">"Opsi"</string>
     <string name="opt_apn">"Profil APN (Internet, IMS, MMS, XCAP) dari CARRIER_DB (%1$d operator)"</string>
     <string name="opt_vonr">"VoNR (panggilan 5G)"</string>
@@ -42,7 +42,7 @@
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
     <string name="sim_carrier_db_none">"Tidak ada di CARRIER_DB (APN bawaan Pixel dipertahankan)"</string>
     <string name="sim_google_certified">"Tersertifikasi Google (profil bawaan Pixel)"</string>
-    <string name="options_note">"Setelah mengubah opsi, ketuk Terapkan setelan untuk menyimpannya."</string>
+    <string name="options_note">"Setelah mengubah opsi, ketuk Terapkan untuk menyimpannya."</string>
     <string name="toggling_on">"Mengaktifkan sub %1$d …"</string>
     <string name="toggling_off">"Menonaktifkan sub %1$d …"</string>
     <string name="result_ok">"OK: %1$s"</string>
@@ -64,7 +64,7 @@
     <string name="result_fmt">"%1$s, IMS %2$s"</string>
     <string name="opt_volte">"VoLTE (panggilan 4G)"</string>
     <string name="opt_system_profile">"%1$s (profil sistem)"</string>
-    <string name="btn_apply">"Terapkan setelan"</string>
+    <string name="btn_apply">"Terapkan"</string>
     <string name="btn_reset">"Reset"</string>
     <string name="status_custom">"Status: setelan kustom diterapkan"</string>
     <string name="status_system">"Status: profil sistem"</string>
@@ -85,7 +85,7 @@
     <string name="opt_s26_ua">"IMS User-Agent Samsung S26 (Shannon)"</string>
     <string name="opt_evs">"Codec EVS (HD+ Voice)"</string>
     <string name="opt_ussd_ims">"USSD melalui IMS (4G / Wi-Fi, cadangan 3G)"</string>
-    <string name="btn_sim_settings">"Buka setelan SIM"</string>
+    <string name="btn_sim_settings">"Setelan SIM"</string>
     <string name="btn_apply_all">"Terapkan ke semua SIM"</string>
     <string name="applying_all">"Menerapkan setelan ke semua SIM …"</string>
     <string name="boot_notif_channel">"Penerapan otomatis IMS"</string>

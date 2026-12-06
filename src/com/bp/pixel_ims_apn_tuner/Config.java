@@ -449,6 +449,18 @@ public final class Config {
         return evsArr != null && evsArr.length > 0;
     }
 
+    /** Returns true when `ver` is a real loaded carrier profile version rather than empty or `no_sim-...`. */
+    public static boolean isCarrierVersionLoaded(String ver) {
+        return ver != null && !ver.isEmpty() && !ver.startsWith("no_sim");
+    }
+
+    /** Returns true when a non-`no_sim` stock baseline snapshot is already cached for `subId`. */
+    public static boolean hasValidBaseSnapshot(SharedPreferences p, int subId) {
+        if (p == null || !p.getBoolean(keyBaseSaved(subId), false)) return false;
+        String savedVer = p.getString(keyBaseVersion(subId), "");
+        return savedVer == null || !savedVer.startsWith("no_sim");
+    }
+
     /**
      * Reads CarrierConfig for subId. When our override marker (CONFIG_VERSION_KEY) is absent,
      * snapshots the stock Google CarrierConfig flags and version into SharedPreferences.
@@ -487,11 +499,21 @@ public final class Config {
                 boolean anyOverride = tunerVer > 0;
                 boolean foreignOverride = anyOverride && (tunerSub > 0
                         ? (tunerSub != subId)
-                        : (!p.getBoolean(keyOn(subId), false) && !p.getBoolean(keyBaseSaved(subId), false)));
+                        : (!p.getBoolean(keyOn(subId), false) && !hasValidBaseSnapshot(p, subId)));
                 boolean hasOwnOverride = anyOverride && !foreignOverride;
                 String ver = b.getString("carrier_config_version_string", "");
                 boolean configApplied = b.getBoolean("carrier_config_applied_bool", false);
                 if (!anyOverride) {
+                    boolean loaded = (ver == null || !ver.startsWith("no_sim"))
+                            && (configApplied || (ver != null && !ver.isEmpty()));
+                    if (!loaded) {
+                        if (hasValidBaseSnapshot(p, subId)) {
+                            return loadCachedBaseline(p, subId, ver == null ? "" : ver, false, false, 0);
+                        }
+                        return new Baseline(false, false, false, false, false, false,
+                                false, false, false, false, false, true,
+                                ver == null ? "" : ver, false, false, 0);
+                    }
                     boolean volte = b.getBoolean("carrier_volte_available_bool", false);
                     boolean vowifi = b.getBoolean("carrier_wfc_ims_available_bool", false);
                     boolean wfcRoaming = vowifi && (
@@ -504,33 +526,31 @@ public final class Config {
                     boolean ut = b.getBoolean("carrier_supports_ss_over_ut_bool", false);
                     int ussdMethod = b.getInt("carrier_ussd_method_int", 0);
                     boolean ussdIms = (ussdMethod == 1 || ussdMethod == 3);
-                    boolean crossSim = b.getBoolean("carrier_cross_sim_ims_available_bool", false);
+                    boolean crossSim = vowifi && b.getBoolean("carrier_cross_sim_ims_available_bool", false);
                     boolean evs = (volte || vowifi || vonr) && hasEvsPayload(b);
                     boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
                     boolean allowApn = b.getBoolean("allow_adding_apns_bool", true);
-                    if (configApplied || (ver != null && !ver.isEmpty())) {
-                        p.edit()
-                                .putBoolean(keyBaseSaved(subId), true)
-                                .putString(keyBaseVersion(subId), ver == null ? "" : ver)
-                                .putBoolean(keyBaseVolte(subId), volte)
-                                .putBoolean(keyBaseVowifi(subId), vowifi)
-                                .putBoolean(keyBaseWfcRoaming(subId), wfcRoaming)
-                                .putBoolean(keyBaseVonr(subId), vonr)
-                                .putBoolean(keyBaseSa(subId), sa)
-                                .putBoolean(keyBaseVt(subId), vt)
-                                .putBoolean(keyBaseUt(subId), ut)
-                                .putBoolean(keyBaseUssdIms(subId), ussdIms)
-                                .putBoolean(keyBaseCrossSim(subId), crossSim)
-                                .putBoolean(keyBaseEvs(subId), evs)
-                                .putBoolean(keyBaseLtePlus(subId), ltePlus)
-                                .putBoolean(keyBaseAllowApn(subId), allowApn)
-                                .apply();
-                    }
+                    p.edit()
+                            .putBoolean(keyBaseSaved(subId), true)
+                            .putString(keyBaseVersion(subId), ver == null ? "" : ver)
+                            .putBoolean(keyBaseVolte(subId), volte)
+                            .putBoolean(keyBaseVowifi(subId), vowifi)
+                            .putBoolean(keyBaseWfcRoaming(subId), wfcRoaming)
+                            .putBoolean(keyBaseVonr(subId), vonr)
+                            .putBoolean(keyBaseSa(subId), sa)
+                            .putBoolean(keyBaseVt(subId), vt)
+                            .putBoolean(keyBaseUt(subId), ut)
+                            .putBoolean(keyBaseUssdIms(subId), ussdIms)
+                            .putBoolean(keyBaseCrossSim(subId), crossSim)
+                            .putBoolean(keyBaseEvs(subId), evs)
+                            .putBoolean(keyBaseLtePlus(subId), ltePlus)
+                            .putBoolean(keyBaseAllowApn(subId), allowApn)
+                            .apply();
                     return new Baseline(volte, vowifi, wfcRoaming, vonr, sa, vt,
                             ut, ussdIms, crossSim, evs, ltePlus, allowApn,
                             ver, false, false, 0);
                 }
-                if (p.getBoolean(keyBaseSaved(subId), false)) {
+                if (hasValidBaseSnapshot(p, subId)) {
                     return loadCachedBaseline(p, subId, ver, hasOwnOverride, foreignOverride,
                             foreignOverride ? tunerSub : subId);
                 }
@@ -540,7 +560,7 @@ public final class Config {
             }
         } catch (Throwable ignored) {}
 
-        if (p.getBoolean(keyBaseSaved(subId), false)) {
+        if (hasValidBaseSnapshot(p, subId)) {
             return loadCachedBaseline(p, subId, "", p.getBoolean(keyOn(subId), false), false, 0);
         }
         return new Baseline(false, false, false, false, false, false,
@@ -562,7 +582,7 @@ public final class Config {
                 p.getBoolean(keyBaseVt(subId), false),
                 p.getBoolean(keyBaseUt(subId), false),
                 p.getBoolean(keyBaseUssdIms(subId), false),
-                p.getBoolean(keyBaseCrossSim(subId), false),
+                vowifi && p.getBoolean(keyBaseCrossSim(subId), false),
                 p.getBoolean(keyBaseEvs(subId), volte || vowifi || vonr),
                 p.getBoolean(keyBaseLtePlus(subId), false),
                 p.getBoolean(keyBaseAllowApn(subId), true),
@@ -709,7 +729,7 @@ public final class Config {
                 || (vt && !base.vt)
                 || (ut && !base.ut)
                 || (ussdIms && !base.ussdIms)
-                || (crossSim && !base.crossSim)
+                || ((vowifi || base.vowifi) && crossSim && !base.crossSim)
                 || (ltePlus && !base.ltePlus)
                 || (allowApn && !base.allowApn);
     }
@@ -792,7 +812,7 @@ public final class Config {
             b.putInt("carrier_ussd_method_int", 1);
             b.putBoolean("imsss.network_initiated_ussd_over_ims_supported_bool", true);
         }
-        if (crossSim && !base.crossSim) {
+        if ((vowifi || base.vowifi) && crossSim && !base.crossSim) {
             b.putBoolean("carrier_cross_sim_ims_available_bool", true);
             b.putBoolean("enable_cross_sim_calling_on_opportunistic_data_bool", true);
         }
@@ -965,8 +985,8 @@ public final class Config {
             b.putBoolean("imsserviceentitlement.ims_provisioning_bool", false);
             b.putBoolean("carrier_volte_provisioning_required_bool", false);
             b.putBoolean("show_ims_registration_status_bool", true);
-            b.putBoolean("carrier_cross_sim_ims_available_bool", crossSim);
-            b.putBoolean("enable_cross_sim_calling_on_opportunistic_data_bool", crossSim);
+            b.putBoolean("carrier_cross_sim_ims_available_bool", vowifi && crossSim);
+            b.putBoolean("enable_cross_sim_calling_on_opportunistic_data_bool", vowifi && crossSim);
             b.putBoolean("carrier_supports_ss_over_ut_bool", ut);
 
             // SMS over IMS / Wi-Fi (LTE=3, NGRAN=6, IWLAN=5) with automatic CS/SG-SMS retry on failure;
@@ -1007,7 +1027,7 @@ public final class Config {
                     b.putInt("imsvoice.minimum_session_expires_timer_sec_int", entry.minSe);
                 }
                 if (entry.imsSpec != null && !inGoogle) {
-                    applyImsSpec(b, entry.imsSpec, shannonIms);
+                    applyImsSpec(b, entry.imsSpec, shannonIms, vowifi, sa || vonr);
                 }
             }
 
@@ -1030,6 +1050,9 @@ public final class Config {
                 if (entry != null) {
                     CarrierDb.UtSpec u = entry.utSpec;
                     b.putBoolean("imsss.ut_supported_when_roaming_bool", u.roam);
+                    if (!inGoogle && u.reqReg) {
+                        b.putBoolean("imsss.ut_requires_ims_registration_bool", true);
+                    }
                     if (!u.fqdn.isEmpty()) {
                         b.putString("imsss.ut_as_server_fqdn_string", u.fqdn);
                     }
@@ -1161,9 +1184,22 @@ public final class Config {
             b.putInt("iwlan.child_sa_rekey_hard_timer_sec_int", iw.espHardSec);
             b.putInt("iwlan.child_sa_rekey_soft_timer_sec_int", iw.espSoftSec);
         }
+        if (iw.singleSa) {
+            b.putBoolean("iwlan.supports_ike_session_multiple_sa_proposals_bool", false);
+            b.putBoolean("iwlan.supports_child_session_multiple_sa_proposals_bool", false);
+        }
     }
 
-    private static void applyImsSpec(PersistableBundle b, CarrierDb.ImsSpec ic, boolean shannonIms) {
+    private static void applyImsSpec(PersistableBundle b, CarrierDb.ImsSpec ic,
+                                     boolean shannonIms, boolean vowifi, boolean nrEnabled) {
+        // 0. Top-level conference event package override & Shannon USIM/ISIM fallback
+        if (ic.confPkgOff) {
+            b.putBoolean("support_ims_conference_event_package_bool", false);
+        }
+        if (shannonIms && ic.skipIsim) {
+            b.putBoolean("vendor.ims.carrier_skip_check_isim_domain_for_block_ims_regi_bool", true);
+        }
+
         // 1. RTP / RTCP inactivity timers & Call Hold protection (`RTCP_INACTIVITY_ON_HOLD = 0`)
         if (ic.rtpSec >= 0) {
             b.putInt("imsvoice.audio_rtp_inactivity_timer_millis_int", ic.rtpSec * 1000);
@@ -1211,6 +1247,13 @@ public final class Config {
             }
             if (ic.sessRefreshMethod == 0) {
                 b.putInt("imsvoice.session_refresh_method_int", 0);
+            }
+            if (ic.confSubType >= 0) {
+                b.putInt("imsvoice.conference_subscribe_type_int", ic.confSubType);
+            }
+            if (ic.emcNr && nrEnabled) {
+                b.putIntArray("imsemergency.emergency_over_ims_supported_rats_int_array",
+                        vowifi ? new int[] { 6, 3, 5 } : new int[] { 6, 3 });
             }
         }
 
@@ -1263,8 +1306,11 @@ public final class Config {
         b.putString("imsvoice.conference_factory_uri_string", "");
         b.putString("imsss.ut_as_server_fqdn_string", "");
         b.putInt("imsss.ut_as_server_port_int", 80);
+        b.putBoolean("imsss.ut_requires_ims_registration_bool", false);
+        b.putIntArray("imsss.xcap_over_ut_supported_rats_int_array", new int[] { 3, 5, 6 });
         b.putString("bsf.bsf_server_fqdn_string", "");
         b.putInt("bsf.bsf_server_port_int", 80);
+        b.putBoolean("vendor.ims.carrier_skip_check_isim_domain_for_block_ims_regi_bool", false);
         b.putInt("ims.request_uri_type_int", 1);
         b.putInt("ims.sip_preferred_transport_int", 0);
         String imsDomain = buildImsDomain(plmn);
@@ -1308,6 +1354,9 @@ public final class Config {
         b.putStringArray("vendor.ims.carrier_ignored_aosp_ims_carrierconfig_key_list_string_array",
                 SHANNON_CLEANUP_IGNORED_AOSP_KEYS);
         b.putInt("ims.sip_preferred_transport_int", 0);
+        b.putBoolean("imsss.ut_requires_ims_registration_bool", false);
+        b.putIntArray("imsss.xcap_over_ut_supported_rats_int_array", new int[] { 3, 5, 6 });
+        b.putBoolean("vendor.ims.carrier_skip_check_isim_domain_for_block_ims_regi_bool", false);
         String imsDomain = buildImsDomain(plmn);
         if (!imsDomain.isEmpty()) {
             b.putString("ims.phone_context_domain_name_string", imsDomain);

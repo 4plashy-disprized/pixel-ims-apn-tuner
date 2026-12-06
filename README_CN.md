@@ -18,7 +18,7 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 - 部分运营商还会校验手机上报的 SIP `User-Agent` 标识，**拒绝未认证的 Google Pixel 注册 IMS**（尽管 Pixel 6–10 的三星 Shannon 基带以及 Pixel 11 的联发科 M90 / AOSP `ImsStack` 在硬件与协议上完全兼容）。
 
 **Pixel IMS & APN Tuner** 用一个仅约 800 KB 的独立应用彻底解决以上问题：
-1. **内置覆盖 848 个运营商配置文件（546 家基础运营商 + 302 家按 `SPN` / `GID1` / `IMSI` 匹配的虚拟运营商 MVNO，含 GSMA TS.32 `ts32profileupdate.json` 增量配置）的 `CARRIER_DB` 数据库**（提取自旗舰 **Samsung Galaxy S26** 固件）：自动写入永久生效的 **Internet、IMS、MMS、XCAP APN**（防止 3G 下 30 分钟锁死），并同步配置运营商专属 `XCAP`/`BSF` 服务器与端口、三方 VoLTE 会议通话地址、IMS 短信/USSD、通话保持 `RTCP`/`RTP` 防掉线、`SIP`/`IPsec`/`GRUU`（适配 Pixel 11）及 SIP 事务与 `reg_expires` 计时器。
+1. **内置覆盖 848 个运营商配置文件（546 家基础运营商 + 302 家按 `SPN` / `GID1` / `IMSI` 匹配的虚拟运营商 MVNO，含 GSMA TS.32 `ts32profileupdate.json` 增量配置）的 `CARRIER_DB` 数据库**（提取自旗舰 **Samsung Galaxy S26** 固件）：自动写入永久生效的 **Internet、IMS、MMS、XCAP APN**（防止 3G 下 30 分钟锁死），并同步配置运营商专属 `XCAP`/`BSF` 服务器、端口与注册策略、`ISIM`/`USIM` 兼容回退、三方 VoLTE 会议通话地址与事件包、IMS 短信/USSD、通话保持 `RTCP`/`RTP` 防掉线、`SIP`/`IPsec`/`GRUU`/`5G NR` 紧急呼叫/`single-SA ePDG`（适配 Pixel 11）及 SIP 事务与 `reg_expires` 计时器。
 2. **一键解锁 VoLTE、VoWiFi、VoNR、5G SA、ViLTE 视频通话与跨卡备份通话**，并支持启用 **Samsung S26 (Shannon) IMS User-Agent**（含 75 家严格运营商的专属模板）。
 3. **免 Root、免电脑、免 Shizuku** —— 手机银行、微信/支付宝支付、Google Wallet 以及系统 OTA 升级均不受任何影响。
 
@@ -44,9 +44,9 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 #### 第二步：为 SIM 卡应用设置
 
 1. 在对应的 SIM 卡卡片中，应用**已经根据你的运营商自动勾选了推荐项**。
-2. 点击 **「应用设置」**（双卡用户可直接点击底部 **「应用到所有 SIM 卡」**）。
+2. 点击 **「应用」**（双卡用户可直接点击底部 **「应用到所有 SIM 卡」**）。
 3. 等待 3–5 秒，卡片状态变为 **「IMS：已注册」**，下方会显示实时读取到的 **「系统当前生效：VoLTE, …」**。
-4. **如果你勾选了 VoWiFi（Wi‑Fi 通话）：** 点击卡片上的 **「打开 SIM 卡设置」** → 进入 **「WLAN 通话 / Wi‑Fi 通话」**，确认开关已打开即可。
+4. **如果你勾选了 VoWiFi（Wi‑Fi 通话）：** 点击卡片上的 **「SIM 卡设置」** → 进入 **「WLAN 通话 / Wi‑Fi 通话」**，确认开关已打开即可。
 
 ---
 
@@ -87,9 +87,9 @@ Google Pixel 手机出厂时仅对 Google 认证白名单内的运营商默认�
 
 #### 操作按钮与底部「选项」
 
-- **「应用设置」** —— 将当前勾选的设置写入该 SIM 卡并立即触发 IMS 重新注册。
+- **「应用」** —— 将当前勾选的设置写入该 SIM 卡并立即触发 IMS 重新注册。
 - **「重置」** —— 清除该 SIM 卡的所有覆盖项，并恢复出厂默认 APN 与 Google 原厂配置。
-- **「打开 SIM 卡设置」** —— 一键直达该 SIM 卡的 Android 系统设置页面。
+- **「SIM 卡设置」** —— 一键直达该 SIM 卡的 Android 系统设置页面。
 - **「应用到所有 SIM 卡」** *(双卡激活时显示)* —— 一键为两张 SIM 卡同时应用设置。
 - **「开机后自动重新应用」** *(推荐在 Android 16 QPR2+ 与 Android 17+ 上开启)* —— 基础 **VoLTE 与所有 APN 配置本身就是永久生效的**；而受无 Root 系统限制在关机时清空的 `CarrierConfig` 扩展项（**VoWiFi、5G / VoNR、S26 User-Agent、跨卡通话**等），会在开机、应用更新或热插拔 SIM / 切换 eSIM 并连上已信任的 Wi‑Fi 后自动唤醒无线调试并在后台静默恢复（换入其他 SIM 卡时还会自动清理上一张卡残留的卡槽覆盖项）。
 - **右上角「语言」按钮** —— 随时在 15 种界面语言之间切换。

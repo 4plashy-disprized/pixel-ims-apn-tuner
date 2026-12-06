@@ -18,7 +18,7 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 - 一部の通信事業者は SIP `User-Agent` を判定して **未認証の Google Pixel を拒否する**（Pixel 6〜10 の Samsung Shannon モデムおよび Pixel 11 の MediaTek M90 / AOSP `ImsStack` は完全互換であるにもかかわらず）。
 
 **Pixel IMS & APN Tuner** は、これらを単体の軽量アプリ（約 800 KB）だけで解決します。
-1. **848 プロファイル（546 MNO + `SPN` / `GID1` / `IMSI` 判定の 302 MVNO、GSMA TS.32 `ts32profileupdate.json` 差分を含む）収録の内蔵 `CARRIER_DB`**（**Samsung Galaxy S26** ファームウェア由来）：3G ロックを防止する永続 APN（`Internet` / `IMS` / `MMS` / `XCAP`）に加え、キャリア別 `XCAP`/`BSF` サーバー・ポート、VoLTE 三者通話 URI、IMS 上の SMS/USSD、保留通話の `RTCP`/`RTP` 切断保護、`SIP`/`IPsec`/`GRUU`（Pixel 11 向け）、SIP トランザクション・`reg_expires` タイマーを自動構成します。
+1. **848 プロファイル（546 MNO + `SPN` / `GID1` / `IMSI` 判定の 302 MVNO、GSMA TS.32 `ts32profileupdate.json` 差分を含む）収録の内蔵 `CARRIER_DB`**（**Samsung Galaxy S26** ファームウェア由来）：3G ロックを防止する永続 APN（`Internet` / `IMS` / `MMS` / `XCAP`）に加え、キャリア別 `XCAP`/`BSF` サーバー・ポート・登録条件、`ISIM`/`USIM` フォールバック、VoLTE 三者通話 URI・イベントパッケージ、IMS 上の SMS/USSD、保留通話の `RTCP`/`RTP` 切断保護、`SIP`/`IPsec`/`GRUU`/`5G NR` 緊急通報/`single-SA ePDG`（Pixel 11 向け）、SIP トランザクション・`reg_expires` タイマーを自動構成します。
 2. **VoLTE・VoWiFi・VoNR・5G SA・ViLTE・バックアップ通話を解放**し、必要に応じて **Samsung S26 (Shannon) の IMS User-Agent**（厳格な 75 キャリア向けの専用プロファイルを含む）を設定します。
 3. **Root・PC・Shizuku すべて不要** — Google ウォレット（おサイフケータイ / タッチ決済）、銀行アプリ、Android のシステムアップデートもそのまま通常通り利用できます。
 
@@ -44,9 +44,9 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 #### ステップ 2：SIM に設定を適用する
 
 1. SIM カードの枠には、そのキャリアに最適なチェック項目が**最初から自動選択**されています。
-2. **「設定を適用」**（2 枚運用時は **「すべての SIM に適用」**）をタップします。
+2. **「適用」**（2 枚運用時は **「すべての SIM に適用」**）をタップします。
 3. 数秒後に **「IMS: 登録済み」** と表示され、その下に **「システム有効設定: VoLTE, …」** が表示されれば完了です。
-4. **VoWiFi（Wi‑Fi 通話）を使う場合：** カード内の **「SIM 設定を開く」** をタップ → **「Wi‑Fi 通話」** を開いてスイッチがオンになっているか確認してください。
+4. **VoWiFi（Wi‑Fi 通話）を使う場合：** カード内の **「SIM 設定」** をタップ → **「Wi‑Fi 通話」** を開いてスイッチがオンになっているか確認してください。
 
 ---
 
@@ -87,9 +87,9 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 
 #### 操作ボタンと「オプション」
 
-- **「設定を適用」** — 選択した項目を SIM に書き込み、即座に IMS 再登録を行います。
+- **「適用」** — 選択した項目を SIM に書き込み、即座に IMS 再登録を行います。
 - **「リセット」** — 上書き設定をすべて解除し、標準 APN と初期プロファイルに戻します。
-- **「SIM 設定を開く」** — その SIM の Android システム設定画面を直接開きます。
+- **「SIM 設定」** — その SIM の Android システム設定画面を直接開きます。
 - **「すべての SIM に適用」** *(2 枚有効時)* — ワンタップで両方の SIM に適用します。
 - **「起動後に自動で再適用」** *(Android 16 QPR2 以降・Android 17+ で推奨)* — 基本の **VoLTE と APN は永続保存**されますが、電源オフでリセットされる `CarrierConfig` 側の追加機能（**VoWiFi・5G / VoNR・S26 User-Agent・Cross-SIM** 等）を、再起動・アプリ更新・SIM 差し替え / eSIM 切り替え後に Wi‑Fi へ接続したタイミングでワイヤレスデバッグの自動復帰とともにバックグラウンドで自動復元します（別の SIM を挿入した際は前の SIM のスロット上書きを自動消去します）。
 

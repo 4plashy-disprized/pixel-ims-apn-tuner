@@ -32,7 +32,7 @@
     <string name="setup_title">"① Première configuration (une seule fois)"</string>
     <string name="setup_body">"1. Activez le Wi-Fi et connectez-vous à un réseau.\n    ⚠️ Le débogage sans fil ne fonctionne qu\'avec le Wi-Fi connecté — obligatoire.\n2. Activez les Options pour les développeurs :\n    Paramètres → À propos du téléphone → appuyez 7 fois sur « Numéro de build »\n    jusqu\'à voir « Vous êtes maintenant développeur ».\n3. Activez le Débogage sans fil :\n    Paramètres → Système → Options pour les développeurs → Débogage sans fil,\n    activez-le et laissez-le activé.\n4. Revenez ici, appuyez sur « Démarrer l\'association » dans la carte Canal ADB,\n    puis saisissez dans la notification le code à 6 chiffres du système.\n    Une fois « Prêt » affiché, l\'association est faite — inutile de recommencer."</string>
     <string name="daily_title">"② Utilisation quotidienne"</string>
-    <string name="daily_body">"1. Vérifiez que le canal ADB ci-dessous affiche « Prêt »\n    (s\'il est indisponible, le Wi-Fi ou le débogage sans fil est souvent désactivé).\n2. Dans chaque carte SIM, cochez les options souhaitées (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    les valeurs par défaut proviennent de CARRIER_DB ou du profil système.\n3. Appuyez sur « Appliquer les paramètres » pour les écrire sur cette SIM,\n    ou sur « Réinitialiser » pour restaurer le profil système.\n4. Les remplacements CarrierConfig sont perdus au redémarrage — appuyez de nouveau sur « Appliquer les paramètres »\n    ou cochez « Réappliquer au démarrage » dans Options pour le faire automatiquement."</string>
+    <string name="daily_body">"1. Vérifiez que le canal ADB ci-dessous affiche « Prêt »\n    (s\'il est indisponible, le Wi-Fi ou le débogage sans fil est souvent désactivé).\n2. Dans chaque carte SIM, cochez les options souhaitées (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) —\n    les valeurs par défaut proviennent de CARRIER_DB ou du profil système.\n3. Appuyez sur « Appliquer » pour les écrire sur cette SIM,\n    ou sur « Réinitialiser » pour restaurer le profil système.\n4. Les remplacements CarrierConfig sont perdus au redémarrage — appuyez de nouveau sur « Appliquer »\n    ou cochez « Réappliquer au démarrage » dans Options pour le faire automatiquement."</string>
     <string name="options">"Options"</string>
     <string name="opt_apn">"Profils APN (Internet, IMS, MMS, XCAP) depuis CARRIER_DB (%1$d opérateurs)"</string>
     <string name="opt_vonr">"VoNR (appels 5G)"</string>
@@ -64,7 +64,7 @@
     <string name="result_fmt">"%1$s, IMS %2$s"</string>
     <string name="opt_volte">"VoLTE (appels 4G)"</string>
     <string name="opt_system_profile">"%1$s (profil système)"</string>
-    <string name="btn_apply">"Appliquer les paramètres"</string>
+    <string name="btn_apply">"Appliquer"</string>
     <string name="btn_reset">"Réinitialiser"</string>
     <string name="status_custom">"État : paramètres personnalisés appliqués"</string>
     <string name="status_system">"État : profil système"</string>
@@ -85,7 +85,7 @@
     <string name="opt_s26_ua">"User-Agent IMS Samsung S26 (Shannon)"</string>
     <string name="opt_evs">"Codec EVS (HD+ Voice)"</string>
     <string name="opt_ussd_ims">"USSD via IMS (4G / Wi-Fi, repli 3G)"</string>
-    <string name="btn_sim_settings">"Ouvrir les paramètres SIM"</string>
+    <string name="btn_sim_settings">"Paramètres SIM"</string>
     <string name="btn_apply_all">"Appliquer à toutes les SIM"</string>
     <string name="applying_all">"Application des paramètres à toutes les SIM …"</string>
     <string name="boot_notif_channel">"Application auto IMS"</string>

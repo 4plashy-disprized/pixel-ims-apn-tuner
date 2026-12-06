@@ -321,7 +321,7 @@ public final class ImsQueryTool {
         boolean ut = b.getBoolean("carrier_supports_ss_over_ut_bool", false);
         int ussdMethod = b.getInt("carrier_ussd_method_int", 0);
         boolean ussi = (ussdMethod == 1 || ussdMethod == 3);
-        boolean crossSim = b.getBoolean("carrier_cross_sim_ims_available_bool", false);
+        boolean crossSim = vowifi && b.getBoolean("carrier_cross_sim_ims_available_bool", false);
         boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
         String ua = b.getString("ims.ims_user_agent_string", "");
         boolean s26Ua = ua != null && (ua.contains("Samsung") || ua.contains("SM-S942B"));
