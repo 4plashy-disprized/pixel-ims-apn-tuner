@@ -494,8 +494,7 @@ public class MainActivity extends Activity {
         }
 
         c.addView(text(getString(R.string.not_connected), 15, true, null));
-        c.addView(text(getString(R.string.pair_steps),
-                13, false, muted()));
+        addNumberedSteps(c, getString(R.string.pair_steps), muted());
 
         Button go = pillButton(getString(R.string.start_pairing), true, false);
         LinearLayout.LayoutParams lpGo = new LinearLayout.LayoutParams(
@@ -956,13 +955,15 @@ public class MainActivity extends Activity {
         body.setVisibility(stepsExpanded ? View.VISIBLE : View.GONE);
         body.setPadding(0, dp(6), 0, 0);
 
-        body.addView(text(getString(R.string.setup_title), 14, true, null));
-        body.addView(text(getString(R.string.setup_body),
-                13, false, null));
+        TextView setupTitle = text(getString(R.string.setup_title), 14, true, null);
+        setupTitle.setPadding(0, dp(2), 0, dp(4));
+        body.addView(setupTitle);
+        addNumberedSteps(body, getString(R.string.setup_body), null);
 
-        body.addView(text(getString(R.string.daily_title), 14, true, null));
-        body.addView(text(getString(R.string.daily_body),
-                13, false, null));
+        TextView dailyTitle = text(getString(R.string.daily_title), 14, true, null);
+        dailyTitle.setPadding(0, dp(10), 0, dp(4));
+        body.addView(dailyTitle);
+        addNumberedSteps(body, getString(R.string.daily_body), null);
         c.addView(body);
 
         header.setOnClickListener(new View.OnClickListener() {
@@ -1678,6 +1679,46 @@ public class MainActivity extends Activity {
                         unchecked,
                         withAlpha(txt, 0x48)
                 }));
+    }
+
+    private void addNumberedSteps(LinearLayout parent, String raw, Integer color) {
+        int textColor = color != null ? color : primaryText();
+        int numColor = muted();
+        int numWidth = Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, 19, getResources().getDisplayMetrics()));
+        String[] lines = raw.split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].trim();
+            if (line.isEmpty()) continue;
+            int dot = line.indexOf(". ");
+            if (dot > 0 && dot <= 2 && Character.isDigit(line.charAt(0))) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setPadding(0, dp(2), 0, i == lines.length - 1 ? dp(2) : dp(4));
+
+                TextView num = new TextView(this);
+                num.setText(line.substring(0, dot + 1));
+                num.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                num.setTypeface(Typeface.DEFAULT_BOLD);
+                num.setTextColor(numColor);
+                num.setSingleLine(true);
+                num.setGravity(Gravity.START);
+                row.addView(num, new LinearLayout.LayoutParams(
+                        numWidth, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                TextView item = new TextView(this);
+                item.setText(line.substring(dot + 2).trim());
+                item.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                item.setTextColor(textColor);
+                item.setGravity(Gravity.START);
+                item.setLineSpacing(dp(1), 1.05f);
+                row.addView(item, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                parent.addView(row);
+            } else {
+                parent.addView(text(line, 13, false, color));
+            }
+        }
     }
 
     private TextView text(String s, int sp, boolean bold, Integer color) {

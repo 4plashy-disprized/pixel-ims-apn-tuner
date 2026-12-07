@@ -623,6 +623,13 @@
         },
         "iwlan_cfg": {
           "epdg": "epdg.eps.truphone.net",
+          "dh": [
+            15,
+            14,
+            16,
+            5,
+            2
+          ],
           "esp_rekey": [
             2880,
             3600
@@ -3611,6 +3618,9 @@
     "ims_cfg": {
       "gruu": true
     },
+    "iwlan_cfg": {
+      "single_sa": true
+    },
     "qos_lte": true,
     "qos_wifi": true,
     "ect": true,
@@ -4187,6 +4197,10 @@
       ],
       "gruu": true,
       "emc_nr": true
+    },
+    "iwlan_cfg": {
+      "dev_id": true,
+      "single_sa": true
     },
     "sms_ims": false,
     "qos_lte": true,
@@ -7393,6 +7407,9 @@
           "gruu": true,
           "emc_nr": true
         },
+        "iwlan_cfg": {
+          "epdg": "epdg.epc.mnc021.mcc262.pub.3gppnetwork.org"
+        },
         "apns": [
           {
             "name": "spusu",
@@ -9654,6 +9671,19 @@
       "gruu": true,
       "skip_isim": true,
       "emc_nr": true
+    },
+    "iwlan_cfg": {
+      "dh": [
+        2,
+        5,
+        14,
+        15
+      ],
+      "ike_rekey": [
+        2880,
+        3600
+      ],
+      "single_sa": true
     },
     "ussi": true,
     "qos_lte": true,
@@ -15599,6 +15629,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -15657,6 +15688,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -15715,6 +15747,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -15906,6 +15939,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -15964,6 +15998,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -16022,6 +16057,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -16080,6 +16116,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -16276,6 +16313,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -16334,6 +16372,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -16865,6 +16904,7 @@
       "skip_isim": true
     },
     "sms_ims": false,
+    "qos_wifi": true,
     "ring_sec": 60,
     "ringback_sec": 60,
     "amr_cfg": {
@@ -17351,6 +17391,7 @@
       "skip_isim": true
     },
     "iwlan_cfg": {
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17410,6 +17451,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17469,6 +17511,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17528,6 +17571,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17587,6 +17631,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17646,6 +17691,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17705,6 +17751,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17764,6 +17811,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17823,6 +17871,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17882,6 +17931,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -17941,6 +17991,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18000,6 +18051,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18060,6 +18112,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18119,6 +18172,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18178,6 +18232,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18238,6 +18293,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18298,6 +18354,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18358,6 +18415,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18417,6 +18475,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18476,6 +18535,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18535,6 +18595,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18594,6 +18655,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18654,6 +18716,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -18714,6 +18777,7 @@
     },
     "iwlan_cfg": {
       "epdg": "epdg.epc.mnc034.mcc404.pub.3gppnetwork.org",
+      "dev_id": true,
       "single_sa": true
     },
     "ussi": true,
@@ -19787,6 +19851,9 @@
       "gruu": true,
       "skip_isim": true,
       "emc_nr": true
+    },
+    "iwlan_cfg": {
+      "single_sa": true
     },
     "ussi": true,
     "qos_lte": true,
@@ -32171,6 +32238,9 @@
       "gruu": true,
       "emc_nr": true
     },
+    "iwlan_cfg": {
+      "single_sa": true
+    },
     "qos_lte": true,
     "qos_wifi": true,
     "ring_sec": 120,
@@ -36480,6 +36550,7 @@
       "emc_nr": true
     },
     "ussi": true,
+    "qos_wifi": true,
     "apns": [
       {
         "name": "LibertyCR Internet",

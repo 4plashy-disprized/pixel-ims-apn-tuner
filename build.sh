@@ -77,15 +77,34 @@ fi
 rm -rf "$OUT"; mkdir -p "$OUT/classes"
 LIBS=$(ls libs/*.jar | tr '\n' ':'); LIBS=${LIBS%:}
 
-echo "[1/6] aapt2 compile + link (versionName=$VERSION_NAME, versionCode=$VERSION_CODE)"
-"$BT/aapt2" compile --dir res -o "$OUT/res.zip"
+echo "[1/6] aapt2 compile + link + optimize (versionName=$VERSION_NAME, versionCode=$VERSION_CODE)"
+cp -r res "$OUT/res"
+python3 - "$OUT/res/raw/carrier_db.json" << 'PY'
+import json, sys
+p = sys.argv[1]
+with open(p, "r", encoding="utf-8") as f:
+    data = json.load(f)
+with open(p, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+PY
+"$BT/aapt2" compile --dir "$OUT/res" -o "$OUT/res.zip"
 "$BT/aapt2" link -I "$AJ" \
   --manifest AndroidManifest.xml \
   --min-sdk-version $MIN --target-sdk-version $TARGET \
   --replace-version --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
   "$OUT/res.zip" \
   --java "$OUT/gen" \
-  -o "$OUT/base.apk"
+  -o "$OUT/linked.apk"
+printf 'raw/carrier_db#no_path_shorten\n' > "$OUT/aapt2-optimize.cfg"
+"$BT/aapt2" optimize \
+  --collapse-resource-names \
+  --deduplicate-entry-values \
+  --shorten-resource-paths \
+  --resources-config-path "$OUT/aapt2-optimize.cfg" \
+  --enable-compact-entries \
+  --enable-sparse-encoding \
+  -o "$OUT/opt.apk" \
+  "$OUT/linked.apk"
 
 echo "[2/6] javac"
 javac --release 17 -nowarn -cp "$AJ:$LIBS" -d "$OUT/classes" $(find src "$OUT/gen" -name '*.java')
@@ -101,11 +120,58 @@ java -cp "$BT/lib/d8.jar" com.android.tools.r8.R8 \
   $(find "$OUT/classes" -name '*.class') libs/*.jar
 ls "$OUT"/classes*.dex
 
-echo "[4/6] package dex"
-( cd "$OUT" && zip -9q base.apk classes*.dex )
+echo "[4/6] package dex (Zopfli / max Deflate)"
+python3 - "$OUT/opt.apk" "$OUT/base.apk" "$OUT"/classes*.dex << 'PY'
+import os, shutil, subprocess, sys, zipfile, zlib
+
+in_apk, out_apk = sys.argv[1], sys.argv[2]
+dex_files = sys.argv[3:]
+has_pigz = bool(shutil.which("pigz"))
+
+class ZopfliCompressor:
+    def __init__(self):
+        self._buf = bytearray()
+    def compress(self, data: bytes) -> bytes:
+        self._buf.extend(data)
+        return b""
+    def flush(self) -> bytes:
+        data = bytes(self._buf)
+        c = zlib.compressobj(9, zlib.DEFLATED, -15)
+        best = c.compress(data) + c.flush()
+        if has_pigz and len(data) > 128:
+            for extra in ([], ["-O"]):
+                gz = subprocess.check_output(["pigz", "-11", *extra, "-n", "-c"], input=data)
+                if gz[:3] == b"\x1f\x8b\x08" and gz[3] == 0:
+                    raw = gz[10:-8]
+                    if len(raw) < len(best) and zlib.decompress(raw, -15) == data:
+                        best = raw
+        return best
+
+orig_get_compressor = zipfile._get_compressor
+def custom_get_compressor(compress_type, compresslevel=None):
+    if compress_type == zipfile.ZIP_DEFLATED:
+        return ZopfliCompressor()
+    return orig_get_compressor(compress_type, compresslevel)
+zipfile._get_compressor = custom_get_compressor
+
+with zipfile.ZipFile(in_apk, "r") as zin, zipfile.ZipFile(out_apk, "w") as zout:
+    for info in zin.infolist():
+        data = zin.read(info.filename)
+        zi = zipfile.ZipInfo(filename=info.filename, date_time=(1981, 1, 1, 1, 1, 2))
+        zi.external_attr = 0o644 << 16
+        store = (info.filename == "resources.arsc" or info.compress_type == zipfile.ZIP_STORED)
+        zi.compress_type = zipfile.ZIP_STORED if store else zipfile.ZIP_DEFLATED
+        zout.writestr(zi, data)
+    for dex_path in dex_files:
+        dex_data = open(dex_path, "rb").read()
+        zi = zipfile.ZipInfo(filename=os.path.basename(dex_path), date_time=(1981, 1, 1, 1, 1, 2))
+        zi.external_attr = 0o644 << 16
+        zi.compress_type = zipfile.ZIP_DEFLATED
+        zout.writestr(zi, dex_data)
+PY
 
 echo "[5/6] zipalign"
-"$BT/zipalign" -f -p 4 "$OUT/base.apk" "$OUT/aligned.apk"
+"$BT/zipalign" -f -P 16 4 "$OUT/base.apk" "$OUT/aligned.apk"
 
 echo "[6/6] sign"
 KS_PATH="${KEYSTORE_PATH:-$HOME/.android/pixel-ims-apn-tuner.keystore}"
@@ -141,6 +207,9 @@ if [[ ! -f "$KS_PATH" ]]; then
 fi
 rm -f "$APK"
 "$BT/apksigner" sign \
+  --v1-signing-enabled false \
+  --v2-signing-enabled true \
+  --v3-signing-enabled true \
   --ks "$KS_PATH" \
   --ks-pass "pass:$KEYSTORE_PASS" --key-pass "pass:${KEY_PASS:-$KEYSTORE_PASS}" --ks-key-alias "$KS_ALIAS" \
   --out "$APK" "$OUT/aligned.apk"

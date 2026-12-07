@@ -52,6 +52,9 @@ jobs:
 
       - name: Install Android SDK 36 & Build-Tools 36.0.0
         run: |
+          if ! command -v pigz >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends pigz
+          fi
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           if [[ ! -f "$SDK/platforms/android-36/android.jar" || ! -x "$SDK/build-tools/36.0.0/aapt2" ]]; then
             yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true

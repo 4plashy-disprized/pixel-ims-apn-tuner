@@ -836,7 +836,7 @@ def resolve_operator_voice_extras(
         return extras
 
     qos_lte = bool(prof.get("use_precondition", default_prof.get("use_precondition", False)))
-    qos_wifi = qos_lte and bool(
+    qos_wifi = bool(
         prof.get(
             "wifi_precondition_enabled",
             default_prof.get("wifi_precondition_enabled", False),
@@ -1981,9 +1981,8 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                     voice_extras["qos_lte"] = True
                 else:
                     voice_extras.pop("qos_lte", None)
-                    voice_extras.pop("qos_wifi", None)
             if "qos_wifi" in ovr:
-                if ovr["qos_wifi"] and voice_extras.get("qos_lte"):
+                if ovr["qos_wifi"]:
                     voice_extras["qos_wifi"] = True
                 else:
                     voice_extras.pop("qos_wifi", None)

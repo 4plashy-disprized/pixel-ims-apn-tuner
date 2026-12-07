@@ -15,7 +15,7 @@
     <string name="pair_steps">"1. Wi-Fi 켜기 (무선 디버깅에는 Wi-Fi가 필요)\n2. 아래 버튼을 누르면 무선 디버깅이 열리고 알림이 표시됩니다\n3. 무선 디버깅에서 \'페어링 코드로 기기 페어링\'을 누르고 대화상자를 열어 두세요\n4. 알림 창을 내려 대화상자의 6자리 코드를 알림에 입력하고 전송"</string>
     <string name="start_pairing">"페어링 시작"</string>
     <string name="pair_notif_posted">"페어링 알림을 표시했습니다. 시스템 대화상자의 코드를 입력하세요"</string>
-    <string name="manual_hint">"(아래 입력란은 페어링 대화상자를 앞에 띄워 둘 수 있을 때만 유용합니다.\n보통은 위의 알림을 사용하세요.)"</string>
+    <string name="manual_hint">"(아래 입력란은 페어링 대화상자를 앞에 띄워 둘 수 있을 때만 유용합니다. 보통은 위의 알림을 사용하세요.)"</string>
     <string name="code_hint">"6자리 페어링 코드"</string>
     <string name="pair">"페어링"</string>
     <string name="enter_code_first">"먼저 페어링 코드를 입력하세요"</string>
@@ -30,9 +30,9 @@
     <string name="steps_collapsed">"사용 방법  ▸  눌러서 펼치기"</string>
     <string name="steps_expanded">"사용 방법  ▾  접기"</string>
     <string name="setup_title">"① 최초 설정 (한 번만)"</string>
-    <string name="setup_body">"1. Wi-Fi를 켜고 네트워크에 연결합니다.\n    ⚠️ 무선 디버깅은 Wi-Fi에 연결되어 있을 때만 작동합니다. 필수입니다.\n2. 개발자 옵션 켜기:\n    설정 → 휴대전화 정보 → \'빌드 번호\'를 7번 탭,\n    \'개발자가 되셨습니다\'가 표시되면 됩니다.\n3. 무선 디버깅 켜기:\n    설정 → 시스템 → 개발자 옵션 → 무선 디버깅을\n    켜고 켠 상태로 둡니다.\n4. 이 화면으로 돌아와 아래 ADB 채널 카드에서 \'페어링 시작\'을 누르고,\n    시스템에 표시된 6자리 코드를 알림에 입력해 전송합니다.\n    \'준비됨\'이 표시되면 페어링 완료이며 다시 할 필요가 없습니다."</string>
+    <string name="setup_body">"1. Wi-Fi를 켜고 네트워크에 연결합니다. ⚠️ 무선 디버깅은 Wi-Fi에 연결되어 있을 때만 작동합니다. 필수입니다.\n2. 개발자 옵션 켜기: 설정 → 휴대전화 정보 → \'빌드 번호\'를 7번 탭, \'개발자가 되셨습니다\'가 표시되면 됩니다.\n3. 무선 디버깅 켜기: 설정 → 시스템 → 개발자 옵션 → 무선 디버깅을 켜고 켠 상태로 둡니다.\n4. 이 화면으로 돌아와 아래 ADB 채널 카드에서 \'페어링 시작\'을 누르고, 시스템에 표시된 6자리 코드를 알림에 입력해 전송합니다. \'준비됨\'이 표시되면 페어링 완료이며 다시 할 필요가 없습니다."</string>
     <string name="daily_title">"② 일상 사용"</string>
-    <string name="daily_body">"1. 아래 ADB 채널이 \'준비됨\'인지 확인\n    (사용할 수 없다면 대개 Wi-Fi나 무선 디버깅이 꺼져 있습니다).\n2. 각 SIM 카드에서 원하는 옵션(VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN)을 선택하세요.\n    기본값은 CARRIER_DB 또는 시스템 프로필에서 자동으로 채워집니다.\n3. \'적용\'을 눌러 해당 SIM에 기록하거나,\n    \'재설정\'을 눌러 시스템 프로필로 되돌리세요.\n4. 재부팅하면 CarrierConfig 덮어쓰기가 사라집니다. 여기서 \'적용\'을 다시 누르거나\n    \'옵션\'에서 \'부팅 후 자동으로 다시 적용\'을 체크하세요."</string>
+    <string name="daily_body">"1. 아래 ADB 채널이 \'준비됨\'인지 확인 (사용할 수 없다면 대개 Wi-Fi나 무선 디버깅이 꺼져 있습니다).\n2. 각 SIM 카드에서 원하는 옵션(VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN)을 선택하세요. 기본값은 CARRIER_DB 또는 시스템 프로필에서 자동으로 채워집니다.\n3. \'적용\'을 눌러 해당 SIM에 기록하거나, \'재설정\'을 눌러 시스템 프로필로 되돌리세요.\n4. 재부팅하면 CarrierConfig 덮어쓰기가 사라집니다. 여기서 \'적용\'을 다시 누르거나 \'옵션\'에서 \'부팅 후 자동으로 다시 적용\'을 체크하세요."</string>
     <string name="options">"옵션"</string>
     <string name="opt_apn">"CARRIER_DB의 APN 프로필 (Internet, IMS, MMS, XCAP · %1$d개 통신사)"</string>
     <string name="opt_vonr">"VoNR (5G 통화)"</string>

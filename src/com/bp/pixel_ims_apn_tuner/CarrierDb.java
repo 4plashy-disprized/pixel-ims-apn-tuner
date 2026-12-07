@@ -491,7 +491,7 @@ public final class CarrierDb {
             this.smsIms = smsIms;
             this.ussi = ussi;
             this.qosPrecondLte = qosPrecondLte;
-            this.qosPrecondWifi = qosPrecondLte && qosPrecondWifi;
+            this.qosPrecondWifi = qosPrecondWifi;
             this.oipFrom = oipFrom;
             this.ringSec = (ringSec >= 15 && ringSec <= 240) ? ringSec : 0;
             this.ringbackSec = (ringbackSec >= 15 && ringbackSec <= 240) ? ringbackSec : 0;
@@ -713,9 +713,9 @@ public final class CarrierDb {
         boolean qosPrecondLte = obj.has("qos_lte")
                 ? obj.optBoolean("qos_lte", false)
                 : (parent != null && parent.qosPrecondLte);
-        boolean qosPrecondWifi = qosPrecondLte && (obj.has("qos_wifi")
+        boolean qosPrecondWifi = obj.has("qos_wifi")
                 ? obj.optBoolean("qos_wifi", false)
-                : (parent != null && parent.qosPrecondWifi));
+                : (parent != null && parent.qosPrecondWifi);
         boolean oipFrom = obj.has("oip_from")
                 ? obj.optBoolean("oip_from", false)
                 : (parent != null && parent.oipFrom);

@@ -15,7 +15,7 @@
     <string name="pair_steps">"1. 打开 Wi-Fi（无线调试必须连着 Wi-Fi）\n2. 点下面的按钮，会跳到「无线调试」并弹出一条通知\n3. 在无线调试里点「使用配对码配对设备」，保持对话框开着\n4. 下拉通知栏，把对话框里的 6 位配对码填进通知的输入框，发送"</string>
     <string name="start_pairing">"开始配对"</string>
     <string name="pair_notif_posted">"已弹出配对通知，请在系统对话框里拿配对码填进去"</string>
-    <string name="manual_hint">"（下面这个输入框只在你能让配对对话框保持在前台时才有用；\n通常请用上面的通知方式。）"</string>
+    <string name="manual_hint">"（下面这个输入框只在你能让配对对话框保持在前台时才有用；通常请用上面的通知方式。）"</string>
     <string name="code_hint">"6 位配对码"</string>
     <string name="pair">"配对"</string>
     <string name="enter_code_first">"请先填配对码"</string>
@@ -30,9 +30,9 @@
     <string name="steps_collapsed">"使用步骤  ▸  点开看怎么操作"</string>
     <string name="steps_expanded">"使用步骤  ▾  收起"</string>
     <string name="setup_title">"① 首次准备（只需做一次）"</string>
-    <string name="setup_body">"1. 先打开 Wi-Fi 并连上网络。\n    ⚠️ 无线调试只有在 Wi-Fi 连着时才工作，这步必须做。\n2. 打开「开发者选项」：\n    设置 → 关于手机 → 连续点 7 下「版本号」，\n    看到「已处于开发者模式」即可。\n3. 打开「无线调试」：\n    设置 → 系统 → 开发者选项 → 找到「无线调试」打开，\n    并让它保持打开。\n4. 回到本页，在下方「ADB 通道」卡片点「开始配对」，\n    按提示把系统给的 6 位配对码填进通知里发送。\n    看到「已就绪」就配对好了，以后不用再配。"</string>
+    <string name="setup_body">"1. 先打开 Wi-Fi 并连上网络。⚠️ 无线调试只有在 Wi-Fi 连着时才工作，这步必须做。\n2. 打开「开发者选项」：设置 → 关于手机 → 连续点 7 下「版本号」，看到「已处于开发者模式」即可。\n3. 打开「无线调试」：设置 → 系统 → 开发者选项 → 找到「无线调试」打开，并让它保持打开。\n4. 回到本页，在下方「ADB 通道」卡片点「开始配对」，按提示把系统给的 6 位配对码填进通知里发送。看到「已就绪」就配对好了，以后不用再配。"</string>
     <string name="daily_title">"② 日常使用"</string>
-    <string name="daily_body">"1. 确认下方「ADB 通道」显示「已就绪」\n    （若显示不可用，多半是 Wi-Fi 或无线调试没开）。\n2. 在每张 SIM 卡卡片中勾选需要的选项（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN），\n    默认值会自动从 CARRIER_DB 或系统配置读取。\n3. 点击「应用」写入该 SIM 卡，\n    或点击「重置」恢复为系统配置。\n4. 手机重启后 CarrierConfig 覆盖会失效——回到本页再次点击「应用」，\n    或在「选项」中勾选「开机后自动重新应用」以自动重放。"</string>
+    <string name="daily_body">"1. 确认下方「ADB 通道」显示「已就绪」（若显示不可用，多半是 Wi-Fi 或无线调试没开）。\n2. 在每张 SIM 卡卡片中勾选需要的选项（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN），默认值会自动从 CARRIER_DB 或系统配置读取。\n3. 点击「应用」写入该 SIM 卡，或点击「重置」恢复为系统配置。\n4. 手机重启后 CarrierConfig 覆盖会失效——回到本页再次点击「应用」，或在「选项」中勾选「开机后自动重新应用」以自动重放。"</string>
     <string name="options">"选项"</string>
     <string name="opt_apn">"来自 CARRIER_DB 的 APN 配置文件（Internet、IMS、MMS、XCAP，%1$d 家运营商）"</string>
     <string name="opt_vonr">"VoNR（5G 通话）"</string>

@@ -15,7 +15,7 @@
     <string name="pair_steps">"1. 開啟 Wi-Fi（無線偵錯必須連著 Wi-Fi）\n2. 點下面的按鈕，會跳到「無線偵錯」並跳出一則通知\n3. 在無線偵錯中點「使用配對碼配對裝置」，保持對話框開著\n4. 下拉通知欄，把對話框裡的 6 位數配對碼填進通知的輸入框，傳送"</string>
     <string name="start_pairing">"開始配對"</string>
     <string name="pair_notif_posted">"已跳出配對通知，請從系統對話框取得配對碼並填入"</string>
-    <string name="manual_hint">"（下面這個輸入框只有在配對對話框能保持在前景時才有用；\n通常請使用上面的通知方式。）"</string>
+    <string name="manual_hint">"（下面這個輸入框只有在配對對話框能保持在前景時才有用；通常請使用上面的通知方式。）"</string>
     <string name="code_hint">"6 位數配對碼"</string>
     <string name="pair">"配對"</string>
     <string name="enter_code_first">"請先填入配對碼"</string>
@@ -30,9 +30,9 @@
     <string name="steps_collapsed">"使用步驟  ▸  點開查看操作方式"</string>
     <string name="steps_expanded">"使用步驟  ▾  收合"</string>
     <string name="setup_title">"① 首次準備（只需做一次）"</string>
-    <string name="setup_body">"1. 先開啟 Wi-Fi 並連上網路。\n    ⚠️ 無線偵錯只有在連著 Wi-Fi 時才能運作，這步必須做。\n2. 開啟「開發人員選項」：\n    設定 → 關於手機 → 連續點 7 下「版本號碼」，\n    看到「你現在已成為開發人員」即可。\n3. 開啟「無線偵錯」：\n    設定 → 系統 → 開發人員選項 → 找到「無線偵錯」開啟，\n    並讓它保持開啟。\n4. 回到本頁，在下方「ADB 通道」卡片點「開始配對」，\n    依提示把系統提供的 6 位數配對碼填進通知並傳送。\n    看到「已就緒」就配對完成，以後不用再配對。"</string>
+    <string name="setup_body">"1. 先開啟 Wi-Fi 並連上網路。⚠️ 無線偵錯只有在連著 Wi-Fi 時才能運作，這步必須做。\n2. 開啟「開發人員選項」：設定 → 關於手機 → 連續點 7 下「版本號碼」，看到「你現在已成為開發人員」即可。\n3. 開啟「無線偵錯」：設定 → 系統 → 開發人員選項 → 找到「無線偵錯」開啟，並讓它保持開啟。\n4. 回到本頁，在下方「ADB 通道」卡片點「開始配對」，依提示把系統提供的 6 位數配對碼填進通知並傳送。看到「已就緒」就配對完成，以後不用再配對。"</string>
     <string name="daily_title">"② 日常使用"</string>
-    <string name="daily_body">"1. 確認下方「ADB 通道」顯示「已就緒」\n    （若顯示無法使用，多半是 Wi-Fi 或無線偵錯沒開）。\n2. 在每張 SIM 卡卡片中勾選需要的選項（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN），\n    預設值會自動從 CARRIER_DB 或系統設定檔讀取。\n3. 點擊「套用」寫入該 SIM 卡，\n    或點擊「重設」還原為系統設定檔。\n4. 手機重新開機後 CarrierConfig 覆寫會失效——回到本頁再次點擊「套用」，\n    或在「選項」中勾選「開機後自動重新套用」以自動重新套用。"</string>
+    <string name="daily_body">"1. 確認下方「ADB 通道」顯示「已就緒」（若顯示無法使用，多半是 Wi-Fi 或無線偵錯沒開）。\n2. 在每張 SIM 卡卡片中勾選需要的選項（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN），預設值會自動從 CARRIER_DB 或系統設定檔讀取。\n3. 點擊「套用」寫入該 SIM 卡，或點擊「重設」還原為系統設定檔。\n4. 手機重新開機後 CarrierConfig 覆寫會失效——回到本頁再次點擊「套用」，或在「選項」中勾選「開機後自動重新套用」以自動重新套用。"</string>
     <string name="options">"選項"</string>
     <string name="opt_apn">"來自 CARRIER_DB 的 APN 設定檔（Internet、IMS、MMS、XCAP，%1$d 家電信業者）"</string>
     <string name="opt_vonr">"VoNR（5G 通話）"</string>

@@ -703,12 +703,16 @@ public final class Config {
 
     /**
      * Resolves RFC 3312 voice QoS precondition support (`imsvoice.voice_qos_precondition_supported_bool`)
-     * from Samsung S26 `imsprofile.json` (`use_precondition` on cellular, `wifi_precondition_enabled`
-     * when VoWiFi is enabled), defaulting to `false` when unlisted.
+     * across Pixel 6–10 (`ShannonImsService` `AIMS_QOS_PRECONDITION_ENABLED_FOR_MEDIA`) and Pixel 11+
+     * (`com.android.imsstack`). Keep `true` whenever the carrier's IMS core uses preconditions on
+     * cellular (`qos_lte` / `use_precondition`) or on Wi-Fi (`qos_wifi` / `wifi_precondition_enabled`):
+     * both stacks natively mark local `IWLAN` QoS satisfied (`a=curr:qos local sendrecv`) on outgoing
+     * Wi-Fi calls while advertising `Supported: precondition` so incoming `Require: precondition`
+     * VoWiFi `INVITE`s are accepted instead of rejected with `SIP 420 Bad Extension`.
      */
     public static boolean resolveVoiceQosPrecond(CarrierDb.Entry entry, boolean vowifi) {
         if (entry == null) return false;
-        return vowifi ? (entry.qosPrecondLte && entry.qosPrecondWifi) : entry.qosPrecondLte;
+        return entry.qosPrecondLte || (vowifi && entry.qosPrecondWifi);
     }
 
     /**
