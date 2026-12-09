@@ -474,25 +474,27 @@ public final class Config {
         SharedPreferences p = prefs(c);
         try {
             CarrierConfigManager ccm = c.getSystemService(CarrierConfigManager.class);
-            PersistableBundle b = ccm.getConfigForSubId(subId,
-                    CONFIG_VERSION_KEY,
-                    CONFIG_SUB_ID_KEY,
-                    "carrier_config_applied_bool",
-                    "carrier_config_version_string",
-                    "carrier_volte_available_bool",
-                    "carrier_wfc_ims_available_bool",
-                    "carrier_wfc_ims_roaming_available_bool",
-                    "carrier_default_wfc_ims_roaming_enabled_bool",
-                    "editable_wfc_roaming_mode_bool",
-                    "vonr_enabled_bool",
-                    "carrier_nr_availabilities_int_array",
-                    "carrier_vt_available_bool",
-                    "carrier_supports_ss_over_ut_bool",
-                    "carrier_ussd_method_int",
-                    "carrier_cross_sim_ims_available_bool",
-                    "hide_lte_plus_data_icon_bool",
-                    "allow_adding_apns_bool",
-                    "imsvoice.audio_codec_capability_payload_types_bundle");
+            PersistableBundle b = android.os.Build.VERSION.SDK_INT >= 34
+                    ? ccm.getConfigForSubId(subId,
+                            CONFIG_VERSION_KEY,
+                            CONFIG_SUB_ID_KEY,
+                            "carrier_config_applied_bool",
+                            "carrier_config_version_string",
+                            "carrier_volte_available_bool",
+                            "carrier_wfc_ims_available_bool",
+                            "carrier_wfc_ims_roaming_available_bool",
+                            "carrier_default_wfc_ims_roaming_enabled_bool",
+                            "editable_wfc_roaming_mode_bool",
+                            "vonr_enabled_bool",
+                            "carrier_nr_availabilities_int_array",
+                            "carrier_vt_available_bool",
+                            "carrier_supports_ss_over_ut_bool",
+                            "carrier_ussd_method_int",
+                            "carrier_cross_sim_ims_available_bool",
+                            "hide_lte_plus_data_icon_bool",
+                            "allow_adding_apns_bool",
+                            "imsvoice.audio_codec_capability_payload_types_bundle")
+                    : ccm.getConfigForSubId(subId);
             if (b != null && !b.isEmpty()) {
                 int tunerVer = b.getInt(CONFIG_VERSION_KEY, 0);
                 int tunerSub = b.getInt(CONFIG_SUB_ID_KEY, 0);

@@ -53,7 +53,7 @@ first_semver_tag() {
 # Resolve VERSION_NAME (env -> newer of AndroidManifest.xml and highest reachable/HEAD semver git tag)
 if [[ -z "${VERSION_NAME:-}" ]]; then
     MF_VER="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -n 1)"
-    MF_VER="${MF_VER:-1.1.0}"
+    MF_VER="${MF_VER:-1.1.2}"
     HEAD_VER="$(git tag --points-at HEAD --sort=-v:refname 2>/dev/null | first_semver_tag || true)"
     TAG_VER="${HEAD_VER:-$(git tag --merged HEAD --sort=-v:refname 2>/dev/null | first_semver_tag || true)}"
     if [[ -n "$TAG_VER" && "$(semver_code "$TAG_VER")" -gt "$(semver_code "$MF_VER")" ]]; then

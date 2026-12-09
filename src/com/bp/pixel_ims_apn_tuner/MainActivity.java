@@ -133,17 +133,6 @@ public class MainActivity extends Activity {
             pendingRestoreScrollY = b.getInt(STATE_SCROLL_Y, 0);
         }
 
-        Window win = getWindow();
-        if (win != null) {
-            win.setDecorFitsSystemWindows(false);
-            WindowInsetsController ic = win.getInsetsController();
-            if (ic != null) {
-                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                ic.setSystemBarsAppearance(night() ? 0 : mask, mask);
-            }
-        }
-
         int winBg = windowBg();
         final FrameLayout container = new FrameLayout(this) {
             @Override protected void onMeasure(int ws, int hs) {
@@ -186,6 +175,22 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(container);
+
+        // Configure edge-to-edge & system bar appearance strictly AFTER setContentView() installs
+        // DecorView (on Android 12–16 with NoActionBar themes, PhoneWindow.mDecor is null beforehand).
+        Window win = getWindow();
+        if (win != null) {
+            try {
+                win.setDecorFitsSystemWindows(false);
+                WindowInsetsController ic = container.getWindowInsetsController();
+                if (ic == null) ic = win.getInsetsController();
+                if (ic != null) {
+                    int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ic.setSystemBarsAppearance(night() ? 0 : mask, mask);
+                }
+            } catch (Throwable ignored) {}
+        }
 
         root.addView(headerRow());
         root.addView(text(getString(R.string.intro), 13, false, muted()));
@@ -396,10 +401,14 @@ public class MainActivity extends Activity {
         log(getString(R.string.adb_probe));
         new Thread(new Runnable() {
             @Override public void run() {
-                final boolean ok = Adb.check(MainActivity.this);
-                if (ok) {
-                    Broker.grantSelfPermissions(MainActivity.this);
-                }
+                boolean probedOk = false;
+                try {
+                    probedOk = Adb.check(MainActivity.this);
+                    if (probedOk) {
+                        Broker.grantSelfPermissions(MainActivity.this);
+                    }
+                } catch (Throwable ignored) {}
+                final boolean ok = probedOk;
                 ui.post(new Runnable() {
                     @Override public void run() {
                         probing = false;
@@ -423,8 +432,13 @@ public class MainActivity extends Activity {
         render();
         new Thread(new Runnable() {
             @Override public void run() {
-                final Map<Integer, ImsQueryTool.SlotStatus> result =
-                        Broker.querySlotStatus(MainActivity.this, subs);
+                Map<Integer, ImsQueryTool.SlotStatus> queried;
+                try {
+                    queried = Broker.querySlotStatus(MainActivity.this, subs);
+                } catch (Throwable ignored) {
+                    queried = new HashMap<>();
+                }
+                final Map<Integer, ImsQueryTool.SlotStatus> result = queried;
                 ui.post(new Runnable() {
                     @Override public void run() {
                         queryingIms = false;
@@ -844,10 +858,9 @@ public class MainActivity extends Activity {
                         cbUt.isChecked(), cbUssdIms.isChecked(), cbCrossSim.isChecked(),
                         cbAllowApn.isChecked(), cbLtePlus.isChecked(), baseRef);
                 applyBtn.setEnabled(Boolean.TRUE.equals(adbOk) && !busy && (hasOverrideOrApplied || hasDelta));
-                boolean canReset = !busy && (hasOverrideOrApplied
-                        ? Boolean.TRUE.equals(adbOk)
-                        : p.getBoolean(Config.keyEdited(subId), false));
-                resetBtn.setEnabled(canReset);
+                boolean canSystemReset = Boolean.TRUE.equals(adbOk) && (hasOverrideOrApplied || !inGoogle);
+                boolean canLocalReset = !hasOverrideOrApplied && p.getBoolean(Config.keyEdited(subId), false);
+                resetBtn.setEnabled(!busy && (canSystemReset || canLocalReset));
             }
         };
         cbVolte.setOnCheckedChangeListener(onOptionChanged);
@@ -901,18 +914,17 @@ public class MainActivity extends Activity {
             }
         });
 
-        boolean canReset = !busy && (hasOverrideOrApplied
-                ? Boolean.TRUE.equals(adbOk)
-                : p.getBoolean(Config.keyEdited(subId), false));
-        resetBtn.setEnabled(canReset);
+        boolean canSystemReset = Boolean.TRUE.equals(adbOk) && (hasOverrideOrApplied || !inGoogle);
+        boolean canLocalReset = !hasOverrideOrApplied && p.getBoolean(Config.keyEdited(subId), false);
+        resetBtn.setEnabled(!busy && (canSystemReset || canLocalReset));
         resetBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (!hasOverrideOrApplied) {
+                if (Boolean.TRUE.equals(adbOk) && (hasOverrideOrApplied || !inGoogle)) {
+                    resetSim(subId, slot);
+                } else {
                     Config.clearSimPrefs(MainActivity.this, subId);
                     log(getString(R.string.reset_local_ok, subId));
                     render();
-                } else {
-                    resetSim(subId, slot);
                 }
             }
         });
