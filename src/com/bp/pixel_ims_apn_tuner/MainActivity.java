@@ -767,7 +767,7 @@ public class MainActivity extends Activity {
         final boolean lockWfcRoaming = inGoogle && base.vowifi && base.wfcRoaming;
         final boolean lockUt         = inGoogle && base.ut;
         final boolean lockUssdIms    = inGoogle && base.ussdIms;
-        final boolean lockCrossSim   = inGoogle && base.vowifi && base.crossSim;
+        final boolean lockCrossSim   = false;
         final boolean lockLtePlus    = inGoogle && base.ltePlus;
         final boolean lockAllowApn   = inGoogle && base.allowApn;
 
@@ -777,7 +777,7 @@ public class MainActivity extends Activity {
         final boolean defWfcRoaming = inGoogle ? (base.vowifi && base.wfcRoaming) : true;
         final boolean defUt         = inGoogle ? base.ut : true;
         final boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
-        final boolean defCrossSim   = inGoogle ? (base.vowifi && base.crossSim) : false;
+        final boolean defCrossSim   = false;
         final boolean defLtePlus    = inGoogle ? base.ltePlus : true;
         final boolean defAllowApn   = inGoogle ? base.allowApn : true;
 
@@ -1236,7 +1236,7 @@ public class MainActivity extends Activity {
         boolean lockWfcRoaming = inGoogle && base.vowifi && base.wfcRoaming;
         boolean lockUt         = inGoogle && base.ut;
         boolean lockUssdIms    = inGoogle && base.ussdIms;
-        boolean lockCrossSim   = inGoogle && base.vowifi && base.crossSim;
+        boolean lockCrossSim   = false;
         boolean lockLtePlus    = inGoogle && base.ltePlus;
         boolean lockAllowApn   = inGoogle && base.allowApn;
 
@@ -1246,7 +1246,7 @@ public class MainActivity extends Activity {
         boolean defWfcRoaming = inGoogle ? (base.vowifi && base.wfcRoaming) : true;
         boolean defUt         = inGoogle ? base.ut : true;
         boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
-        boolean defCrossSim   = inGoogle ? (base.vowifi && base.crossSim) : false;
+        boolean defCrossSim   = false;
         boolean defLtePlus    = inGoogle ? base.ltePlus : true;
         boolean defAllowApn   = inGoogle ? base.allowApn : true;
 

@@ -25,7 +25,7 @@ public final class Config {
     public static final String K_APPLY_IN_FLIGHT = "apply_in_flight";   // Monotonic deadline while apply/reset runs
     public static final String K_PREFS_SCHEMA    = "prefs_schema_ver";  // SharedPreferences migration level
     public static final String K_LAST_DB_COUNT   = "last_db_count";     // Last seen CARRIER_DB profile count
-    public static final int PREFS_SCHEMA_VERSION = 3;
+    public static final int PREFS_SCHEMA_VERSION = 4;
 
     public static final String TRIGGER_BOOT   = "boot";
     public static final String TRIGGER_SWAP   = "swap";
@@ -66,11 +66,12 @@ public final class Config {
     public static String keyBaseLtePlus(int subId)    { return "base_lte_plus_" + subId; }
     public static String keyBaseAllowApn(int subId)   { return "base_allow_apn_" + subId; }
 
-    // Per-SIM pre-override radio gate state (restored when 5G / LTE+ is unchecked or on Reset)
+    // Per-SIM pre-override radio gate state (restored when 5G / LTE+ / Cross-SIM is unchecked or on Reset)
     public static String keyOrigNetUser(int subId)    { return "orig_net_user_" + subId; }
     public static String keyOrigNetCarrier(int subId) { return "orig_net_carrier_" + subId; }
     public static String keyOrigEndcOff(int subId)    { return "orig_endc_off_" + subId; }
     public static String keyOrigRilCaOff(int subId)   { return "orig_ril_ca_off_" + subId; }
+    public static String keyOrigAutoDataSw(int subId) { return "orig_auto_data_sw_" + subId; }
 
     // Per-slot monotonic elapsedRealtime timestamp of the last resetIms() call
     public static String keyLastImsResetElapsed(int slot) { return "last_ims_reset_elapsed_" + slot; }
@@ -323,6 +324,17 @@ public final class Config {
                 }
             }
 
+            // 4. Schema v4 (opt-in Cross-SIM on Google-certified SIMs): drop auto-locked Cross-SIM on unedited SIMs
+            if (curSchema < 4 && !knownSubs.isEmpty()) {
+                for (Integer subObj : knownSubs) {
+                    int subId = subObj.intValue();
+                    boolean userEdited = Boolean.TRUE.equals(all.get(keyEdited(subId)));
+                    if (!userEdited) {
+                        ed.remove(keyCrossSim(subId));
+                    }
+                }
+            }
+
             ed.putInt(K_PREFS_SCHEMA, PREFS_SCHEMA_VERSION)
               .putInt(K_LAST_DB_COUNT, curDbCount)
               .apply();
@@ -377,6 +389,7 @@ public final class Config {
                 .remove(keyOrigNetCarrier(subId))
                 .remove(keyOrigEndcOff(subId))
                 .remove(keyOrigRilCaOff(subId))
+                .remove(keyOrigAutoDataSw(subId))
                 .apply();
     }
 
@@ -735,7 +748,7 @@ public final class Config {
                 || (vt && !base.vt)
                 || (ut && !base.ut)
                 || (ussdIms && !base.ussdIms)
-                || ((vowifi || base.vowifi) && crossSim && !base.crossSim)
+                || ((vowifi || base.vowifi) && crossSim)
                 || (ltePlus && !base.ltePlus)
                 || (allowApn && !base.allowApn);
     }
@@ -818,8 +831,10 @@ public final class Config {
             b.putInt("carrier_ussd_method_int", 1);
             b.putBoolean("imsss.network_initiated_ussd_over_ims_supported_bool", true);
         }
-        if ((vowifi || base.vowifi) && crossSim && !base.crossSim) {
-            b.putBoolean("carrier_cross_sim_ims_available_bool", true);
+        if ((vowifi || base.vowifi) && crossSim) {
+            if (!base.crossSim) {
+                b.putBoolean("carrier_cross_sim_ims_available_bool", true);
+            }
             b.putBoolean("enable_cross_sim_calling_on_opportunistic_data_bool", true);
         }
         if (ltePlus && !base.ltePlus) {

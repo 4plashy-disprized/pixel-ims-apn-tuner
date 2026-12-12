@@ -37,8 +37,8 @@ public final class CarrierDb {
     public static final int IMS_WIFI_ONLY_NETMASK    = 131072; // IWLAN only
     public static final int IMS_WIFI_ONLY_BEARERMASK = 131072;
 
-    // Default VoLTE/VoWiFi SIP User-Agent from Samsung Galaxy S26 (SM-S942B, Exynos 2600 + Shannon 5165, PDA S942BXXS6BZK1)
-    public static final String SAMSUNG_S26_IMS_UA = "SM-S942B-BZK1 Samsung IMS 6.0";
+    // Default VoLTE/VoWiFi SIP User-Agent from Samsung Galaxy S26 (SM-S948B, PDA S948BXXS7BZL3)
+    public static final String SAMSUNG_S26_IMS_UA = "SM-S948B-BZL3 Samsung IMS 6.0";
 
     // Canonical SIP UDP->TCP switchover MTU (S26 `mss_size` & Pixel `others.pb`) and VoWiFi IPsec (1280 MTU) cap
     public static final int DEFAULT_SIP_MTU = 1300;

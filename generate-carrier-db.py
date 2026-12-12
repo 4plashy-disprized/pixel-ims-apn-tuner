@@ -18,7 +18,7 @@ Required input files
    - `apns-conf.xml`    (from `/system/etc/apns-conf.xml`)
    - `build.prop`       (optional, from `/system/build.prop` — reads model, 4-char PDA build,
                          and Android release version for Samsung IMS User-Agent templates;
-                         defaults to `SM-S942B` / `BZK1` / `17` when absent)
+                         defaults to `SM-S948B` / `BZL3` / `17` when absent)
 
 2. Google Pixel directory (`--pixel-dir`, default: `./firmware/pixel/CarrierSettings`):
    - `carrier_list.pb`  (from `/product/etc/CarrierSettings/carrier_list.pb`)
@@ -193,8 +193,8 @@ def load_samsung_json(path: str) -> dict:
 
 def load_samsung_build_meta(samsung_dir: str) -> tuple:
     """Read (model, 4-char build version, Android release) from Samsung build.prop if present."""
-    model = "SM-S942B"
-    build_ver = "BZK1"
+    model = "SM-S948B"
+    build_ver = "BZL3"
     os_ver = "17"
     prop_path = os.path.join(samsung_dir, "build.prop")
     if os.path.isfile(prop_path):

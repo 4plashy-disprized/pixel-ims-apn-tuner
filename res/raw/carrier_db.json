@@ -250,7 +250,7 @@
           "ch_aw_recv": 3
         },
         "sip_mtu": 1228,
-        "ims_ua": "Samsung---SM-S942B---BZK1",
+        "ims_ua": "Samsung---SM-S948B---BZL3",
         "ussi": true,
         "conf_uri": "confserver@vzims.com",
         "oip_from": true,
@@ -337,7 +337,7 @@
           "ch_aw_recv": 3
         },
         "sip_mtu": 1228,
-        "ims_ua": "Samsung---SM-S942B---BZK1",
+        "ims_ua": "Samsung---SM-S948B---BZL3",
         "ussi": true,
         "conf_uri": "confserver@vzims.com",
         "oip_from": true,
@@ -423,7 +423,7 @@
           "ch_aw_recv": 3
         },
         "sip_mtu": 1228,
-        "ims_ua": "Samsung---SM-S942B---BZK1",
+        "ims_ua": "Samsung---SM-S948B---BZL3",
         "ussi": true,
         "conf_uri": "confserver@vzims.com",
         "oip_from": true,
@@ -510,7 +510,7 @@
           "ch_aw_recv": 3
         },
         "sip_mtu": 1228,
-        "ims_ua": "Samsung---SM-S942B---BZK1",
+        "ims_ua": "Samsung---SM-S948B---BZL3",
         "ussi": true,
         "conf_uri": "confserver@vzims.com",
         "oip_from": true,
@@ -1441,7 +1441,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -1525,7 +1525,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -1609,7 +1609,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -1693,7 +1693,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -1777,7 +1777,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -1861,7 +1861,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -1945,7 +1945,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -2029,7 +2029,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -2113,7 +2113,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -2197,7 +2197,7 @@
           "ch_aw_recv": 2
         },
         "sip_mtu": 1000,
-        "ims_ua": "Samsung/SM-S942B BZK1",
+        "ims_ua": "Samsung/SM-S948B BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc340.mcc313.pub.3gppnetwork.org",
           "bsf_fqdn": "bsf.ims.mnc340.mcc313.pub.3gppnetwork.org",
@@ -6208,7 +6208,7 @@
       "ch_aw_recv": 0,
       "cmr": 3
     },
-    "ims_ua": "SM-S942B-BZK1 Samsung IMS 6.0 MAX",
+    "ims_ua": "SM-S948B-BZL3 Samsung IMS 6.0 MAX",
     "ut_cfg": {
       "bsf_fqdn": "bsf.mnc023.mcc232.pub.3gppnetwork.org",
       "gba": true
@@ -7849,7 +7849,7 @@
       "ch_aw_recv": 0
     },
     "sip_mtu": 1200,
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ims_cfg": {
       "ipsec_enc": [
         0
@@ -10448,7 +10448,7 @@
   "302270": {
     "mno_name": "ESK_CA",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung VoLTE IMS BZK1",
+    "ims_ua": "Samsung VoLTE IMS BZL3",
     "ut_cfg": {
       "bsf_fqdn": "bsf.ims.mnc270.mcc302.pub.3gppnetwork.org",
       "gba": true
@@ -11454,7 +11454,7 @@
   "302990": {
     "mno_name": "ESK_CA",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung VoLTE IMS BZK1",
+    "ims_ua": "Samsung VoLTE IMS BZL3",
     "ut_cfg": {
       "bsf_fqdn": "bsf.ims.mnc990.mcc302.pub.3gppnetwork.org",
       "gba": true
@@ -11509,7 +11509,7 @@
   "30803": {
     "mno_name": "SPM_FR",
     "rat_mode": "LTE_ONLY",
-    "ims_ua": "PRD-IR92/13 Samsung/SM-S942B-BZK1 Phone mno-custom/308_03",
+    "ims_ua": "PRD-IR92/13 Samsung/SM-S948B-BZL3 Phone mno-custom/308_03",
     "ussi": true,
     "qos_lte": true,
     "ect": true,
@@ -13015,7 +13015,7 @@
       "ch_aw_recv": 3
     },
     "sip_mtu": 1228,
-    "ims_ua": "Samsung---SM-S942B---BZK1",
+    "ims_ua": "Samsung---SM-S948B---BZL3",
     "ims_cfg": {
       "ipsec": false,
       "gruu": true,
@@ -13170,7 +13170,7 @@
       "ch_aw_recv": 3
     },
     "sip_mtu": 1228,
-    "ims_ua": "Samsung---SM-S942B---BZK1",
+    "ims_ua": "Samsung---SM-S948B---BZL3",
     "ims_cfg": {
       "ipsec": false,
       "gruu": true,
@@ -13315,7 +13315,7 @@
     "mno_name": "GCI_US",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1000,
-    "ims_ua": "Samsung---SM-S942B---BZK1",
+    "ims_ua": "Samsung---SM-S948B---BZL3",
     "ut_cfg": {
       "bsf_port": 8090,
       "gba": true,
@@ -14117,7 +14117,7 @@
       "ch_aw_recv": 3
     },
     "sip_mtu": 1228,
-    "ims_ua": "Samsung---SM-S942B---BZK1",
+    "ims_ua": "Samsung---SM-S948B---BZL3",
     "ims_cfg": {
       "ipsec": false,
       "gruu": true,
@@ -14292,7 +14292,7 @@
       "ch_aw_recv": 3
     },
     "sip_mtu": 1228,
-    "ims_ua": "Samsung---SM-S942B---BZK1",
+    "ims_ua": "Samsung---SM-S948B---BZL3",
     "ims_cfg": {
       "ipsec": false,
       "gruu": true,
@@ -14657,7 +14657,7 @@
         "own_profile": true,
         "rat_mode": "LTE_ONLY",
         "sip_mtu": 1080,
-        "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX PRI",
+        "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX PRI",
         "ut_cfg": {
           "fqdn": "xcap.ims.mnc110.mcc330.pub.3gppnetwork.org",
           "port": 8080,
@@ -14714,7 +14714,7 @@
       "mode_sw": 1
     },
     "sip_mtu": 1080,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX MEX",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX MEX",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc020.mcc334.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc020.mcc334.pub.3gppnetwork.org",
@@ -16419,7 +16419,7 @@
   "37001": {
     "mno_name": "Orange_DO",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 (SM-S942B Android 17)",
+    "ims_ua": "Samsung IMS 6.0 (SM-S948B Android 17)",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc001.mcc370.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.mnc001.mcc370.pub.3gppnetwork.org",
@@ -16465,7 +16465,7 @@
     "mno_name": "Claro_DO",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1080,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX DOM",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX DOM",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc002.mcc370.pub.3gppnetwork.org",
       "port": 8080,
@@ -19681,7 +19681,7 @@
   "41677": {
     "mno_name": "Orange_JO",
     "rat_mode": "LTE_ONLY",
-    "ims_ua": "PRD-IR92/13 Samsung/SM-S942B-BZK1 Phone mno-custom/416_77",
+    "ims_ua": "PRD-IR92/13 Samsung/SM-S948B-BZL3 Phone mno-custom/416_77",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc077.mcc416.pub.3gppnetwork.org",
       "port": 443,
@@ -22285,7 +22285,7 @@
       ],
       "ch_aw_recv": 2
     },
-    "ims_ua": "SM-S942B-BZK1 IMS 6.0",
+    "ims_ua": "SM-S948B-BZL3 IMS 6.0",
     "ut_cfg": {
       "port": 8090,
       "bsf_fqdn": "bsf.ims.mnc051.mcc440.pub.3gppnetwork.org",
@@ -22402,7 +22402,7 @@
       ],
       "ch_aw_recv": 2
     },
-    "ims_ua": "SM-S942B-BZK1 IMS 6.0",
+    "ims_ua": "SM-S948B-BZL3 IMS 6.0",
     "ut_cfg": {
       "port": 8090,
       "bsf_fqdn": "bsf.ims.mnc051.mcc440.pub.3gppnetwork.org",
@@ -22558,7 +22558,7 @@
         6
       ]
     },
-    "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone SKC",
+    "ims_ua": "TTA-VoLTE/3.0 SM-S948B/BZL3 Device_Type/Android_Phone SKC",
     "ims_cfg": {
       "rtp_sec": 10,
       "rtcp_sec": 0,
@@ -22628,7 +22628,7 @@
         6
       ]
     },
-    "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone SKC",
+    "ims_ua": "TTA-VoLTE/3.0 SM-S948B/BZL3 Device_Type/Android_Phone SKC",
     "ims_cfg": {
       "rtcp_sec": 0,
       "sip_tx": 0,
@@ -22688,7 +22688,7 @@
         6
       ]
     },
-    "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone LUC",
+    "ims_ua": "TTA-VoLTE/3.0 SM-S948B/BZL3 Device_Type/Android_Phone LUC",
     "ims_cfg": {
       "rtp_sec": 10,
       "rtcp_sec": 0,
@@ -22765,7 +22765,7 @@
         6
       ]
     },
-    "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone KTC",
+    "ims_ua": "TTA-VoLTE/3.0 SM-S948B/BZL3 Device_Type/Android_Phone KTC",
     "ims_cfg": {
       "rtp_sec": 10,
       "rtcp_sec": 0,
@@ -22835,7 +22835,7 @@
         6
       ]
     },
-    "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone KTC",
+    "ims_ua": "TTA-VoLTE/3.0 SM-S948B/BZL3 Device_Type/Android_Phone KTC",
     "ims_cfg": {
       "rtp_sec": 10,
       "rtcp_sec": 0,
@@ -22906,7 +22906,7 @@
         6
       ]
     },
-    "ims_ua": "TTA-VoLTE/3.0 SM-S942B/BZK1 Device_Type/Android_Phone KTC",
+    "ims_ua": "TTA-VoLTE/3.0 SM-S948B/BZL3 Device_Type/Android_Phone KTC",
     "ims_cfg": {
       "rtp_sec": 10,
       "rtcp_sec": 0,
@@ -23216,7 +23216,7 @@
   "45400": {
     "mno_name": "CSL_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc000.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc000.mcc454.pub.3gppnetwork.org",
@@ -23577,7 +23577,7 @@
         "own_profile": true,
         "rat_mode": "LTE_WIFI",
         "evs": true,
-        "ims_ua": "Samsung IMS 6.0 BZK1",
+        "ims_ua": "Samsung IMS 6.0 BZL3",
         "ut_cfg": {
           "fqdn": "xcap.ims.truphone.net",
           "port": 443,
@@ -23643,7 +23643,7 @@
   "45402": {
     "mno_name": "CSL_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc000.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc000.mcc454.pub.3gppnetwork.org",
@@ -23952,7 +23952,7 @@
       ]
     },
     "sip_mtu": 1020,
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc003.mcc454.pub.3gppnetwork.org",
       "port": 443,
@@ -24141,7 +24141,7 @@
       ]
     },
     "sip_mtu": 1020,
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc003.mcc454.pub.3gppnetwork.org",
       "port": 443,
@@ -24211,7 +24211,7 @@
         6
       ]
     },
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc006.mcc454.pub.3gppnetwork.org",
       "port": 8090,
@@ -24279,7 +24279,7 @@
   "45407": {
     "mno_name": "CUHK_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc007.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.mnc007.mcc454.pub.3gppnetwork.org",
@@ -24565,7 +24565,7 @@
   "45410": {
     "mno_name": "CSL_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc000.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc000.mcc454.pub.3gppnetwork.org",
@@ -24627,7 +24627,7 @@
       ]
     },
     "sip_mtu": 1020,
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc003.mcc454.pub.3gppnetwork.org",
       "port": 443,
@@ -24697,7 +24697,7 @@
         6
       ]
     },
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc006.mcc454.pub.3gppnetwork.org",
       "port": 8090,
@@ -24766,7 +24766,7 @@
   "45416": {
     "mno_name": "PCCW_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc019.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc019.mcc454.pub.3gppnetwork.org",
@@ -24835,7 +24835,7 @@
         6
       ]
     },
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc006.mcc454.pub.3gppnetwork.org",
       "port": 8090,
@@ -24904,7 +24904,7 @@
   "45418": {
     "mno_name": "CSL_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc000.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc000.mcc454.pub.3gppnetwork.org",
@@ -25205,7 +25205,7 @@
   "45419": {
     "mno_name": "PCCW_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc019.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc019.mcc454.pub.3gppnetwork.org",
@@ -25267,7 +25267,7 @@
   "45420": {
     "mno_name": "PCCW_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc019.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc019.mcc454.pub.3gppnetwork.org",
@@ -25329,7 +25329,7 @@
   "45430": {
     "mno_name": "CMHK_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc012.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.mnc012.mcc454.pub.3gppnetwork.org",
@@ -25388,7 +25388,7 @@
   "45431": {
     "mno_name": "CTG_HK",
     "rat_mode": "LTE_ONLY",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "cw_net": true
     },
@@ -25449,7 +25449,7 @@
   "454383": {
     "mno_name": "CMHK_HK",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc012.mcc454.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.mnc012.mcc454.pub.3gppnetwork.org",
@@ -25508,7 +25508,7 @@
   "45503": {
     "mno_name": "3_MO",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc003.mcc455.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc003.mcc455.pub.3gppnetwork.org",
@@ -25556,7 +25556,7 @@
   "45505": {
     "mno_name": "3_MO",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc003.mcc455.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc003.mcc455.pub.3gppnetwork.org",
@@ -26782,7 +26782,7 @@
     "mno_name": "APT_TW",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1230,
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.volte.aptg.com.tw",
       "bsf_fqdn": "bsf.volte.aptg.com.tw",
@@ -26834,7 +26834,7 @@
         6
       ]
     },
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc092.mcc466.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc092.mcc466.pub.3gppnetwork.org",
@@ -26903,7 +26903,7 @@
     "mno_name": "FET_TW",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc001.mcc466.pub.3gppnetwork.org",
       "port": 8080,
@@ -26982,7 +26982,7 @@
     "evs_cfg": {
       "cmr": 2
     },
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.taiwanmobile.com",
       "bsf_fqdn": "bsf.ims.taiwanmobile.com",
@@ -27056,7 +27056,7 @@
     "evs_cfg": {
       "cmr": 2
     },
-    "ims_ua": "Samsung IMS 6.0 BZK1",
+    "ims_ua": "Samsung IMS 6.0 BZL3",
     "ut_cfg": {
       "fqdn": "xcap.ims.taiwanmobile.com",
       "bsf_fqdn": "bsf.ims.taiwanmobile.com",
@@ -27232,7 +27232,7 @@
   "47007": {
     "mno_name": "ROBI_BD",
     "rat_mode": "LTE_ONLY",
-    "ims_ua": "SM-S942B-BZK1 Android 17 Samsung IMS 6.0",
+    "ims_ua": "SM-S948B-BZL3 Android 17 Samsung IMS 6.0",
     "ims_cfg": {
       "rtp_sec": 30,
       "rtcp_sec": 25,
@@ -27842,7 +27842,7 @@
       ],
       "ch_aw_recv": 2
     },
-    "ims_ua": "Telstra Samsung SM-S942B Android_17 BZK1 Samsung IMS 6.0",
+    "ims_ua": "Telstra Samsung SM-S948B Android_17 BZL3 Samsung IMS 6.0",
     "ut_cfg": {
       "bsf_fqdn": "bsf.mnc001.mcc505.pub.3gppnetwork.org",
       "gba": true
@@ -30246,7 +30246,7 @@
   "60400": {
     "mno_name": "Orange_MA",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "SM-S942B-BZK1 Samsung IMS 6.0 60400 MWD",
+    "ims_ua": "SM-S948B-BZL3 Samsung IMS 6.0 60400 MWD",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc000.mcc604.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc000.mcc604.pub.3gppnetwork.org",
@@ -30906,7 +30906,7 @@
       ],
       "ch_aw_recv": 0
     },
-    "ims_ua": "PRD-IR92/13 Samsung/SM-S942B-BZK1 Phone mno-custom/608_01",
+    "ims_ua": "PRD-IR92/13 Samsung/SM-S948B-BZL3 Phone mno-custom/608_01",
     "ut_cfg": {
       "bsf_fqdn": "bsf.ims.mnc001.mcc608.pub.3gppnetwork.org",
       "gba": true
@@ -35331,7 +35331,7 @@
       "ch_aw_recv": 2
     },
     "sip_mtu": 1250,
-    "ims_ua": "Samsung SM-S942B-BZK1 IMS 6.0 OS-Android/17",
+    "ims_ua": "Samsung SM-S948B-BZL3 IMS 6.0 OS-Android/17",
     "ut_cfg": {
       "port": 8080,
       "bsf_fqdn": "bsf.mnc010.mcc655.pub.3gppnetwork.org",
@@ -35677,7 +35677,7 @@
       "ch_aw_recv": 2
     },
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX GTM",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX GTM",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc001.mcc704.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc001.mcc704.pub.3gppnetwork.org",
@@ -35797,7 +35797,7 @@
       "ch_aw_recv": 2
     },
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX SLV",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX SLV",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc001.mcc706.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc001.mcc706.pub.3gppnetwork.org",
@@ -35983,7 +35983,7 @@
       "ch_aw_recv": 2
     },
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX HND",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX HND",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc001.mcc708.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc001.mcc708.pub.3gppnetwork.org",
@@ -36216,7 +36216,7 @@
       "ch_aw_recv": 2
     },
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX NIC",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX NIC",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc021.mcc710.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc021.mcc710.pub.3gppnetwork.org",
@@ -36266,7 +36266,7 @@
     "mno_name": "Tigo_NI",
     "rat_mode": "LTE_ONLY",
     "sip_mtu": 1450,
-    "ims_ua": "SM-S942B-BZK1 Samsung IMS 6.0 RFC 3261",
+    "ims_ua": "SM-S948B-BZL3 Samsung IMS 6.0 RFC 3261",
     "ims_cfg": {
       "ipsec_auth": [
         0
@@ -36479,7 +36479,7 @@
       "ch_aw_recv": 2
     },
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX CRI",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX CRI",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc003.mcc712.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc003.mcc712.pub.3gppnetwork.org",
@@ -36685,7 +36685,7 @@
     "mno_name": "Claro_PA",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX PAN",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX PAN",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc003.mcc714.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.ims.mnc003.mcc714.pub.3gppnetwork.org",
@@ -36806,7 +36806,7 @@
       ],
       "ch_aw_recv": 2
     },
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX PER",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX PER",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc010.mcc716.pub.3gppnetwork.org",
       "port": 8080,
@@ -36916,7 +36916,7 @@
         6
       ]
     },
-    "ims_ua": "entpe_Samsung/SM-S942B/BZK1",
+    "ims_ua": "entpe_Samsung/SM-S948B/BZL3",
     "ut_cfg": {
       "fqdn": "xcap.mnc017.mcc716.pub.3gppnetwork.org",
       "bsf_fqdn": "bsf.mnc017.mcc716.pub.3gppnetwork.org",
@@ -37257,7 +37257,7 @@
     "mno_name": "Claro_AR",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1080,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX ARG",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX ARG",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc310.mcc722.pub.3gppnetwork.org",
       "port": 8090,
@@ -37308,7 +37308,7 @@
     "mno_name": "Claro_AR",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1080,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX ARG",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX ARG",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc310.mcc722.pub.3gppnetwork.org",
       "port": 8090,
@@ -37474,7 +37474,7 @@
     "mno_name": "Claro_BR",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX BRA",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX BRA",
     "ut_cfg": {
       "port": 8090,
       "bsf_fqdn": "bsf.mnc005.mcc724.pub.3gppnetwork.org",
@@ -37587,7 +37587,7 @@
     "mno_name": "Claro_BR",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX BRA",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX BRA",
     "ut_cfg": {
       "port": 8090,
       "bsf_fqdn": "bsf.mnc005.mcc724.pub.3gppnetwork.org",
@@ -38296,7 +38296,7 @@
       "ch_aw_recv": 3
     },
     "sip_mtu": 1240,
-    "ims_ua": "Samsung IMS 6.0 (SM-S942B Android 17)",
+    "ims_ua": "Samsung IMS 6.0 (SM-S948B Android 17)",
     "ut_cfg": {
       "port": 8090,
       "bsf_port": 8080,
@@ -38394,7 +38394,7 @@
       ]
     },
     "sip_mtu": 1390,
-    "ims_ua": "SM-S942B-BZK1 Samsung IMS 6.0 ReadyEMGIMS",
+    "ims_ua": "SM-S948B-BZL3 Samsung IMS 6.0 ReadyEMGIMS",
     "ut_cfg": {
       "port": 8080,
       "bsf_fqdn": "bsf.ims.mnc001.mcc730.pub.3gppnetwork.org",
@@ -38567,7 +38567,7 @@
       "ch_aw_recv": 2
     },
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX CHL",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX CHL",
     "ut_cfg": {
       "port": 8090,
       "bsf_fqdn": "bsf.ims.mnc003.mcc730.pub.3gppnetwork.org",
@@ -38719,7 +38719,7 @@
       ]
     },
     "sip_mtu": 1390,
-    "ims_ua": "SM-S942B-BZK1 Samsung IMS 6.0 ReadyEMGIMS",
+    "ims_ua": "SM-S948B-BZL3 Samsung IMS 6.0 ReadyEMGIMS",
     "ut_cfg": {
       "port": 8080,
       "bsf_fqdn": "bsf.ims.mnc001.mcc730.pub.3gppnetwork.org",
@@ -38819,7 +38819,7 @@
       "ch_aw_recv": 2
     },
     "sip_mtu": 1280,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX CHL",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX CHL",
     "ut_cfg": {
       "port": 8090,
       "bsf_fqdn": "bsf.ims.mnc003.mcc730.pub.3gppnetwork.org",
@@ -38872,7 +38872,7 @@
     "mno_name": "Claro_CO",
     "rat_mode": "LTE_WIFI",
     "sip_mtu": 1080,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX COL",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX COL",
     "ims_cfg": {
       "rtp_sec": 30,
       "rtcp_sec": 25,
@@ -40038,7 +40038,7 @@
   "74000": {
     "mno_name": "Movistar_EC",
     "rat_mode": "LTE_ONLY",
-    "ims_ua": "Samsung IMS 6.0 (SM-S942B Android 17)",
+    "ims_ua": "Samsung IMS 6.0 (SM-S948B Android 17)",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc000.mcc740.3gppnetwork.org",
       "gba": false
@@ -40086,7 +40086,7 @@
       "dtx": false
     },
     "sip_mtu": 1080,
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX ECU",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX ECU",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc001.mcc740.pub.3gppnetwork.org",
       "port": 8080,
@@ -40516,7 +40516,7 @@
   "74810": {
     "mno_name": "Claro_UY",
     "rat_mode": "LTE_WIFI",
-    "ims_ua": "Samsung IMS 6.0 SM-S942B/AMX URY",
+    "ims_ua": "Samsung IMS 6.0 SM-S948B/AMX URY",
     "ut_cfg": {
       "fqdn": "xcap.ims.mnc010.mcc748.pub.3gppnetwork.org",
       "port": 8090,

@@ -321,10 +321,12 @@ public final class ImsQueryTool {
         boolean ut = b.getBoolean("carrier_supports_ss_over_ut_bool", false);
         int ussdMethod = b.getInt("carrier_ussd_method_int", 0);
         boolean ussi = (ussdMethod == 1 || ussdMethod == 3);
-        boolean crossSim = vowifi && b.getBoolean("carrier_cross_sim_ims_available_bool", false);
+        boolean crossSim = vowifi
+                && b.getBoolean("carrier_cross_sim_ims_available_bool", false)
+                && queryCrossSimSettingEnabled(subId);
         boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
         String ua = b.getString("ims.ims_user_agent_string", "");
-        boolean s26Ua = ua != null && (ua.contains("Samsung") || ua.contains("SM-S942B"));
+        boolean s26Ua = ua != null && (ua.contains("Samsung") || ua.contains("SM-S9"));
         boolean shannon = detectShannonIms();
         boolean stockOrGoogleCert = (tunerVer == 0 || b.getBoolean(Config.CONFIG_IN_GOOGLE_KEY, false))
                 && (volte || vowifi || vonr);
@@ -365,6 +367,20 @@ public final class ImsQueryTool {
             }
         } catch (Throwable ignored) {}
         return false;
+    }
+
+    private static boolean queryCrossSimSettingEnabled(int subId) {
+        if (subId <= 0 || subId == Integer.MAX_VALUE) return true;
+        try {
+            ensureTelephonyServiceManager();
+            Class<?> mmTelClass = Class.forName("android.telephony.ims.ImsMmTelManager");
+            Object mmTel = mmTelClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
+            if (mmTel != null) {
+                Object res = mmTelClass.getMethod("isCrossSimCallingEnabled").invoke(mmTel);
+                if (res instanceof Boolean) return ((Boolean) res).booleanValue();
+            }
+        } catch (Throwable ignored) {}
+        return true;
     }
 
     private static boolean hasEvsPayload(PersistableBundle b) {

@@ -199,7 +199,7 @@ public class VolteInstrumentation extends Instrumentation {
                                     p.getBoolean(Config.keyVt(sub), bl.vt),
                                     p.getBoolean(Config.keyUt(sub), bl.ut),
                                     p.getBoolean(Config.keyUssdIms(sub), bl.ussdIms),
-                                    p.getBoolean(Config.keyCrossSim(sub), bl.crossSim),
+                                    p.getBoolean(Config.keyCrossSim(sub), false),
                                     p.getBoolean(Config.keyAllowApn(sub), bl.allowApn),
                                     p.getBoolean(Config.keyLtePlus(sub), bl.ltePlus),
                                     bl);
@@ -488,11 +488,10 @@ public class VolteInstrumentation extends Instrumentation {
                     if (!prefs.contains(Config.keyVt(subId)))         vt         = bl.vt;
                     if (!prefs.contains(Config.keyWfcRoaming(subId))) wfcRoaming = bl.vowifi && bl.wfcRoaming;
                     if (!prefs.contains(Config.keyUt(subId)))         ut         = bl.ut;
-                    if (!prefs.contains(Config.keyCrossSim(subId)))   crossSim   = bl.vowifi && bl.crossSim;
                     if (!prefs.contains(Config.keyLtePlus(subId)))    ltePlus    = bl.ltePlus;
                     if (!prefs.contains(Config.keyAllowApn(subId)))   allowApn   = bl.allowApn;
                 }
-                // Enforce all stock Google-certified features; only missing options remain toggleable
+                // Enforce all stock Google-certified features; Cross-SIM and missing options stay user-controlled
                 apn        = false;
                 volte      = bl.volte      || volte;
                 vowifi     = bl.vowifi     || vowifi;
@@ -501,7 +500,6 @@ public class VolteInstrumentation extends Instrumentation {
                 vt         = bl.vt         || vt;
                 wfcRoaming = (bl.vowifi && bl.wfcRoaming) || wfcRoaming;
                 ut         = bl.ut         || ut;
-                crossSim   = (bl.vowifi && bl.crossSim)   || crossSim;
                 ltePlus    = bl.ltePlus    || ltePlus;
                 allowApn   = bl.allowApn   || allowApn;
             }
@@ -648,10 +646,7 @@ public class VolteInstrumentation extends Instrumentation {
                 }
             }
 
-            boolean stockCrossSim = inGoogle ? (bl.vowifi && bl.crossSim) : baseCrossSim;
-            if (want ? !(inGoogle && stockCrossSim) : !stockCrossSim) {
-                setPersistentCrossSim(subId, want && vowifi && crossSim);
-            }
+            setPersistentCrossSim(ctx, prefs, subId, want && vowifi && crossSim, want);
 
             // 5. 5G NR radio gates, Tensor Shannon RIL LTE+ CA node (12300), and coalesced IMS stack reset
             boolean wantNr = activeOverride && ((sa && (!inGoogle || !bl.sa)) || (vonr && (!inGoogle || !bl.vonr)));
@@ -821,12 +816,50 @@ public class VolteInstrumentation extends Instrumentation {
     }
 
     /**
-     * Synchronizes siminfo.cross_sim_calling_enabled via ImsMmTelManager.setCrossSimCallingEnabled().
-     * Invoked unconditionally without pre-checking isCrossSimCallingEnabled(), because ImsManager
-     * returns false when platform/WFC availability is cleared even if cross_sim_calling_enabled=1
-     * remains persisted in telephony.db.
+     * Synchronizes siminfo.cross_sim_calling_enabled via ImsMmTelManager.setCrossSimCallingEnabled()
+     * AND MOBILE_DATA_POLICY_AUTO_DATA_SWITCH (3) on Android 13+. On Pixel Android 14–17+,
+     * SettingsGoogle's CrossSimCallingViewModel (config_auto_data_switch_enables_cross_sim_calling)
+     * derives Backup Calling from MOBILE_DATA_POLICY_AUTO_DATA_SWITCH on non-DDS SIMs and silently
+     * resets cross_sim_calling_enabled=0 whenever SIM Settings is opened while policy 3 is false.
      */
-    private void setPersistentCrossSim(int subId, boolean enable) {
+    private void setPersistentCrossSim(Context ctx, SharedPreferences prefs,
+                                       int subId, boolean enable, boolean want) {
+        if (subId <= 0) return;
+        if (Build.VERSION.SDK_INT >= 33 && ctx != null && prefs != null) {
+            try {
+                TelephonyManager tm = ctx.getSystemService(TelephonyManager.class);
+                if (tm != null) {
+                    TelephonyManager subTm = tm.createForSubscriptionId(subId);
+                    final int policyAutoSwitch = 3; // TelephonyManager.MOBILE_DATA_POLICY_AUTO_DATA_SWITCH
+                    Method isEnabled = TelephonyManager.class.getMethod(
+                            "isMobileDataPolicyEnabled", int.class);
+                    Method setEnabled = TelephonyManager.class.getMethod(
+                            "setMobileDataPolicyEnabled", int.class, boolean.class);
+                    String origKey = Config.keyOrigAutoDataSw(subId);
+                    if (enable) {
+                        boolean cur = Boolean.TRUE.equals(isEnabled.invoke(subTm, policyAutoSwitch));
+                        if (!prefs.contains(origKey)) {
+                            prefs.edit().putInt(origKey, cur ? 1 : 0).apply();
+                        }
+                        if (!cur) {
+                            setEnabled.invoke(subTm, policyAutoSwitch, true);
+                        }
+                    } else {
+                        int orig = prefs.getInt(origKey, -1);
+                        if (orig == 0 || (want && orig == 1)) {
+                            setEnabled.invoke(subTm, policyAutoSwitch, false);
+                        }
+                        if (!want && orig != -1) {
+                            prefs.edit().remove(origKey).apply();
+                        } else if (want && orig == 0) {
+                            prefs.edit().remove(origKey).apply();
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "setMobileDataPolicyEnabled(AUTO_DATA_SWITCH) non-fatal failure: " + t.getMessage());
+            }
+        }
         try {
             Class<?> mmTelClass = Class.forName("android.telephony.ims.ImsMmTelManager");
             Object mmTel = mmTelClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
