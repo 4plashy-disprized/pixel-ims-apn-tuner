@@ -316,9 +316,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(req, p, r);
         awaitingPermDialog = false;
         if (req == REQ_NOTIF) {
-            if (!Config.needsLocalNetworkPermission(this)
-                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                            == PackageManager.PERMISSION_GRANTED) {
+            if (!Config.needsLocalNetworkPermission(this) && hasPostNotificationsPermission()) {
                 PairReceiver.prompt(this);
                 openWirelessDebugging();
                 log(getString(R.string.pair_notif_posted));
@@ -382,6 +380,12 @@ public class MainActivity extends Activity {
               .append(CarrierDb.resolvePlmn(this, si));
         }
         return sb.toString();
+    }
+
+    private boolean hasPostNotificationsPermission() {
+        return android.os.Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        == PackageManager.PERMISSION_GRANTED;
     }
 
     private void openAppPermissionSettings() {
@@ -518,8 +522,7 @@ public class MainActivity extends Activity {
         go.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 List<String> needed = new ArrayList<>();
-                if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) {
+                if (!hasPostNotificationsPermission()) {
                     needed.add(Manifest.permission.POST_NOTIFICATIONS);
                 }
                 if (Config.needsLocalNetworkPermission(MainActivity.this)) {
@@ -1181,9 +1184,9 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override public void run() {
                 final Broker.Result r = Broker.apply(MainActivity.this, subId, slot, false);
-                if (r.ok) {
+                if (r.ok && !r.detached) {
                     Config.clearSimPrefs(MainActivity.this, subId);
-                } else if (wasOn) {
+                } else if (!r.ok && wasOn) {
                     p.edit().putBoolean(Config.keyOn(subId), true).apply();
                 }
                 ui.post(new Runnable() {

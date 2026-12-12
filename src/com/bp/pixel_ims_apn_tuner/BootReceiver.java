@@ -43,6 +43,13 @@ public class BootReceiver extends BroadcastReceiver {
                     != PackageManager.PERMISSION_GRANTED) {
                 return;
             }
+            try {
+                SubscriptionManager sm = context.getSystemService(SubscriptionManager.class);
+                if (sm != null) {
+                    android.telephony.SubscriptionInfo si = sm.getActiveSubscriptionInfo(subId);
+                    if (si != null && Config.isNonTerrestrialSim(si)) return;
+                }
+            } catch (Throwable ignored) {}
             Config.migratePrefsIfNeeded(context);
             SharedPreferences p = Config.prefs(context);
             Config.Baseline bl = Config.readBaseline(context, subId);

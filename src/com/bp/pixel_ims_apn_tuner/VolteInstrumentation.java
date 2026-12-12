@@ -96,6 +96,7 @@ public class VolteInstrumentation extends Instrumentation {
         final boolean baseVolte = "true".equals(arg(args, "base_volte", "false"));
         final boolean baseVowifi = "true".equals(arg(args, "base_vowifi", "false"));
         final boolean baseUssdIms = "true".equals(arg(args, "base_ussd_ims", "false"));
+        final boolean baseCrossSim = "true".equals(arg(args, "base_cross_sim", "false"));
         final boolean waitIms = "true".equals(arg(args, "wait", "true"));
         final boolean notify = "true".equals(arg(args, "notify", "false"));
         final String plmnArg = arg(args, "plmn", "");
@@ -124,7 +125,8 @@ public class VolteInstrumentation extends Instrumentation {
                             WorkResult wr = work(action, subId, slot, volte, vonr, sa, vowifi, apn,
                                     wfcRoaming, vt, ut, crossSim, allowApn, ltePlus,
                                     s26UaArg, evsArg, ussdImsArg,
-                                    baseVolte, baseVowifi, baseUssdIms, waitIms, plmnArg, shannonArg);
+                                    baseVolte, baseVowifi, baseUssdIms, baseCrossSim,
+                                    waitIms, plmnArg, shannonArg);
                             msg = wr.msg;
                             ok = true;
                             out.putString("result", "ok:" + msg);
@@ -285,12 +287,13 @@ public class VolteInstrumentation extends Instrumentation {
                 boolean baseVolte = p.getBoolean(Config.keyBaseVolte(sub), false);
                 boolean baseVowifi = p.getBoolean(Config.keyBaseVowifi(sub), false);
                 boolean baseUssdIms = p.getBoolean(Config.keyBaseUssdIms(sub), false);
+                boolean baseCrossSim = p.getBoolean(Config.keyBaseCrossSim(sub), false);
 
                 try {
                     WorkResult wr = work("on", sub, resolvedSlot, volte, vonr, sa, vowifi, apn,
                             wfcRoaming, vt, ut, crossSim, allowApn, ltePlus,
                             s26UaArg, evsArg, ussdImsArg,
-                            baseVolte, baseVowifi, baseUssdIms, true, "", "");
+                            baseVolte, baseVowifi, baseUssdIms, baseCrossSim, true, "", "");
                     if (summary.length() > 0) summary.append('\n');
                     summary.append(label).append(": ").append(wr.msg);
                 } catch (Throwable t) {
@@ -411,6 +414,7 @@ public class VolteInstrumentation extends Instrumentation {
                             boolean allowApn, boolean ltePlus,
                             String s26UaArg, String evsArg, String ussdImsArg,
                             boolean baseVolte, boolean baseVowifi, boolean baseUssdIms,
+                            boolean baseCrossSim,
                             boolean waitIms, String plmnArg, String shannonArg) throws Exception {
         try {
             HiddenApiBypass.addHiddenApiExemptions("L");
@@ -448,6 +452,7 @@ public class VolteInstrumentation extends Instrumentation {
                     baseVolte = bl.volte;
                     baseVowifi = bl.vowifi;
                     baseUssdIms = bl.ussdIms;
+                    baseCrossSim = bl.vowifi && bl.crossSim;
                 } else if (!hasValidBase && !Config.isCarrierVersionLoaded(bl.version)) {
                     Log.i(TAG, "Waiting for carrier profile to finish loading for subId=" + subId
                             + " (ver=" + bl.version + ")");
@@ -455,15 +460,17 @@ public class VolteInstrumentation extends Instrumentation {
                     baseVolte = bl.volte;
                     baseVowifi = bl.vowifi;
                     baseUssdIms = bl.ussdIms;
+                    baseCrossSim = bl.vowifi && bl.crossSim;
                 } else {
                     baseVolte = baseVolte || bl.volte;
                     baseVowifi = baseVowifi || bl.vowifi;
                     baseUssdIms = baseUssdIms || bl.ussdIms;
+                    baseCrossSim = baseCrossSim || (bl.vowifi && bl.crossSim);
                 }
             }
             if (bl == null) {
                 bl = new Config.Baseline(baseVolte, baseVowifi, false,
-                        false, false, false, false, baseUssdIms, false,
+                        false, false, false, false, baseUssdIms, baseVowifi && baseCrossSim,
                         baseVolte || baseVowifi, false, true, "", false, false, 0);
             }
 
@@ -507,51 +514,7 @@ public class VolteInstrumentation extends Instrumentation {
                 ApnProvisioner.restoreDefaultApns(ctx, subId);
             }
 
-            // 3. Persistent VoLTE / IMS opt-in & VoWiFi settings in siminfo / ProvisioningManager
-            // On Google-certified SIMs, never overwrite siminfo toggles for capabilities already in stock .pb.
-            boolean wantIms = volte || vowifi || vonr;
-            boolean optInOk = false;
-            if (inGoogle) {
-                if (want) {
-                    if (!bl.volte) {
-                        if (volte) {
-                            optInOk = setPersistentVolte(subId, true, true);
-                        } else if (wantIms) {
-                            setPersistentVolte(subId, false, true);
-                        } else {
-                            setPersistentVolte(subId, false, false);
-                        }
-                    }
-                    if (!bl.vowifi && vowifi) {
-                        setPersistentVowifi(subId, true, wfcRoaming);
-                    }
-                } else {
-                    if (!bl.volte) setPersistentVolte(subId, false, false);
-                    if (!bl.vowifi) setPersistentVowifi(subId, false, false);
-                }
-            } else if (want) {
-                if (volte) {
-                    optInOk = setPersistentVolte(subId, true, true);
-                } else if (wantIms) {
-                    setPersistentVolte(subId, false, true);
-                } else if (!baseVolte) {
-                    setPersistentVolte(subId, false, false);
-                }
-                if (vowifi) {
-                    setPersistentVowifi(subId, true, wfcRoaming);
-                } else if (!baseVowifi) {
-                    setPersistentVowifi(subId, false, false);
-                }
-            } else {
-                if (!baseVolte) {
-                    setPersistentVolte(subId, false, false);
-                }
-                if (!baseVowifi) {
-                    setPersistentVowifi(subId, false, false);
-                }
-            }
-
-            // 4. CarrierConfig override (try persistent=true first, fall back to persistent=false)
+            // 3. CarrierConfig override (try persistent=true first, fall back to persistent=false)
             boolean defaultS26Ua = (entry != null) && entry.hasCustomUa;
             boolean useS26Ua = !inGoogle && (s26UaArg.isEmpty() ? defaultS26Ua : "true".equals(s26UaArg));
             boolean defaultEvs = (entry != null) ? entry.evsEnabled : bl.evs;
@@ -623,7 +586,9 @@ public class VolteInstrumentation extends Instrumentation {
                 }
                 if (activeOverride) {
                     try {
-                        PersistableBundle verify = ccm.getConfigForSubId(subId, Config.CONFIG_VERSION_KEY);
+                        PersistableBundle verify = Build.VERSION.SDK_INT >= 34
+                                ? ccm.getConfigForSubId(subId, Config.CONFIG_VERSION_KEY)
+                                : ccm.getConfigForSubId(subId);
                         if (verify != null && verify.getInt(Config.CONFIG_VERSION_KEY, 0) == Config.CONFIG_VERSION) {
                             Log.i(TAG, "overrideConfig verified for subId=" + subId + ", persistent=" + persistent);
                         }
@@ -635,6 +600,57 @@ public class VolteInstrumentation extends Instrumentation {
             long settleWait = CARRIER_CONFIG_SETTLE_MS - (SystemClock.elapsedRealtime() - configAppliedAt);
             if (settleWait > 0L) {
                 try { Thread.sleep(settleWait); } catch (InterruptedException ignored) {}
+            }
+
+            // 4. Persistent VoLTE / VoWiFi / Cross-SIM settings in siminfo & ProvisioningManager.
+            // Executed AFTER CarrierConfig settles so ImsManager already sees cleared provisioning
+            // locks (mmtel_requires_provisioning_bundle={}) and editable_enhanced_4g_lte_bool=true.
+            // On Google-certified SIMs, never overwrite siminfo toggles for capabilities in stock .pb.
+            boolean wantIms = volte || vowifi || vonr;
+            boolean optInOk = false;
+            if (inGoogle) {
+                if (want) {
+                    if (!bl.volte) {
+                        if (volte) {
+                            optInOk = setPersistentVolte(subId, true, true);
+                        } else if (wantIms) {
+                            setPersistentVolte(subId, false, true);
+                        } else {
+                            setPersistentVolte(subId, false, false);
+                        }
+                    }
+                    if (!bl.vowifi && vowifi) {
+                        setPersistentVowifi(subId, true, wfcRoaming);
+                    }
+                } else {
+                    if (!bl.volte) setPersistentVolte(subId, false, false);
+                    if (!bl.vowifi) setPersistentVowifi(subId, false, false);
+                }
+            } else if (want) {
+                if (volte) {
+                    optInOk = setPersistentVolte(subId, true, true);
+                } else if (wantIms) {
+                    setPersistentVolte(subId, false, true);
+                } else if (!baseVolte) {
+                    setPersistentVolte(subId, false, false);
+                }
+                if (vowifi) {
+                    setPersistentVowifi(subId, true, wfcRoaming);
+                } else if (!baseVowifi) {
+                    setPersistentVowifi(subId, false, false);
+                }
+            } else {
+                if (!baseVolte) {
+                    setPersistentVolte(subId, false, false);
+                }
+                if (!baseVowifi) {
+                    setPersistentVowifi(subId, false, false);
+                }
+            }
+
+            boolean stockCrossSim = inGoogle ? (bl.vowifi && bl.crossSim) : baseCrossSim;
+            if (want ? !(inGoogle && stockCrossSim) : !stockCrossSim) {
+                setPersistentCrossSim(subId, want && vowifi && crossSim);
             }
 
             // 5. 5G NR radio gates, Tensor Shannon RIL LTE+ CA node (12300), and coalesced IMS stack reset
@@ -770,13 +786,30 @@ public class VolteInstrumentation extends Instrumentation {
 
     /**
      * Enables VoWiFi and VoWiFi Roaming in siminfo via ImsMmTelManager and ProvisioningManager
-     * (keys 27 = KEY_VOICE_OVER_WIFI_ENABLED_OVERRIDE, 26 = KEY_VOICE_OVER_WIFI_ROAMING_ENABLED_OVERRIDE).
-     * Leaves wfc_ims_mode / wfc_ims_roaming_mode in siminfo untouched so CarrierConfig's
-     * carrier_default_wfc_ims_mode_int = 2 (WIFI_PREFERRED) applies by default while preserving
-     * any mode manually selected by the user in SIM settings.
+     * (keys 28 = KEY_VOICE_OVER_WIFI_ENABLED_OVERRIDE, 26 = KEY_VOICE_OVER_WIFI_ROAMING_ENABLED_OVERRIDE).
+     * Never writes key 27 (KEY_VOICE_OVER_WIFI_MODE_OVERRIDE) or wfc_ims_mode / wfc_ims_roaming_mode
+     * in siminfo so CarrierConfig's carrier_default_wfc_ims_mode_int = 2 (WIFI_PREFERRED) applies by
+     * default while preserving any mode manually selected by the user in SIM settings.
      */
     private void setPersistentVowifi(int subId, boolean enable, boolean enableRoaming) {
         boolean roam = enable && enableRoaming;
+        try {
+            Class<?> pmClass = Class.forName("android.telephony.ims.ProvisioningManager");
+            Object pm = pmClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
+            int keyWfcEnabled = 28; // KEY_VOICE_OVER_WIFI_ENABLED_OVERRIDE (@hide)
+            try {
+                keyWfcEnabled = pmClass.getField("KEY_VOICE_OVER_WIFI_ENABLED_OVERRIDE").getInt(null);
+            } catch (Throwable ignored) {}
+            int keyWfcRoam = 26;    // KEY_VOICE_OVER_WIFI_ROAMING_ENABLED_OVERRIDE
+            try {
+                keyWfcRoam = pmClass.getField("KEY_VOICE_OVER_WIFI_ROAMING_ENABLED_OVERRIDE").getInt(null);
+            } catch (Throwable ignored) {}
+            Method setVal = pmClass.getMethod("setProvisioningIntValue", int.class, int.class);
+            setVal.invoke(pm, keyWfcEnabled, enable ? 1 : 0);
+            setVal.invoke(pm, keyWfcRoam, roam ? 1 : 0);
+        } catch (Throwable t) {
+            Log.w(TAG, "setPersistentVowifi provisioning non-fatal failure: " + t.getMessage());
+        }
         try {
             Class<?> mmTelClass = Class.forName("android.telephony.ims.ImsMmTelManager");
             Object mmTel = mmTelClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
@@ -785,14 +818,21 @@ public class VolteInstrumentation extends Instrumentation {
         } catch (Throwable t) {
             Log.w(TAG, "setVoWiFiSettingEnabled non-fatal failure: " + t.getMessage());
         }
+    }
+
+    /**
+     * Synchronizes siminfo.cross_sim_calling_enabled via ImsMmTelManager.setCrossSimCallingEnabled().
+     * Invoked unconditionally without pre-checking isCrossSimCallingEnabled(), because ImsManager
+     * returns false when platform/WFC availability is cleared even if cross_sim_calling_enabled=1
+     * remains persisted in telephony.db.
+     */
+    private void setPersistentCrossSim(int subId, boolean enable) {
         try {
-            Class<?> pmClass = Class.forName("android.telephony.ims.ProvisioningManager");
-            Object pm = pmClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
-            Method setVal = pmClass.getMethod("setProvisioningIntValue", int.class, int.class);
-            setVal.invoke(pm, 27, enable ? 1 : 0); // KEY_VOICE_OVER_WIFI_ENABLED_OVERRIDE
-            setVal.invoke(pm, 26, roam ? 1 : 0);   // KEY_VOICE_OVER_WIFI_ROAMING_ENABLED_OVERRIDE
+            Class<?> mmTelClass = Class.forName("android.telephony.ims.ImsMmTelManager");
+            Object mmTel = mmTelClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
+            mmTelClass.getMethod("setCrossSimCallingEnabled", boolean.class).invoke(mmTel, enable);
         } catch (Throwable t) {
-            Log.w(TAG, "setPersistentVowifi provisioning non-fatal failure: " + t.getMessage());
+            Log.w(TAG, "setCrossSimCallingEnabled non-fatal failure: " + t.getMessage());
         }
     }
 

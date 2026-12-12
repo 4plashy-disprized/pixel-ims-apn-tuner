@@ -85,6 +85,7 @@ public final class Broker {
         boolean baseVolte = p.getBoolean(Config.keyBaseVolte(subId), false);
         boolean baseVowifi = p.getBoolean(Config.keyBaseVowifi(subId), false);
         boolean baseUssdIms = p.getBoolean(Config.keyBaseUssdIms(subId), false);
+        boolean baseCrossSim = p.getBoolean(Config.keyBaseCrossSim(subId), false);
 
         boolean detached = ApplyMode.isDetached();
         StringBuilder args = new StringBuilder("am instrument -w --no-hidden-api-checks");
@@ -117,6 +118,7 @@ public final class Broker {
         args.append(" -e base_volte ").append(baseVolte)
             .append(" -e base_vowifi ").append(baseVowifi)
             .append(" -e base_ussd_ims ").append(baseUssdIms)
+            .append(" -e base_cross_sim ").append(baseCrossSim)
             .append(" -e wait ").append(detached || waitIms)
             .append(" -e notify ").append(detached)
             .append(" ").append(TARGET);
