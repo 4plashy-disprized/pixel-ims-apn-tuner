@@ -35,12 +35,13 @@
     <string name="daily_body">"1. Pastikan saluran ADB di bawah memaparkan \"Sedia\" (jika tidak tersedia, biasanya Wi-Fi atau penyahpepijatan wayarles dimatikan).\n2. Dalam setiap kad SIM, pilih pilihan yang diingini (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) — nilai lalai diisi secara automatik daripada CARRIER_DB atau profil sistem.\n3. Ketik \"Gunakan\" untuk menulisnya pada SIM tersebut, atau \"Tetapkan semula\" untuk memulihkan profil sistem.\n4. Penggantian CarrierConfig hilang selepas but semula — ketik \"Gunakan\" sekali lagi di sini, atau tandakan \"Gunakan semula selepas but\" dalam Pilihan untuk mengulanginya secara automatik."</string>
     <string name="options">"Pilihan"</string>
     <string name="opt_apn">"Profil APN (Internet, IMS, MMS, XCAP) daripada CARRIER_DB (%1$d pengendali)"</string>
+    <string name="opt_apn_gsma">"APN 3GPP piawai \"ims\" (IPV4V6, 4G/5G/Wi-Fi)"</string>
     <string name="opt_vonr">"VoNR (panggilan 5G)"</string>
     <string name="opt_sa">"5G (NSA / SA + ambang isyarat NR)"</string>
     <string name="opt_vowifi">"VoWiFi (Panggilan Wi-Fi + ikon bar status)"</string>
     <string name="opt_boot">"Gunakan semula selepas but"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"Tiada dalam CARRIER_DB (APN asal Pixel dikekalkan)"</string>
+    <string name="sim_carrier_db_none">"Tiada dalam CARRIER_DB — Profil GSMA #4 / #6 (APN Internet asal dikekalkan)"</string>
     <string name="sim_google_certified">"Diperakui Google (profil asal Pixel)"</string>
     <string name="options_note">"Selepas menukar pilihan, ketik Gunakan untuk menulisnya."</string>
     <string name="toggling_on">"Mendayakan sub %1$d …"</string>

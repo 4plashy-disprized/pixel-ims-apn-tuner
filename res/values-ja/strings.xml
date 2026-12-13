@@ -35,12 +35,13 @@
     <string name="daily_body">"1. 下の ADB チャネルが「準備完了」になっていることを確認（利用できない場合は、Wi-Fi かワイヤレス デバッグがオフのことが多いです）。\n2. 各 SIM カードで希望の項目（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN）を選択します。初期値は CARRIER_DB またはシステムプロファイルから自動設定されます。\n3. 「適用」をタップしてその SIM に書き込むか、「リセット」でシステムプロファイルに戻します。\n4. 再起動すると CarrierConfig の上書きは消えます。ここで再度「適用」を押すか、「オプション」の「起動後に自動で再適用」をチェックしてください。"</string>
     <string name="options">"オプション"</string>
     <string name="opt_apn">"CARRIER_DB の APN プロファイル（Internet / IMS / MMS / XCAP、%1$d キャリア）"</string>
+    <string name="opt_apn_gsma">"標準 3GPP「ims」APN（IPV4V6、4G/5G/Wi-Fi）"</string>
     <string name="opt_vonr">"VoNR（5G 通話）"</string>
     <string name="opt_sa">"5G（NSA / SA + NR 電波しきい値）"</string>
     <string name="opt_vowifi">"VoWiFi（Wi-Fi 通話 + アイコン）"</string>
     <string name="opt_boot">"起動後に自動で再適用"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB：%1$s（%2$s）· %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"CARRIER_DB に未登録（Pixel 標準 APN を維持）"</string>
+    <string name="sim_carrier_db_none">"CARRIER_DB に未登録 — GSMA プロファイル #4 / #6（標準 Internet APN を維持）"</string>
     <string name="sim_google_certified">"Google 認定キャリア（Pixel 標準プロファイル）"</string>
     <string name="options_note">"オプションを変更したら、SIM のスイッチをもう一度切り替えて書き込んでください。"</string>
     <string name="toggling_on">"sub %1$d を有効化中 …"</string>

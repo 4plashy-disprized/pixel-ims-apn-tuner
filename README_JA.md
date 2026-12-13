@@ -56,7 +56,7 @@ Google Pixel は、Google の認証リストに登録されている通信事業
 
 - **`CARRIER_DB: ...`** — 内蔵の 848 プロファイル DB（`546` MNO + `302` MVNO）に一致したことを示します（`LTE_WIFI` = VoLTE・VoWiFi 両対応、`LTE_ONLY` = VoLTE のみ対応、`, EVS` = 3GPP EVS HD+ 通話対応、`, USSI` = IMS 経由 USSD 対応、`, ePDG` = Samsung S26 `Iwlan` / `ePDG` IKEv2 プロファイル対応、`, MVNO` = `SPN` / `GID1` / `IMSI` による格安 SIM / MVNO 一致）。
 - **`Google 認定キャリア（Pixel 標準プロファイル）`** — お使いのキャリアはすでに Google 公式の `CarrierSettings` プロファイルを持っています。標準プロファイルで有効な全機能（メイン・詳細設定の両方）は `(システムプロファイル)` として保護ロックされ、Samsung S26 User-Agent 偽装と APN 書き込みは無効化されます。標準で未対応の機能（`5G NSA/SA`、`VoNR`、`ViLTE`、`LTE+` など）のみ、標準の ePDG・XCAP・コーデック・MTU 設定に一切触れずに差分（デルタ）として追加適用できます。
-- **`CARRIER_DB に未登録（Pixel 標準 APN を維持）`** — `CARRIER_DB` にも Google 標準認定にも含まれないキャリアです。既存の APN はそのまま維持され、すべての IMS / 5G スイッチを自由に選択できます。
+- **`CARRIER_DB に未登録 — GSMA プロファイル #4 / #6（標準 Internet APN を維持）`** — `CARRIER_DB` にも Google 標準認定にも含まれないキャリアです。**[GSMA PRD TS.32](https://www.gsma.com/get-involved/working-groups/gsma_resources/ts-32-technical-adaptation-of-devices-through-late-customisation/) Profile #4（VoLTE）/ Profile #6（VoWiFi）**（[Android Authority 解説記事](https://www.androidauthority.com/google-pixel-phones-volte-gsma-3571825/)；`SIP QoS Preconditions`、`ISIM`/`USIM` フォールバック、18 時間 `Iwlan` rekey・NAT-T/DPD タイマー）を適用し、既存の Internet/MMS APN を維持したまま、オプションで**標準 3GPP「ims」APN**（`IPV4V6`、4G/5G/Wi‑Fi）を追加できます。
 - **`IMS: 登録済み (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `未登録`** — キャリアの音声サーバー（IMS）への接続状態と現在の無線方式をリアルタイム表示します。
 - **`システム有効設定: ...`** — Android の `CarrierConfigLoader` から実際に有効になっているフラグ（例: `VoLTE · VoWiFi · 5G NSA/SA · EVS`）を読み取って表示します。
 - **グレー表示の `(システムプロファイル)`** — Google 標準プロファイルで最初から有効な機能を誤操作でオフにしないよう保護しつつ、不足機能だけを追加できるようにしています。
@@ -178,6 +178,7 @@ ADB が準備完了の状態で SIM カードの **「リセット」** をタ�
 - **[TakaiSaisei/pixel_ims](https://github.com/TakaiSaisei/pixel_ims)** — スリープしたワイヤレスデバッグの自動復帰（`WRITE_SECURE_SETTINGS` + `adb_wifi_enabled`）、Wi‑Fi 接続連動の起動時 `JobScheduler` 再適用、Android 12〜13 向けデタッチ実行、`ICarrierConfigLoader` のライブ状態取得。
 - **[VinujaHerath/PixelIMS](https://github.com/VinujaHerath/PixelIMS)** — `--no-hidden-api-checks` フラグ、ViLTE オプション、SIM 設定画面への直接ショートカット、全 SIM 一括適用。
 - **[flyfishxu/kadb](https://github.com/flyfishxu/kadb)** & **[LSPosed/HiddenApiBypass](https://github.com/LSPosed/HiddenApiBypass)** — 内蔵 ADB over TLS / SPAKE2 クライアントおよび非公開 Android API アクセス。
+- **[GSMA PRD TS.32](https://www.gsma.com/get-involved/working-groups/gsma_resources/ts-32-technical-adaptation-of-devices-through-late-customisation/)**（[NSX](https://www.gsmaservices.com/network-services/network-settings-exchange/)）& **[Android Authority](https://www.androidauthority.com/google-pixel-phones-volte-gsma-3571825/)** — オープンマーケット向け **GSMA Profile #4（VoLTE）/ Profile #6（VoWiFi）** 公式仕様（`Table 6a Test Profiles`）および未認定キャリア向け VoLTE フォールバック解説。
 
 ---
 

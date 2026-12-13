@@ -35,12 +35,13 @@
     <string name="daily_body">"1. Confira se o canal ADB abaixo mostra \"Pronto\" (se estiver indisponível, geralmente o Wi-Fi ou a depuração por Wi-Fi está desligado).\n2. Em cada cartão SIM, marque as opções desejadas (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) — os padrões são preenchidos a partir do CARRIER_DB ou do perfil do sistema.\n3. Toque em \"Aplicar\" para gravar nesse SIM, ou em \"Redefinir\" para restaurar o perfil do sistema.\n4. As substituições de CarrierConfig se perdem ao reiniciar — toque em \"Aplicar\" novamente ou marque \"Reaplicar após iniciar\" em Opções para refazer automaticamente."</string>
     <string name="options">"Opções"</string>
     <string name="opt_apn">"Perfis de APN (Internet, IMS, MMS, XCAP) do CARRIER_DB (%1$d operadoras)"</string>
+    <string name="opt_apn_gsma">"APN 3GPP padrão \"ims\" (IPV4V6, 4G/5G/Wi-Fi)"</string>
     <string name="opt_vonr">"VoNR (chamadas 5G)"</string>
     <string name="opt_sa">"5G (NSA / SA + limites de sinal NR)"</string>
     <string name="opt_vowifi">"VoWiFi (chamadas Wi-Fi + ícone)"</string>
     <string name="opt_boot">"Reaplicar após iniciar"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"Não está no CARRIER_DB (APN padrão do Pixel mantido)"</string>
+    <string name="sim_carrier_db_none">"Não está no CARRIER_DB — Perfil GSMA #4 / #6 (APN de Internet padrão mantido)"</string>
     <string name="sim_google_certified">"Certificado pelo Google (perfil padrão do Pixel)"</string>
     <string name="options_note">"Depois de alterar as opções, acione novamente a chave do SIM para gravá-las."</string>
     <string name="toggling_on">"Ativando sub %1$d …"</string>

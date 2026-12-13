@@ -739,17 +739,18 @@ public class MainActivity extends Activity {
         // 1. In CARRIER_DB: prefill APN/VoLTE/VoWiFi from CARRIER_DB, VoNR/5G SA from CarrierConfig; all editable.
         // 2. Not in CARRIER_DB, certified in Google profile: lock all stock-enabled features (Main + Advanced),
         //    disable S26 UA & APN, and allow applying surgical deltas only for missing capabilities.
-        // 3. Neither in CARRIER_DB nor in Google profile: all services editable, APN disabled.
+        // 3. Neither in CARRIER_DB nor in Google profile: GSMA Profile #4 / #6 fallback (VoLTE pre-checked,
+        //    optional standard 3GPP `ims` APN available as an opt-in without touching Internet APNs).
         final Config.Baseline baseRef = base;
         final boolean defApn        = inDb;
-        final boolean defVolte      = inDb ? !"WIFI_ONLY".equals(dbEntry.ratMode) : base.volte;
+        final boolean defVolte      = inDb ? !"WIFI_ONLY".equals(dbEntry.ratMode) : (inGoogle ? base.volte : true);
         final boolean defVowifi     = inDb
                 ? ("LTE_WIFI".equals(dbEntry.ratMode) || "WIFI_ONLY".equals(dbEntry.ratMode))
                 : base.vowifi;
         final boolean defVonr       = base.vonr;
         final boolean defSa         = base.sa;
 
-        final boolean lockApn        = !inDb;
+        final boolean disableApn     = inGoogle;
         final boolean lockVolte      = inGoogle && base.volte;
         final boolean lockVowifi     = inGoogle && base.vowifi;
         final boolean lockVonr       = inGoogle && base.vonr;
@@ -759,7 +760,7 @@ public class MainActivity extends Activity {
         final boolean valVowifi     = lockVowifi ? true  : p.getBoolean(Config.keyVowifi(subId), defVowifi);
         final boolean valVonr       = lockVonr   ? true  : p.getBoolean(Config.keyVonr(subId), defVonr);
         final boolean valSa         = lockSa     ? true  : p.getBoolean(Config.keySa(subId), defSa);
-        final boolean valApn        = lockApn    ? false : p.getBoolean(Config.keyApn(subId), defApn);
+        final boolean valApn        = disableApn ? false : p.getBoolean(Config.keyApn(subId), defApn);
 
         final boolean disableS26Ua   = inGoogle;
         final boolean lockEvs        = inGoogle && base.evs;
@@ -795,8 +796,10 @@ public class MainActivity extends Activity {
         final CheckBox cbVowifi = simCheck(getString(R.string.opt_vowifi), valVowifi, lockVowifi, false, Config.keyVowifi(subId));
         final CheckBox cbVonr   = simCheck(getString(R.string.opt_vonr),   valVonr,   lockVonr,   false, Config.keyVonr(subId));
         final CheckBox cbSa     = simCheck(getString(R.string.opt_sa),     valSa,     lockSa,     false, Config.keySa(subId));
-        final CheckBox cbApn    = simCheck(getString(R.string.opt_apn, CarrierDb.count(this)),
-                valApn, false, lockApn, Config.keyApn(subId));
+        final String apnLabel = (!inDb && !inGoogle)
+                ? getString(R.string.opt_apn_gsma)
+                : getString(R.string.opt_apn, CarrierDb.count(this));
+        final CheckBox cbApn    = simCheck(apnLabel, valApn, false, disableApn, Config.keyApn(subId));
 
         final CheckBox cbS26Ua      = simCheck(getString(R.string.opt_s26_ua),      valS26Ua,      false,          disableS26Ua, Config.keyS26Ua(subId));
         final CheckBox cbEvs        = simCheck(getString(R.string.opt_evs),         valEvs,        lockEvs,        false,        Config.keyEvs(subId));
@@ -907,7 +910,7 @@ public class MainActivity extends Activity {
                         .putBoolean(Config.keyCrossSim(subId),   cbCrossSim.isChecked())
                         .putBoolean(Config.keyLtePlus(subId),    cbLtePlus.isChecked())
                         .putBoolean(Config.keyAllowApn(subId),   cbAllowApn.isChecked());
-                if (lockApn) {
+                if (disableApn) {
                     ed.remove(Config.keyApn(subId));
                 } else {
                     ed.putBoolean(Config.keyApn(subId), cbApn.isChecked());
@@ -1218,14 +1221,14 @@ public class MainActivity extends Activity {
         boolean inGoogle = !inDb && base.hasAnyStockIms();
 
         boolean defApn    = inDb;
-        boolean defVolte  = inDb ? !"WIFI_ONLY".equals(dbEntry.ratMode) : base.volte;
+        boolean defVolte  = inDb ? !"WIFI_ONLY".equals(dbEntry.ratMode) : (inGoogle ? base.volte : true);
         boolean defVowifi = inDb
                 ? ("LTE_WIFI".equals(dbEntry.ratMode) || "WIFI_ONLY".equals(dbEntry.ratMode))
                 : base.vowifi;
         boolean defVonr   = base.vonr;
         boolean defSa     = base.sa;
 
-        boolean lockApn        = !inDb;
+        boolean disableApn     = inGoogle;
         boolean lockVolte      = inGoogle && base.volte;
         boolean lockVowifi     = inGoogle && base.vowifi;
         boolean lockVonr       = inGoogle && base.vonr;
@@ -1278,7 +1281,7 @@ public class MainActivity extends Activity {
                 .putBoolean(Config.keyCrossSim(subId),   valCrossSim)
                 .putBoolean(Config.keyLtePlus(subId),    valLtePlus)
                 .putBoolean(Config.keyAllowApn(subId),   valAllowApn);
-        if (lockApn) {
+        if (disableApn) {
             ed.remove(Config.keyApn(subId));
         } else {
             ed.putBoolean(Config.keyApn(subId), p.getBoolean(Config.keyApn(subId), defApn));

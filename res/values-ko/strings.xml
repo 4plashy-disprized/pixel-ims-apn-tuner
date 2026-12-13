@@ -35,12 +35,13 @@
     <string name="daily_body">"1. 아래 ADB 채널이 \'준비됨\'인지 확인 (사용할 수 없다면 대개 Wi-Fi나 무선 디버깅이 꺼져 있습니다).\n2. 각 SIM 카드에서 원하는 옵션(VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN)을 선택하세요. 기본값은 CARRIER_DB 또는 시스템 프로필에서 자동으로 채워집니다.\n3. \'적용\'을 눌러 해당 SIM에 기록하거나, \'재설정\'을 눌러 시스템 프로필로 되돌리세요.\n4. 재부팅하면 CarrierConfig 덮어쓰기가 사라집니다. 여기서 \'적용\'을 다시 누르거나 \'옵션\'에서 \'부팅 후 자동으로 다시 적용\'을 체크하세요."</string>
     <string name="options">"옵션"</string>
     <string name="opt_apn">"CARRIER_DB의 APN 프로필 (Internet, IMS, MMS, XCAP · %1$d개 통신사)"</string>
+    <string name="opt_apn_gsma">"표준 3GPP \"ims\" APN (IPV4V6, 4G/5G/Wi-Fi)"</string>
     <string name="opt_vonr">"VoNR (5G 통화)"</string>
     <string name="opt_sa">"5G (NSA / SA + NR 신호 임계값)"</string>
     <string name="opt_vowifi">"VoWiFi (Wi-Fi 통화 + 상태 표시줄 아이콘)"</string>
     <string name="opt_boot">"부팅 후 자동으로 다시 적용"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"CARRIER_DB에 없음 (기본 Pixel APN 유지)"</string>
+    <string name="sim_carrier_db_none">"CARRIER_DB에 없음 — GSMA 프로필 #4 / #6 (기본 인터넷 APN 유지)"</string>
     <string name="sim_google_certified">"Google 인증 통신사 (Pixel 순정 프로필)"</string>
     <string name="options_note">"옵션을 바꾼 뒤에는 SIM 스위치를 다시 전환해야 적용됩니다."</string>
     <string name="toggling_on">"sub %1$d 켜는 중 …"</string>

@@ -56,7 +56,7 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 
 - **`CARRIER_DB: ...`** —— 已在內建 848 個電信設定檔資料庫（`546` 家 MNO + `302` 家 MVNO）中找到你的 SIM 卡（`LTE_WIFI` = 同時支援 VoLTE 與 VoWiFi；`LTE_ONLY` = 僅支援 VoLTE；`, EVS` = 支援 3GPP EVS HD+ 超清通話；`, USSI` = 支援 IMS USSD；`, ePDG` = 含三星 S26 `Iwlan` / `ePDG` IKEv2 穩定設定；`, MVNO` = 依 `SPN` / `GID1` / `IMSI` 符合虛擬電信規則）。
 - **`Google 官方認證電信商（使用 Pixel 原廠設定檔）`** —— 你的電信業者已擁有 Google 官方 `CarrierSettings` 原廠設定檔。原廠已啟用的所有功能（包含主要選項與進階選項）皆以 `(系統設定檔)` 鎖定保護，三星 S26 User-Agent 偽裝與 APN 寫入會自動停用；僅原廠尚未啟用的功能（如 `5G NSA/SA`、`VoNR`、`ViLTE` 或 `LTE+`）可透過精準差量（Delta）方式按需補齊，絕不更動原廠 ePDG、XCAP、語音編解碼器或 MTU 參數。
-- **`不在 CARRIER_DB 中（保留 Pixel 預設 APN）`** —— 既不在 `CARRIER_DB` 中、也未獲 Google 原廠 IMS 認證；既有 APN 保持不變，仍可自由開啟各項 IMS / 5G 選項。
+- **`不在 CARRIER_DB 中 — GSMA 設定檔 #4 / #6（保留預設上網 APN）`** —— 既不在 `CARRIER_DB` 中、也未獲 Google 原廠 IMS 認證；套用 **[GSMA PRD TS.32](https://www.gsma.com/get-involved/working-groups/gsma_resources/ts-32-technical-adaptation-of-devices-through-late-customisation/) Profile #4（VoLTE）/ Profile #6（VoWiFi）** 標準回退（[Android Authority 背景報導](https://www.androidauthority.com/google-pixel-phones-volte-gsma-3571825/)；`SIP QoS Preconditions`、`ISIM`/`USIM` 回退、18 小時 `Iwlan` 重協商與 NAT-T/DPD 計時器），保留既有上網/MMS APN 不變，並提供選用的**標準 3GPP `"ims"` APN**（`IPV4V6`，4G/5G/Wi‑Fi）。
 - **`IMS：已註冊 (VoLTE / VoWiFi / VoNR / Cross-SIM)` / `未註冊`** —— 最重要的成功指標（即時顯示目前實際註冊制式）。顯示 **「已註冊」** 代表手機已連上電信業者的語音伺服器。
 - **`系統目前生效：...`** —— 直接從 Android `CarrierConfigLoader` 讀取目前實際生效的系統旗標（如 `VoLTE · VoWiFi · 5G NSA/SA · EVS`）。
 - **灰色鎖定的 `(系統設定檔)` 核取方塊** —— 保護原廠已支援的功能不被誤關，同時讓你補齊缺少的功能（例如 5G 或 VoWiFi）。
@@ -179,6 +179,7 @@ Google Pixel 手機出廠時，僅針對 Google 認證白名單內的電信業�
 - **[TakaiSaisei/pixel_ims](https://github.com/TakaiSaisei/pixel_ims)** —— 無線偵錯自動喚醒（`WRITE_SECURE_SETTINGS` + `adb_wifi_enabled`）、綁定 Wi‑Fi 的 `JobScheduler` 開機自動套用、Android 12–13 分離式執行及 `ICarrierConfigLoader` 即時狀態讀取。
 - **[VinujaHerath/PixelIMS](https://github.com/VinujaHerath/PixelIMS)** —— `--no-hidden-api-checks` 參數、獨立 ViLTE 開關、SIM 卡系統設定捷徑與多卡一鍵套用。
 - **[flyfishxu/kadb](https://github.com/flyfishxu/kadb)** 與 **[LSPosed/HiddenApiBypass](https://github.com/LSPosed/HiddenApiBypass)** —— 內建 ADB over TLS / SPAKE2 用戶端與 Android 隱藏 API 存取支援。
+- **[GSMA PRD TS.32](https://www.gsma.com/get-involved/working-groups/gsma_resources/ts-32-technical-adaptation-of-devices-through-late-customisation/)**（[NSX](https://www.gsmaservices.com/network-services/network-settings-exchange/)）與 **[Android Authority](https://www.androidauthority.com/google-pixel-phones-volte-gsma-3571825/)** —— 公開市場 **GSMA Profile #4（VoLTE）/ Profile #6（VoWiFi）** 官方技術規範（`Table 6a Test Profiles`）及全球未認證電信商 VoLTE 預設回退機制說明。
 
 ---
 

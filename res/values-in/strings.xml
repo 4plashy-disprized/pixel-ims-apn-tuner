@@ -35,12 +35,13 @@
     <string name="daily_body">"1. Pastikan saluran ADB di bawah menampilkan \"Siap\" (jika tidak tersedia, biasanya Wi-Fi atau proses debug nirkabel mati).\n2. Di setiap kartu SIM, pilih opsi yang diinginkan (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) — nilai bawaan diisi otomatis dari CARRIER_DB atau profil sistem.\n3. Ketuk \"Terapkan\" untuk menerapkannya pada SIM tersebut, atau \"Reset\" untuk mengembalikan profil sistem.\n4. Penimpaan CarrierConfig hilang setelah mulai ulang — ketuk \"Terapkan\" lagi di sini, atau centang \"Terapkan ulang setelah boot\" di Opsi untuk menerapkannya secara otomatis."</string>
     <string name="options">"Opsi"</string>
     <string name="opt_apn">"Profil APN (Internet, IMS, MMS, XCAP) dari CARRIER_DB (%1$d operator)"</string>
+    <string name="opt_apn_gsma">"APN 3GPP standar \"ims\" (IPV4V6, 4G/5G/Wi-Fi)"</string>
     <string name="opt_vonr">"VoNR (panggilan 5G)"</string>
     <string name="opt_sa">"5G (NSA / SA + ambang sinyal NR)"</string>
     <string name="opt_vowifi">"VoWiFi (Panggilan Wi-Fi + ikon bilah status)"</string>
     <string name="opt_boot">"Terapkan ulang setelah boot"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"Tidak ada di CARRIER_DB (APN bawaan Pixel dipertahankan)"</string>
+    <string name="sim_carrier_db_none">"Tidak ada di CARRIER_DB — Profil GSMA #4 / #6 (APN Internet bawaan dipertahankan)"</string>
     <string name="sim_google_certified">"Tersertifikasi Google (profil bawaan Pixel)"</string>
     <string name="options_note">"Setelah mengubah opsi, ketuk Terapkan untuk menyimpannya."</string>
     <string name="toggling_on">"Mengaktifkan sub %1$d …"</string>

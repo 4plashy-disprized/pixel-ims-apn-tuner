@@ -35,12 +35,13 @@
     <string name="daily_body">"1. Prüfen, dass der ADB-Kanal unten „Bereit“ anzeigt (falls nicht verfügbar, sind meist WLAN oder Debugging über WLAN aus).\n2. In jeder SIM-Karte die gewünschten Optionen wählen (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) — Standardwerte werden aus CARRIER_DB oder dem Systemprofil übernommen.\n3. Auf „Anwenden“ tippen, um sie für diese SIM zu schreiben, oder auf „Zurücksetzen“, um das Systemprofil wiederherzustellen.\n4. Nach einem Neustart gehen CarrierConfig-Überschreibungen verloren — hier erneut „Anwenden“ tippen oder „Nach dem Start erneut anwenden“ unter Optionen anhaken."</string>
     <string name="options">"Optionen"</string>
     <string name="opt_apn">"APN-Profile (Internet, IMS, MMS, XCAP) aus CARRIER_DB (%1$d Anbieter)"</string>
+    <string name="opt_apn_gsma">"Standard-3GPP-APN „ims“ (IPV4V6, 4G/5G/Wi-Fi)"</string>
     <string name="opt_vonr">"VoNR (5G-Anrufe)"</string>
     <string name="opt_sa">"5G (NSA / SA + NR-Signalschwellen)"</string>
     <string name="opt_vowifi">"VoWiFi (WLAN-Anrufe + Symbol)"</string>
     <string name="opt_boot">"Nach dem Start erneut anwenden"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"Nicht in CARRIER_DB (Standard-Pixel-APN bleibt erhalten)"</string>
+    <string name="sim_carrier_db_none">"Nicht in CARRIER_DB — GSMA-Profil #4 / #6 (Standard-Internet-APN bleibt erhalten)"</string>
     <string name="sim_google_certified">"Von Google zertifiziert (Standard-Pixel-Profil)"</string>
     <string name="options_note">"Nach dem Ändern der Optionen den SIM-Schalter erneut umlegen, damit sie geschrieben werden."</string>
     <string name="toggling_on">"sub %1$d wird aktiviert …"</string>

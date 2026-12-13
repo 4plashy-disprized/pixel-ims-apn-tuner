@@ -35,12 +35,13 @@
     <string name="daily_body">"1. Make sure the ADB channel below shows \"Ready\" (if unavailable, Wi-Fi or wireless debugging is usually off).\n2. In each SIM card, choose the desired options (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) — defaults are pre-filled from CARRIER_DB or the system profile.\n3. Tap \"Apply\" to write them for that SIM, or \"Reset\" to restore the system profile.\n4. CarrierConfig overrides are lost after a reboot — tap \"Apply\" again here, or tick \"Re-apply after boot\" in Options to replay them automatically."</string>
     <string name="options">"Options"</string>
     <string name="opt_apn">"APN profiles (Internet, IMS, MMS, XCAP) from CARRIER_DB (%1$d carriers)"</string>
+    <string name="opt_apn_gsma">"Standard 3GPP \"ims\" APN (IPV4V6, 4G/5G/Wi-Fi)"</string>
     <string name="opt_vonr">"VoNR (5G calling)"</string>
     <string name="opt_sa">"5G (NSA / SA + NR signal thresholds)"</string>
     <string name="opt_vowifi">"VoWiFi (Wi-Fi Calling + status bar icon)"</string>
     <string name="opt_boot">"Re-apply after boot"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"Not in CARRIER_DB (factory Pixel APN kept)"</string>
+    <string name="sim_carrier_db_none">"Not in CARRIER_DB — GSMA Profile #4 / #6 (factory Internet APN kept)"</string>
     <string name="sim_google_certified">"Google-certified carrier (stock Pixel profile)"</string>
     <string name="options_note">"After changing options, flip the SIM switch again to write them."</string>
     <string name="toggling_on">"Enabling sub %1$d …"</string>

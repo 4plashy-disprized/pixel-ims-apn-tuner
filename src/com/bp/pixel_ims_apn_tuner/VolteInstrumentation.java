@@ -126,7 +126,7 @@ public class VolteInstrumentation extends Instrumentation {
                                     wfcRoaming, vt, ut, crossSim, allowApn, ltePlus,
                                     s26UaArg, evsArg, ussdImsArg,
                                     baseVolte, baseVowifi, baseUssdIms, baseCrossSim,
-                                    waitIms, plmnArg, shannonArg);
+                                    waitIms, plmnArg, shannonArg, false);
                             msg = wr.msg;
                             ok = true;
                             out.putString("result", "ok:" + msg);
@@ -293,7 +293,8 @@ public class VolteInstrumentation extends Instrumentation {
                     WorkResult wr = work("on", sub, resolvedSlot, volte, vonr, sa, vowifi, apn,
                             wfcRoaming, vt, ut, crossSim, allowApn, ltePlus,
                             s26UaArg, evsArg, ussdImsArg,
-                            baseVolte, baseVowifi, baseUssdIms, baseCrossSim, true, "", "");
+                            baseVolte, baseVowifi, baseUssdIms, baseCrossSim,
+                            true, "", "", bootOnly);
                     if (summary.length() > 0) summary.append('\n');
                     summary.append(label).append(": ").append(wr.msg);
                 } catch (Throwable t) {
@@ -415,7 +416,8 @@ public class VolteInstrumentation extends Instrumentation {
                             String s26UaArg, String evsArg, String ussdImsArg,
                             boolean baseVolte, boolean baseVowifi, boolean baseUssdIms,
                             boolean baseCrossSim,
-                            boolean waitIms, String plmnArg, String shannonArg) throws Exception {
+                            boolean waitIms, String plmnArg, String shannonArg,
+                            boolean bootReapply) throws Exception {
         try {
             HiddenApiBypass.addHiddenApiExemptions("L");
         } catch (Throwable t) {
@@ -503,13 +505,24 @@ public class VolteInstrumentation extends Instrumentation {
                 ltePlus    = bl.ltePlus    || ltePlus;
                 allowApn   = bl.allowApn   || allowApn;
             }
-            if (want && apn && entry != null) {
-                ApnProvisioner.Result r = ApnProvisioner.provision(ctx, subId, entry);
-                if (r.provisioned) {
-                    apnSummary = " · APN " + entry.mnoName + " (" + r.totalCount + " APNs, " + entry.ratMode + ")";
+            if (entry != null) {
+                if (want && apn) {
+                    ApnProvisioner.Result r = ApnProvisioner.provision(ctx, subId, entry);
+                    if (r.provisioned) {
+                        apnSummary = " · APN " + entry.mnoName + " (" + r.totalCount + " APNs, " + entry.ratMode + ")";
+                    }
+                } else if (!want) {
+                    ApnProvisioner.restoreDefaultApns(ctx, subId);
                 }
-            } else if (!want && entry != null) {
-                ApnProvisioner.restoreDefaultApns(ctx, subId);
+            } else if (!inGoogle) {
+                if (want && apn) {
+                    ApnProvisioner.Result r = ApnProvisioner.provisionGsmaImsApn(ctx, prefs, subId, plmn, vowifi);
+                    if (r.provisioned) {
+                        apnSummary = " · APN " + r.summary;
+                    }
+                } else if (!want || !bootReapply) {
+                    ApnProvisioner.removeGsmaImsApn(ctx, prefs, subId, plmn);
+                }
             }
 
             // 3. CarrierConfig override (try persistent=true first, fall back to persistent=false)
@@ -575,9 +588,9 @@ public class VolteInstrumentation extends Instrumentation {
                             .putBoolean(Config.keyCrossSim(subId), crossSim)
                             .putBoolean(Config.keyLtePlus(subId), ltePlus)
                             .putBoolean(Config.keyAllowApn(subId), allowApn);
-                    if (entry == null) {
+                    if (inGoogle) {
                         ed.remove(Config.keyApn(subId));
-                    } else if (apn || !prefs.contains(Config.keyApn(subId))) {
+                    } else if (!bootReapply || apn || !prefs.contains(Config.keyApn(subId))) {
                         ed.putBoolean(Config.keyApn(subId), apn);
                     }
                     ed.apply();

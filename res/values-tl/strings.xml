@@ -35,12 +35,13 @@
     <string name="daily_body">"1. Siguraduhing ipinapakita ng ADB channel sa ibaba ang \"Handa na\" (kung hindi available, karaniwang naka-off ang Wi-Fi o wireless debugging).\n2. Sa bawat SIM card, piliin ang gustong mga opsyon (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) — awtomatikong pinupunan ang mga default mula sa CARRIER_DB o profile ng system.\n3. I-tap ang \"Ilapat\" upang isulat ang mga ito sa SIM na iyon, o \"I-reset\" upang ibalik ang profile ng system.\n4. Mawawala ang mga override ng CarrierConfig pagkatapos mag-reboot — i-tap muli ang \"Ilapat\" dito, o lagyan ng tsek ang \"Ilapat muli pagkatapos mag-boot\" sa Mga Opsyon upang awtomatikong ulitin."</string>
     <string name="options">"Mga Opsyon"</string>
     <string name="opt_apn">"Mga profile ng APN (Internet, IMS, MMS, XCAP) mula sa CARRIER_DB (%1$d carrier)"</string>
+    <string name="opt_apn_gsma">"Karaniwang 3GPP \"ims\" APN (IPV4V6, 4G/5G/Wi-Fi)"</string>
     <string name="opt_vonr">"VoNR (5G na tawag)"</string>
     <string name="opt_sa">"5G (NSA / SA + mga threshold ng NR signal)"</string>
     <string name="opt_vowifi">"VoWiFi (Wi-Fi Calling + icon sa status bar)"</string>
     <string name="opt_boot">"Ilapat muli pagkatapos mag-boot"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"Wala sa CARRIER_DB (pinanatili ang factory APN ng Pixel)"</string>
+    <string name="sim_carrier_db_none">"Wala sa CARRIER_DB — GSMA Profile #4 / #6 (pinanatili ang Internet APN)"</string>
     <string name="sim_google_certified">"Sertipikado ng Google (factory Pixel profile)"</string>
     <string name="options_note">"Pagkatapos baguhin ang mga opsyon, i-tap ang Ilapat upang isulat ang mga ito."</string>
     <string name="toggling_on">"Ini-enable ang sub %1$d …"</string>

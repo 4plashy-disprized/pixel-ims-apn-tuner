@@ -35,12 +35,13 @@
     <string name="daily_body">"1. Пераканайцеся, што канал ADB ніжэй паказвае «Гатова» (калі недаступны — звычайна выключаны Wi-Fi або адладка па Wi-Fi).\n2. У картцы кожнай SIM адзначце патрэбныя параметры (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN) — значэнні па змаўчанні падцягваюцца з CARRIER_DB або сістэмнага профілю.\n3. Націсніце «Ужыць», каб запісаць іх для гэтай SIM, або «Скінуць», каб вярнуць сістэмны профіль.\n4. Пасля перазагрузкі перавызначэнні CarrierConfig скідаюцца — націсніце «Ужыць» зноў або адзначце «Прымяняць пасля загрузкі» ў «Параметрах» для аўтаматычнага паўтору."</string>
     <string name="options">"Параметры"</string>
     <string name="opt_apn">"Профілі APN (Internet, IMS, MMS, XCAP) з CARRIER_DB (%1$d аператараў)"</string>
+    <string name="opt_apn_gsma">"Стандартны 3GPP APN «ims» (IPV4V6, 4G/5G/Wi-Fi)"</string>
     <string name="opt_vonr">"VoNR (званкі 5G)"</string>
     <string name="opt_sa">"5G (NSA / SA + парогі сігналу NR)"</string>
     <string name="opt_vowifi">"VoWiFi (званкі па Wi-Fi + значок)"</string>
     <string name="opt_boot">"Прымяняць пасля загрузкі"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"Няма ў CARRIER_DB (выкарыстоўваецца заводскі APN Pixel)"</string>
+    <string name="sim_carrier_db_none">"Няма ў CARRIER_DB — профіль GSMA #4 / #6 (заводскі інтэрнэт-APN захаваны)"</string>
     <string name="sim_google_certified">"Сертыфікаваны Google (заводскі профіль Pixel)"</string>
     <string name="options_note">"Пасля змены параметраў зноў пераключыце SIM, каб запісаць іх."</string>
     <string name="toggling_on">"Уключэнне sub %1$d …"</string>

@@ -35,12 +35,13 @@
     <string name="daily_body">"1. Comprueba que el canal ADB de abajo muestra «Listo» (si no está disponible, suele estar apagado el Wi-Fi o la depuración inalámbrica).\n2. En cada tarjeta SIM, marca las opciones deseadas (VoLTE, VoWiFi, VoNR, 5G NSA/SA, APN); los valores predeterminados se cargan desde CARRIER_DB o el perfil del sistema.\n3. Pulsa «Aplicar» para guardarlos en esa SIM, o «Restablecer» para volver al perfil del sistema.\n4. Tras reiniciar se pierden los ajustes de CarrierConfig: vuelve a pulsar «Aplicar» o marca «Volver a aplicar al arrancar» en Opciones para hacerlo automáticamente."</string>
     <string name="options">"Opciones"</string>
     <string name="opt_apn">"Perfiles APN (Internet, IMS, MMS, XCAP) desde CARRIER_DB (%1$d operadores)"</string>
+    <string name="opt_apn_gsma">"APN 3GPP estándar «ims» (IPV4V6, 4G/5G/Wi-Fi)"</string>
     <string name="opt_vonr">"VoNR (llamadas 5G)"</string>
     <string name="opt_sa">"5G (NSA / SA + umbrales de señal NR)"</string>
     <string name="opt_vowifi">"VoWiFi (llamadas Wi-Fi + icono)"</string>
     <string name="opt_boot">"Volver a aplicar al arrancar"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB: %1$s (%2$s) · %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"No está en CARRIER_DB (se mantiene el APN de fábrica)"</string>
+    <string name="sim_carrier_db_none">"No está en CARRIER_DB — Perfil GSMA #4 / #6 (APN de Internet de fábrica mantenido)"</string>
     <string name="sim_google_certified">"Certificado por Google (perfil Pixel de fábrica)"</string>
     <string name="options_note">"Tras cambiar las opciones, vuelve a accionar el interruptor de la SIM para aplicarlas."</string>
     <string name="toggling_on">"Activando sub %1$d …"</string>

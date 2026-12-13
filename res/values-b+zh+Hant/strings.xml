@@ -35,12 +35,13 @@
     <string name="daily_body">"1. 確認下方「ADB 通道」顯示「已就緒」（若顯示無法使用，多半是 Wi-Fi 或無線偵錯沒開）。\n2. 在每張 SIM 卡卡片中勾選需要的選項（VoLTE、VoWiFi、VoNR、5G NSA/SA、APN），預設值會自動從 CARRIER_DB 或系統設定檔讀取。\n3. 點擊「套用」寫入該 SIM 卡，或點擊「重設」還原為系統設定檔。\n4. 手機重新開機後 CarrierConfig 覆寫會失效——回到本頁再次點擊「套用」，或在「選項」中勾選「開機後自動重新套用」以自動重新套用。"</string>
     <string name="options">"選項"</string>
     <string name="opt_apn">"來自 CARRIER_DB 的 APN 設定檔（Internet、IMS、MMS、XCAP，%1$d 家電信業者）"</string>
+    <string name="opt_apn_gsma">"標準 3GPP \"ims\" APN（IPV4V6，4G/5G/Wi-Fi）"</string>
     <string name="opt_vonr">"VoNR（5G 通話）"</string>
     <string name="opt_sa">"5G（NSA / SA + NR 訊號閾值）"</string>
     <string name="opt_vowifi">"VoWiFi（Wi-Fi 通話 + 狀態列圖示）"</string>
     <string name="opt_boot">"開機後自動重新套用"</string>
     <string name="sim_carrier_db_match">"CARRIER_DB：%1$s（%2$s）· %3$s / %4$s"</string>
-    <string name="sim_carrier_db_none">"不在 CARRIER_DB 中（保留 Pixel 預設 APN）"</string>
+    <string name="sim_carrier_db_none">"不在 CARRIER_DB 中 — GSMA 設定檔 #4 / #6（保留預設上網 APN）"</string>
     <string name="sim_google_certified">"Google 官方認證電信商（使用 Pixel 原廠設定檔）"</string>
     <string name="options_note">"變更選項後，需要重新切換一次 SIM 的開關才會寫入。"</string>
     <string name="toggling_on">"開啟 sub %1$d …"</string>

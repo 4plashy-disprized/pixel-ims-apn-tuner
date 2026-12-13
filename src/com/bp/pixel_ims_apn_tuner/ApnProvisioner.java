@@ -3,21 +3,25 @@ package com.bp.pixel_ims_apn_tuner;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.util.Log;
+
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Provisions persistent APN profiles (Internet, IMS, MMS, XCAP, DUN, etc.) from CARRIER_DB
- * in content://telephony/carriers using the delegated shell identity (WRITE_APN_SETTINGS)
- * inside VolteInstrumentation, and restores factory APNs on reset.
+ * or optional standard 3GPP `ims` APN (GSMA Profile #4 / #6 fallback) in content://telephony/carriers
+ * using the delegated shell identity (WRITE_APN_SETTINGS) inside VolteInstrumentation.
  */
 public final class ApnProvisioner {
 
     private static final Uri CARRIERS_URI = Uri.parse("content://telephony/carriers");
+    public static final String GSMA_IMS_APN_NAME = "IMS (GSMA)";
 
     public static final class Result {
         public final boolean provisioned;
@@ -83,6 +87,292 @@ public final class ApnProvisioner {
         } catch (Throwable t) {
             Log.w(VolteInstrumentation.TAG, "restoreDefaultApns failed (non-fatal)", t);
         }
+    }
+
+    /**
+     * Provisions a standard 3GPP well-known `ims` APN (`IPV4V6`, 4G/5G + optional IWLAN bitmasks
+     * per GSMA PRD TS.32 Profile #4 / #6) for unknown uncertified SIMs (`entry == null`),
+     * inheriting any active MVNO match rule from the SIM's existing Internet APN without touching
+     * Internet / MMS / XCAP APNs or preferred-APN selection.
+     */
+    public static Result provisionGsmaImsApn(Context ctx, SharedPreferences prefs,
+                                             int subId, String plmn, boolean vowifi) {
+        String digits = plmn == null ? "" : plmn.trim();
+        if (digits.length() < 5 || digits.length() > 6) {
+            return new Result(false, -1, -1, 0, "invalid PLMN");
+        }
+        for (int i = 0; i < digits.length(); i++) {
+            if (!Character.isDigit(digits.charAt(i))) {
+                return new Result(false, -1, -1, 0, "invalid PLMN");
+            }
+        }
+        String mcc = digits.substring(0, 3);
+        String mnc = digits.substring(3);
+
+        ContentResolver cr = ctx.getContentResolver();
+        SchemaFlags flags = probeSchema(cr);
+        int imsNetmask = vowifi ? CarrierDb.IMS_LTE_WIFI_NETMASK : CarrierDb.IMS_LTE_ONLY_NETMASK;
+        int imsBearermask = vowifi ? CarrierDb.IMS_LTE_WIFI_BEARERMASK : CarrierDb.IMS_LTE_ONLY_BEARERMASK;
+        String modeLabel = vowifi ? "LTE_WIFI" : "LTE_ONLY";
+
+        long gsmaRowId = -1L;
+        JSONObject existingStockIms = null;
+        String mvnoType = "";
+        String mvnoMatchData = "";
+
+        // 1. Inspect SIM-filtered APNs first (Android 12–17+) so MVNO matching matches DataProfileManager
+        boolean scannedFiltered = false;
+        if (subId > 0) {
+            Uri filteredUri = Uri.parse("content://telephony/carriers/sim_apn_list/filtered/subId/" + subId);
+            try (Cursor c = cr.query(filteredUri, null, null, null, "_id ASC")) {
+                if (c != null && c.getCount() > 0) {
+                    scannedFiltered = true;
+                    while (c.moveToNext()) {
+                        long rowId = getLongCol(c, "_id", -1L);
+                        String rowName = getStrCol(c, "name");
+                        String rowType = getStrCol(c, "type");
+                        boolean hasIms = hasApnTypeToken(rowType, "ims");
+                        boolean hasDefault = hasApnTypeToken(rowType, "default");
+                        if (!hasIms && flags.hasMvnoColumns && mvnoType.isEmpty()) {
+                            String mt = getStrCol(c, "mvno_type").trim();
+                            String md = getStrCol(c, "mvno_match_data").trim();
+                            if (!mt.isEmpty() && !md.isEmpty()) {
+                                mvnoType = mt;
+                                mvnoMatchData = md;
+                            }
+                        }
+                        if (hasIms && !hasDefault && rowId > 0) {
+                            if (GSMA_IMS_APN_NAME.equals(rowName)) {
+                                if (gsmaRowId < 0) gsmaRowId = rowId;
+                            } else if (existingStockIms == null) {
+                                existingStockIms = snapshotImsRow(c, flags);
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(VolteInstrumentation.TAG, "sim_apn_list query failed, falling back to CARRIERS_URI", t);
+            }
+        }
+
+        // 2. Fallback to direct numeric query when subId <= 0 or sim_apn_list returned empty
+        if (!scannedFiltered) {
+            String where = flags.hasMvnoColumns
+                    ? "numeric=? AND (mvno_type IS NULL OR mvno_type='')"
+                    : "numeric=?";
+            try (Cursor c = cr.query(CARRIERS_URI, null, where, new String[] { digits }, "_id ASC")) {
+                if (c != null) {
+                    while (c.moveToNext()) {
+                        long rowId = getLongCol(c, "_id", -1L);
+                        String rowName = getStrCol(c, "name");
+                        String rowType = getStrCol(c, "type");
+                        if (hasApnTypeToken(rowType, "ims") && !hasApnTypeToken(rowType, "default") && rowId > 0) {
+                            if (GSMA_IMS_APN_NAME.equals(rowName)) {
+                                if (gsmaRowId < 0) gsmaRowId = rowId;
+                            } else if (existingStockIms == null) {
+                                existingStockIms = snapshotImsRow(c, flags);
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(VolteInstrumentation.TAG, "Direct GSMA IMS APN scan failed", t);
+            }
+        }
+
+        // 3a. Upgrade existing dedicated carrier IMS row in-place (with snapshot for clean Reset)
+        if (existingStockIms != null) {
+            long stockId = existingStockIms.optLong("_id", -1L);
+            if (stockId > 0) {
+                if (prefs != null && subId > 0 && !prefs.contains(Config.keyOrigGsmaImsApn(subId))) {
+                    prefs.edit().putString(Config.keyOrigGsmaImsApn(subId), existingStockIms.toString()).apply();
+                }
+                ContentValues cv = new ContentValues();
+                cv.put("protocol", "IPV4V6");
+                cv.put("roaming_protocol", "IPV4V6");
+                cv.put("carrier_enabled", 1);
+                cv.put("bearer", 0);
+                cv.put("bearer_bitmask", imsBearermask);
+                cv.put("network_type_bitmask", imsNetmask);
+                if (flags.hasLingeringBitmask) {
+                    cv.put("lingering_network_type_bitmask", imsNetmask);
+                }
+                if (flags.hasInfrastructureBitmask) {
+                    cv.put("infrastructure_bitmask", 3);
+                }
+                cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(stockId) });
+                if (gsmaRowId > 0 && gsmaRowId != stockId) {
+                    cr.delete(CARRIERS_URI, "_id=?", new String[] { String.valueOf(gsmaRowId) });
+                }
+                String summary = "GSMA (" + modeLabel + ", updated ims id=" + stockId + ")";
+                Log.i(VolteInstrumentation.TAG, "GSMA IMS APN updated: " + summary);
+                return new Result(true, -1L, stockId, 1, summary);
+            }
+        }
+
+        // 3b. Insert or update standalone GSMA 3GPP `ims` APN row without touching Internet/MMS APNs
+        ContentValues cv = new ContentValues();
+        cv.put("name", GSMA_IMS_APN_NAME);
+        cv.put("numeric", digits);
+        cv.put("mcc", mcc);
+        cv.put("mnc", mnc);
+        cv.put("apn", "ims");
+        cv.put("user", "");
+        cv.put("password", "");
+        cv.put("proxy", "");
+        cv.put("port", "");
+        cv.put("mmsc", "");
+        cv.put("mmsproxy", "");
+        cv.put("mmsport", "");
+        cv.put("mtu", 0);
+        if (flags.hasMtuV4) cv.put("mtu_v4", 0);
+        if (flags.hasMtuV6) cv.put("mtu_v6", 0);
+        if (flags.hasMvnoColumns) {
+            cv.put("mvno_type", mvnoType);
+            cv.put("mvno_match_data", mvnoMatchData);
+        }
+        cv.put("type", "ims");
+        cv.put("protocol", "IPV4V6");
+        cv.put("roaming_protocol", "IPV4V6");
+        cv.put("authtype", -1);
+        cv.put("carrier_enabled", 1);
+        cv.put("bearer", 0);
+        cv.put("bearer_bitmask", imsBearermask);
+        cv.put("network_type_bitmask", imsNetmask);
+        cv.put("sub_id", subId);
+        cv.put("edited", 1);
+        cv.put("user_visible", 1);
+        cv.put("user_editable", 1);
+        cv.put("owned_by", 1);
+        if (flags.hasLingeringBitmask) {
+            cv.put("lingering_network_type_bitmask", imsNetmask);
+        }
+        if (flags.hasInfrastructureBitmask) {
+            cv.put("infrastructure_bitmask", 3);
+        }
+
+        long finalId = -1L;
+        if (gsmaRowId > 0) {
+            cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(gsmaRowId) });
+            finalId = gsmaRowId;
+        } else {
+            Uri inserted = cr.insert(CARRIERS_URI, cv);
+            if (inserted != null) {
+                try {
+                    finalId = Long.parseLong(inserted.getLastPathSegment());
+                } catch (Throwable ignored) {}
+            }
+            if (finalId <= 0) {
+                List<Long> check = queryIds(cr, "numeric=? AND name=? AND LOWER(type)='ims'",
+                        new String[] { digits, GSMA_IMS_APN_NAME });
+                if (!check.isEmpty()) finalId = check.get(0);
+            }
+        }
+        String summary = "GSMA (" + modeLabel + ", ims)";
+        Log.i(VolteInstrumentation.TAG, "GSMA IMS APN provisioned: " + summary + " id=" + finalId);
+        return new Result(finalId > 0, -1L, finalId, finalId > 0 ? 1 : 0, summary);
+    }
+
+    /**
+     * Surgically removes the synthesized `IMS (GSMA)` row or restores a pre-existing dedicated
+     * `ims` row from its saved snapshot, never calling `carriers/restore` so any custom Internet
+     * or MMS APNs created by the user on unknown carriers remain intact.
+     */
+    public static void removeGsmaImsApn(Context ctx, SharedPreferences prefs, int subId, String plmn) {
+        ContentResolver cr = ctx.getContentResolver();
+        SchemaFlags flags = probeSchema(cr);
+        if (prefs != null && subId > 0) {
+            String snap = prefs.getString(Config.keyOrigGsmaImsApn(subId), null);
+            if (snap != null && !snap.isEmpty()) {
+                try {
+                    JSONObject obj = new JSONObject(snap);
+                    long origId = obj.optLong("_id", -1L);
+                    if (origId > 0) {
+                        ContentValues cv = new ContentValues();
+                        if (obj.has("protocol")) cv.put("protocol", obj.optString("protocol", "IPV4V6"));
+                        if (obj.has("roaming_protocol")) cv.put("roaming_protocol", obj.optString("roaming_protocol", "IPV4V6"));
+                        if (obj.has("carrier_enabled")) cv.put("carrier_enabled", obj.optInt("carrier_enabled", 1));
+                        if (obj.has("bearer")) cv.put("bearer", obj.optInt("bearer", 0));
+                        if (obj.has("bearer_bitmask")) cv.put("bearer_bitmask", obj.optInt("bearer_bitmask", 0));
+                        if (obj.has("network_type_bitmask")) cv.put("network_type_bitmask", obj.optInt("network_type_bitmask", 0));
+                        if (flags.hasLingeringBitmask && obj.has("lingering_network_type_bitmask")) {
+                            cv.put("lingering_network_type_bitmask", obj.optInt("lingering_network_type_bitmask", 0));
+                        }
+                        if (obj.has("edited")) cv.put("edited", obj.optInt("edited", 0));
+                        cr.update(CARRIERS_URI, cv,
+                                "_id=? AND LOWER(type) LIKE '%ims%' AND LOWER(type) NOT LIKE '%default%'",
+                                new String[] { String.valueOf(origId) });
+                    }
+                } catch (Throwable t) {
+                    Log.w(VolteInstrumentation.TAG, "Failed to restore snapshotted IMS APN", t);
+                } finally {
+                    prefs.edit().remove(Config.keyOrigGsmaImsApn(subId)).apply();
+                }
+            }
+        }
+        try {
+            String digits = plmn == null ? "" : plmn.trim();
+            if (!digits.isEmpty()) {
+                cr.delete(CARRIERS_URI, "numeric=? AND name=? AND LOWER(type)='ims'",
+                        new String[] { digits, GSMA_IMS_APN_NAME });
+            } else if (subId > 0) {
+                cr.delete(CARRIERS_URI, "sub_id=? AND name=? AND LOWER(type)='ims'",
+                        new String[] { String.valueOf(subId), GSMA_IMS_APN_NAME });
+            }
+        } catch (Throwable t) {
+            Log.w(VolteInstrumentation.TAG, "removeGsmaImsApn failed (non-fatal)", t);
+        }
+    }
+
+    private static boolean hasApnTypeToken(String typeList, String targetToken) {
+        if (typeList == null || typeList.isEmpty()) return false;
+        int start = 0;
+        int len = typeList.length();
+        while (start <= len) {
+            int comma = typeList.indexOf(',', start);
+            String tok = (comma < 0 ? typeList.substring(start) : typeList.substring(start, comma)).trim();
+            if (tok.equalsIgnoreCase(targetToken)) return true;
+            if (comma < 0) break;
+            start = comma + 1;
+        }
+        return false;
+    }
+
+    private static String getStrCol(Cursor c, String col) {
+        int idx = c.getColumnIndex(col);
+        if (idx < 0 || c.isNull(idx)) return "";
+        String v = c.getString(idx);
+        return v == null ? "" : v;
+    }
+
+    private static long getLongCol(Cursor c, String col, long def) {
+        int idx = c.getColumnIndex(col);
+        if (idx < 0 || c.isNull(idx)) return def;
+        try { return c.getLong(idx); } catch (Throwable ignored) { return def; }
+    }
+
+    private static int getIntCol(Cursor c, String col, int def) {
+        int idx = c.getColumnIndex(col);
+        if (idx < 0 || c.isNull(idx)) return def;
+        try { return c.getInt(idx); } catch (Throwable ignored) { return def; }
+    }
+
+    private static JSONObject snapshotImsRow(Cursor c, SchemaFlags flags) {
+        JSONObject obj = new JSONObject();
+        try {
+            obj.put("_id", getLongCol(c, "_id", -1L));
+            obj.put("protocol", getStrCol(c, "protocol"));
+            obj.put("roaming_protocol", getStrCol(c, "roaming_protocol"));
+            obj.put("carrier_enabled", getIntCol(c, "carrier_enabled", 1));
+            obj.put("bearer", getIntCol(c, "bearer", 0));
+            obj.put("bearer_bitmask", getIntCol(c, "bearer_bitmask", 0));
+            obj.put("network_type_bitmask", getIntCol(c, "network_type_bitmask", 0));
+            if (flags.hasLingeringBitmask) {
+                obj.put("lingering_network_type_bitmask", getIntCol(c, "lingering_network_type_bitmask", 0));
+            }
+            obj.put("edited", getIntCol(c, "edited", 0));
+        } catch (Throwable ignored) {}
+        return obj;
     }
 
     private static final class SchemaFlags {

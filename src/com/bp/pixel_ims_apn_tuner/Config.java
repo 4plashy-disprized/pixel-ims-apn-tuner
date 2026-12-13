@@ -72,6 +72,7 @@ public final class Config {
     public static String keyOrigEndcOff(int subId)    { return "orig_endc_off_" + subId; }
     public static String keyOrigRilCaOff(int subId)   { return "orig_ril_ca_off_" + subId; }
     public static String keyOrigAutoDataSw(int subId) { return "orig_auto_data_sw_" + subId; }
+    public static String keyOrigGsmaImsApn(int subId) { return "orig_gsma_ims_apn_" + subId; }
 
     // Per-slot monotonic elapsedRealtime timestamp of the last resetIms() call
     public static String keyLastImsResetElapsed(int slot) { return "last_ims_reset_elapsed_" + slot; }
@@ -390,6 +391,7 @@ public final class Config {
                 .remove(keyOrigEndcOff(subId))
                 .remove(keyOrigRilCaOff(subId))
                 .remove(keyOrigAutoDataSw(subId))
+                .remove(keyOrigGsmaImsApn(subId))
                 .apply();
     }
 
@@ -719,14 +721,16 @@ public final class Config {
     /**
      * Resolves RFC 3312 voice QoS precondition support (`imsvoice.voice_qos_precondition_supported_bool`)
      * across Pixel 6–10 (`ShannonImsService` `AIMS_QOS_PRECONDITION_ENABLED_FOR_MEDIA`) and Pixel 11+
-     * (`com.android.imsstack`). Keep `true` whenever the carrier's IMS core uses preconditions on
-     * cellular (`qos_lte` / `use_precondition`) or on Wi-Fi (`qos_wifi` / `wifi_precondition_enabled`):
-     * both stacks natively mark local `IWLAN` QoS satisfied (`a=curr:qos local sendrecv`) on outgoing
-     * Wi-Fi calls while advertising `Supported: precondition` so incoming `Require: precondition`
+     * (`com.android.imsstack`). When `entry == null` (unknown carrier fallback), defaults to `true`
+     * per GSMA PRD TS.32 Profile #4 / #6 (`VxLTE1.13 = Activate`) and Samsung `TS32_DEFAULT`
+     * (`use_precondition = true`). For `CARRIER_DB` entries, keeps `true` whenever the carrier's
+     * IMS core uses preconditions on cellular (`qos_lte`) or on Wi-Fi (`qos_wifi`): both stacks
+     * natively mark local `IWLAN` QoS satisfied (`a=curr:qos local sendrecv`) on outgoing Wi-Fi
+     * calls while advertising `Supported: precondition` so incoming `Require: precondition`
      * VoWiFi `INVITE`s are accepted instead of rejected with `SIP 420 Bad Extension`.
      */
     public static boolean resolveVoiceQosPrecond(CarrierDb.Entry entry, boolean vowifi) {
-        if (entry == null) return false;
+        if (entry == null) return true;
         return entry.qosPrecondLte || (vowifi && entry.qosPrecondWifi);
     }
 
@@ -1050,6 +1054,8 @@ public final class Config {
                 if (entry.imsSpec != null && !inGoogle) {
                     applyImsSpec(b, entry.imsSpec, shannonIms, vowifi, sa || vonr);
                 }
+            } else if (!inGoogle) {
+                applyGsmaProfile4Ims(b, shannonIms, vowifi, sa || vonr);
             }
 
             // USSD over IMS (3GPP USSI) with automatic 3G/2G CS fallback:
@@ -1100,6 +1106,8 @@ public final class Config {
                         b.putIntArray("imsss.ut_terminal_based_services_int_array", TERMINAL_BASED_SS_OIR_ONLY);
                         b.putInt("imsss.terminal_based_call_waiting_sync_type_int", 0);
                     }
+                } else if (!inGoogle) {
+                    b.putBoolean("imsss.ut_supported_when_roaming_bool", true);
                 }
             }
         }
@@ -1170,12 +1178,55 @@ public final class Config {
             b.putBoolean("show_wifi_calling_icon_in_status_bar_bool", true);
 
             // Per-carrier Samsung S26 ePDG / IKEv2 stabilization (`epdg_apns_conf.xml`),
-            // applied only when Google CarrierSettings does not already certify VoWiFi for this SIM.
+            // or GSMA PRD TS.32 Profile #6 fallback (18h rekey, NAT-T 20s, DPD 120s, MODP 2048–4096)
+            // for unknown uncertified SIMs when Google CarrierSettings does not already certify VoWiFi.
             if (!baseVowifi && entry != null && entry.iwlanSpec != null && entry.iwlanSpec.hasAny()) {
                 applyIwlanSpec(b, entry.iwlanSpec);
+            } else if (!baseVowifi && entry == null && !inGoogle) {
+                applyGsmaProfile6Iwlan(b);
             }
         }
         return b;
+    }
+
+    /**
+     * Applies GSMA PRD TS.32 Profile #4 / Samsung `TS32_DEFAULT` IMS fallback settings for unknown
+     * uncertified SIMs (`entry == null && !inGoogle`) across Pixel 6–10 (`ShannonImsService`) and
+     * Pixel 11+ (`com.android.imsstack`).
+     */
+    private static void applyGsmaProfile4Ims(PersistableBundle b, boolean shannonIms,
+                                             boolean vowifi, boolean nrEnabled) {
+        if (shannonIms) {
+            // TS32_DEFAULT: use_usim_on_invalid_isim = true / block_regi_on_invalid_isim = false
+            b.putBoolean("vendor.ims.carrier_skip_check_isim_domain_for_block_ims_regi_bool", true);
+        } else {
+            b.putBoolean("ims.gruu_enabled_bool", true);
+            if (nrEnabled) {
+                b.putIntArray("imsemergency.emergency_over_ims_supported_rats_int_array",
+                        vowifi ? new int[] { 6, 3, 5 } : new int[] { 6, 3 });
+            }
+        }
+        // GSMA TS.32 VxLTE1.08–1.12 & TS32_DEFAULT SIP transaction, ringing, and retry timers
+        b.putInt("imsvoice.ringing_timer_millis_int", 90000);
+        b.putInt("imsvoice.ringback_timer_millis_int", 90000);
+        b.putInt("ims.sip_timer_t1_millis_int", 2000);
+        b.putInt("ims.sip_timer_t2_millis_int", 16000);
+        b.putInt("ims.sip_timer_t4_millis_int", 17000);
+        b.putInt("ims.registration_retry_base_timer_millis_int", 30000);
+        b.putInt("ims.registration_retry_max_timer_millis_int", 1800000);
+    }
+
+    /**
+     * Applies GSMA PRD TS.32 Profile #6 (`Voice & SMS over WiFi`) ePDG / IKEv2 fallback timers
+     * (`VxLTE1.24 = 18h` rekey, `VxLTE1.25 = 20s` NAT-T keep-alive, `VoWiFi 3.03 = 120s` DPD,
+     * and MODP 2048/3072/4096/1024/1536 DH groups, keeping standard PLMN-derived 3GPP ePDG FQDN).
+     */
+    private static void applyGsmaProfile6Iwlan(PersistableBundle b) {
+        b.putIntArray("iwlan.diffie_hellman_groups_int_array", new int[] { 14, 15, 16, 2, 5 });
+        b.putInt("iwlan.ike_rekey_soft_timer_sec_int", 64800);
+        b.putInt("iwlan.ike_rekey_hard_timer_in_sec", 65400);
+        b.putInt("iwlan.natt_keep_alive_timer_sec_int", 20);
+        b.putInt("iwlan.dpd_timer_sec_int", 120);
     }
 
     private static void applyIwlanSpec(PersistableBundle b, CarrierDb.IwlanSpec iw) {
