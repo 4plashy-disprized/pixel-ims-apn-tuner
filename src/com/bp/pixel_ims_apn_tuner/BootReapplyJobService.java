@@ -27,8 +27,9 @@ import java.util.List;
  *   <li>If Wireless Debugging (`adbd`) is stuck after reboot despite `adb_wifi_enabled == 1`,
  *       {@link Adb#check} automatically invokes {@link Adb#recoverWirelessDebugging} to restart
  *       the TLS server on trusted Wi-Fi networks.</li>
- *   <li>On Android 12–13 ({@link ApplyMode#isDetached()}), marks boot as applied before firing
- *       detached `nohup am instrument` so process restart does not cause a reschedule loop.</li>
+ *   <li>Applies synchronously in-place on both Android 12–13 ({@link ShellApplier} via `app_process`)
+ *       and Android 14–17+ ({@link VolteInstrumentation} via `am instrument --no-restart`) without
+ *       killing or restarting {@link MainActivity}.</li>
  * </ul>
  */
 public class BootReapplyJobService extends JobService {
@@ -83,7 +84,9 @@ public class BootReapplyJobService extends JobService {
         final SharedPreferences prefs = Config.prefs(app);
         final boolean optBoot = prefs.getBoolean(Config.K_BOOT, false);
         final boolean forceReapply = Config.isForceReapplyPending(app);
-        if (Config.isBootAlreadyApplied(app) && !forceReapply && !hasPendingSwapWork(app, optBoot)) {
+        final boolean osBuildChanged = Config.isOsBuildChanged(app);
+        if (Config.isBootAlreadyApplied(app) && !forceReapply && !osBuildChanged
+                && !hasPendingSwapWork(app, optBoot)) {
             return false;
         }
         if (!optBoot && !hasForeignOverrideOnActiveSim(app)) {
@@ -94,6 +97,7 @@ public class BootReapplyJobService extends JobService {
         worker = new Thread(new Runnable() {
             @Override public void run() {
                 boolean needsReschedule = false;
+                boolean adbReady = false;
                 try {
                     if (!Adb.isWifiConnected(app)) {
                         Log.d(VolteInstrumentation.TAG, "BootReapplyJobService: Wi-Fi not active yet, rescheduling");
@@ -124,13 +128,14 @@ public class BootReapplyJobService extends JobService {
                     SharedPreferences pp = Config.prefs(app);
                     boolean curOptBoot = pp.getBoolean(Config.K_BOOT, false);
                     boolean curForce = Config.isForceReapplyPending(app);
+                    boolean curOsChanged = Config.isOsBuildChanged(app);
                     List<SubscriptionInfo> toApply = new ArrayList<>();
                     List<SubscriptionInfo> toClean = new ArrayList<>();
                     for (SubscriptionInfo si : activeSims) {
                         int sub = si.getSubscriptionId();
                         Config.Baseline bl = Config.readBaseline(app, sub);
                         boolean wantApply = curOptBoot && pp.getBoolean(Config.keyOn(sub), false)
-                                && (curForce || !bl.hasOverride);
+                                && (curForce || curOsChanged || !bl.hasOverride);
                         if (wantApply) {
                             toApply.add(si);
                         } else if (bl.foreignOverride) {
@@ -140,6 +145,7 @@ public class BootReapplyJobService extends JobService {
 
                     if (toApply.isEmpty() && toClean.isEmpty()) {
                         Config.setForceReapply(app, false);
+                        Config.markOsBuildHandled(app);
                         Config.markBootApplied(app);
                         return;
                     }
@@ -149,8 +155,7 @@ public class BootReapplyJobService extends JobService {
                         trigger = Config.TRIGGER_SWAP;
                     }
 
-                    // Probe local ADB (Adb.exec automatically recovers stuck Wireless Debugging via WRITE_SECURE_SETTINGS)
-                    boolean adbReady = false;
+                    // Probe local ADB (Adb.exec automatically wakes/recovers Wireless Debugging via WRITE_SECURE_SETTINGS)
                     for (int i = 0; i < 3 && !cancelled; i++) {
                         if (!Adb.isWifiConnected(app)) {
                             needsReschedule = true;
@@ -183,19 +188,6 @@ public class BootReapplyJobService extends JobService {
                     if (isCallActive(app)) {
                         Log.i(VolteInstrumentation.TAG, "BootReapplyJobService: call became active, deferring reapply");
                         needsReschedule = true;
-                        return;
-                    }
-
-                    if (ApplyMode.isDetached()) {
-                        // Mark before detached am instrument force-stops our process on Android 12-13
-                        Config.setForceReapply(app, false);
-                        Config.markBootApplied(app);
-                        Broker.Result r = Broker.applyDetachedBatch(app, true);
-                        if (!r.ok && (!toApply.isEmpty() || !toClean.isEmpty())) {
-                            BootReceiver.notifyBoot(app,
-                                    L.s(app, Config.failTitleResForTrigger(trigger)), r.text);
-                        }
-                        needsReschedule = false;
                         return;
                     }
 
@@ -233,7 +225,7 @@ public class BootReapplyJobService extends JobService {
                         }
                         int sub = si.getSubscriptionId();
                         Config.Baseline freshBl = Config.readBaseline(app, sub);
-                        if (!curForce && freshBl.hasOverride && !freshBl.foreignOverride) {
+                        if (!curForce && !curOsChanged && freshBl.hasOverride && !freshBl.foreignOverride) {
                             // Foreground MainActivity already applied this SIM's profile
                             continue;
                         }
@@ -242,8 +234,12 @@ public class BootReapplyJobService extends JobService {
                         if (name == null || name.length() == 0) name = si.getCarrierName();
                         if (name == null || name.length() == 0) name = "sub " + sub;
 
-                        // APNs are already persistent in telephony.db; only replay CarrierConfig on boot/swap
-                        Broker.Result r = Broker.apply(app, sub, slot, true, false);
+                        // On normal boot/swap, APNs are already persistent in telephony.db (`FALSE`).
+                        // When `Build.ID` changed across an OS OTA / dirty flash (`curOsChanged`),
+                        // TelephonyProvider re-imports factory `apns-conf.xml` rows alongside `edited=1`
+                        // rows, so pass `null` to re-provision & deduplicate APNs per `opt_apn_<subId>`.
+                        Boolean bootApnOverride = curOsChanged ? null : Boolean.FALSE;
+                        Broker.Result r = Broker.apply(app, sub, slot, true, bootApnOverride);
                         anyApplied = true;
                         Log.i(VolteInstrumentation.TAG,
                                 "Boot/swap replay sub=" + sub + " -> " + r.ok + " " + r.text);
@@ -255,6 +251,7 @@ public class BootReapplyJobService extends JobService {
 
                     if (allOk) {
                         Config.setForceReapply(app, false);
+                        Config.markOsBuildHandled(app);
                         Config.markBootApplied(app);
                     } else {
                         needsReschedule = true;
@@ -275,7 +272,14 @@ public class BootReapplyJobService extends JobService {
                     Log.e(VolteInstrumentation.TAG, "BootReapplyJobService failed", t);
                     needsReschedule = true;
                 } finally {
-                    Adb.closeIfNotKeepAlive();
+                    boolean canAutoSuspend = adbReady || !needsReschedule;
+                    if (canAutoSuspend && !MainActivity.isActiveInForeground()
+                            && Config.prefs(app).getBoolean(Config.K_AUTO_STOP_ADB, false)) {
+                        Adb.setKeepAlive(false);
+                        Adb.suspendWirelessDebugging(app);
+                    } else {
+                        Adb.closeIfNotKeepAlive();
+                    }
                     jobFinished(params, needsReschedule);
                 }
             }
@@ -294,6 +298,7 @@ public class BootReapplyJobService extends JobService {
         // Reschedule if Wi-Fi dropped before boot/update/swap work finished
         return !Config.isBootAlreadyApplied(app)
                 || Config.isForceReapplyPending(app)
+                || Config.isOsBuildChanged(app)
                 || hasPendingSwapWork(app, optBoot);
     }
 

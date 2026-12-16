@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.bp.pixel_ims_apn_tuner"
-    android:versionCode="10105"
-    android:versionName="1.1.5">
+    android:versionCode="10200"
+    android:versionName="1.2.0">
 
     <!-- Socket & local network permissions required to connect to local loopback ADB & mDNS (Android 12–17) -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -15,10 +15,21 @@
     <!-- Self-granted via local ADB to recover stuck Wireless Debugging (adb_wifi_enabled) after boot -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 
-    <!-- Package visibility for detecting Samsung Shannon IMS (Pixel 6–10) vs AOSP ImsStack (Pixel 11+) -->
+    <!-- Package visibility for detecting carrier config provider, shell permissions, IMS stack, and IWLAN mode across Pixel & non-Pixel devices -->
     <queries>
+        <package android:name="com.android.shell" />
+        <package android:name="com.google.android.carrier" />
         <package android:name="com.shannon.imsservice" />
         <package android:name="com.android.imsstack" />
+        <package android:name="com.google.android.iwlan" />
+        <package android:name="org.codeaurora.ims" />
+        <package android:name="com.qualcomm.qti.ims" />
+        <package android:name="vendor.qti.iwlan" />
+        <package android:name="com.mediatek.ims" />
+        <package android:name="com.mediatek.wfo.impl" />
+        <package android:name="com.sec.imsservice" />
+        <package android:name="com.spreadtrum.ims" />
+        <package android:name="com.unisoc.ims" />
     </queries>
 
     <application

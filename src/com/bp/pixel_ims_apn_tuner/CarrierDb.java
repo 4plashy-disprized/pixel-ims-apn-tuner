@@ -451,6 +451,7 @@ public final class CarrierDb {
         public final AmrSpec amrSpec;
         public final ImsSpec imsSpec;
         public final IwlanSpec iwlanSpec;
+        public final boolean pixelOk;
         public final List<ApnSpec> apns;
 
         Entry(String numeric, String mnoName, String mvnoType, String mvnoMatchData,
@@ -463,6 +464,28 @@ public final class CarrierDb {
               boolean oipFrom, int ringSec, int ringbackSec,
               int sessExp, int minSe, AmrSpec amrSpec,
               ImsSpec imsSpec, IwlanSpec iwlanSpec, List<ApnSpec> apns) {
+            this(numeric, mnoName, mvnoType, mvnoMatchData,
+                    imsName, imsApn, imsIp, ratMode,
+                    inetName, inetApn, inetUser, inetPass,
+                    inetAuth, inetIp, imsUserAgent, hasCustomUa,
+                    evsEnabled, evsSpec, sipMtu,
+                    utSpec, confUri, ect, smsIms,
+                    ussi, qosPrecondLte, qosPrecondWifi,
+                    oipFrom, ringSec, ringbackSec,
+                    sessExp, minSe, amrSpec,
+                    imsSpec, iwlanSpec, false, apns);
+        }
+
+        Entry(String numeric, String mnoName, String mvnoType, String mvnoMatchData,
+              String imsName, String imsApn, String imsIp, String ratMode,
+              String inetName, String inetApn, String inetUser, String inetPass,
+              int inetAuth, String inetIp, String imsUserAgent, boolean hasCustomUa,
+              boolean evsEnabled, EvsSpec evsSpec, int sipMtu,
+              UtSpec utSpec, String confUri, boolean ect, boolean smsIms,
+              boolean ussi, boolean qosPrecondLte, boolean qosPrecondWifi,
+              boolean oipFrom, int ringSec, int ringbackSec,
+              int sessExp, int minSe, AmrSpec amrSpec,
+              ImsSpec imsSpec, IwlanSpec iwlanSpec, boolean pixelOk, List<ApnSpec> apns) {
             this.numeric = numeric;
             this.mcc = numeric.length() >= 3 ? numeric.substring(0, 3) : "";
             this.mnc = numeric.length() > 3 ? numeric.substring(3) : "";
@@ -500,6 +523,7 @@ public final class CarrierDb {
             this.amrSpec = amrSpec != null ? amrSpec : DEFAULT_AMR_SPEC;
             this.imsSpec = (imsSpec != null && imsSpec.hasAny()) ? imsSpec : null;
             this.iwlanSpec = (iwlanSpec != null && iwlanSpec.hasAny()) ? iwlanSpec : null;
+            this.pixelOk = pixelOk;
             this.apns = Collections.unmodifiableList(apns);
         }
 
@@ -562,16 +586,18 @@ public final class CarrierDb {
 
     private static volatile Map<String, PlmnBucket> cache;
     private static volatile int cachedProfileCount = 0;
+    private static volatile int cachedPixelProfileCount = 0;
 
     private static Map<String, PlmnBucket> load(Context ctx) {
         Map<String, PlmnBucket> existing = cache;
         if (existing != null) return existing;
 
-        Map<String, PlmnBucket> map = new HashMap<>(512);
+        Map<String, PlmnBucket> map = new HashMap<>(1024);
         int totalProfiles = 0;
+        int pixelProfiles = 0;
         try (InputStream is = ctx.getResources().openRawResource(R.raw.carrier_db);
              BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-            StringBuilder sb = new StringBuilder(131072);
+            StringBuilder sb = new StringBuilder(262144);
             char[] buf = new char[8192];
             int n;
             while ((n = br.read(buf)) > 0) {
@@ -587,7 +613,10 @@ public final class CarrierDb {
 
                 boolean mvnoOnly = obj.optBoolean("mvno_only", false);
                 Entry baseEntry = mvnoOnly ? null : parseEntry(numeric, obj, null, "", "");
-                if (baseEntry != null) totalProfiles++;
+                if (baseEntry != null) {
+                    totalProfiles++;
+                    if (!baseEntry.pixelOk) pixelProfiles++;
+                }
 
                 List<Entry> mvnoList = new ArrayList<>();
                 JSONArray mvArr = obj.optJSONArray("mvnos");
@@ -603,6 +632,7 @@ public final class CarrierDb {
                         Entry mvEntry = parseEntry(numeric, mvObj, inheritFrom, mt, md);
                         mvnoList.add(mvEntry);
                         totalProfiles++;
+                        if (!mvEntry.pixelOk) pixelProfiles++;
                     }
                 }
 
@@ -614,6 +644,7 @@ public final class CarrierDb {
             Log.e(VolteInstrumentation.TAG, "Failed to load CARRIER_DB JSON", t);
         }
         cachedProfileCount = totalProfiles;
+        cachedPixelProfileCount = pixelProfiles;
         cache = map;
         return map;
     }
@@ -740,6 +771,7 @@ public final class CarrierDb {
         IwlanSpec iwlanSpec = obj.has("iwlan_cfg")
                 ? parseIwlanSpec(obj.optJSONObject("iwlan_cfg"))
                 : (parent != null ? parent.iwlanSpec : null);
+        boolean pixelOk = obj.optBoolean("pixel_ok", false);
 
         return new Entry(
                 numeric, mnoName, mvnoType, mvnoMatchData,
@@ -747,7 +779,7 @@ public final class CarrierDb {
                 inetName, inetApn, inetUser, inetPass, inetAuth, inetIp,
                 imsUa, hasCustomUa, evsEnabled, evsSpec, sipMtu,
                 utSpec, confUri, ect, smsIms, ussi, qosPrecondLte, qosPrecondWifi, oipFrom,
-                ringSec, ringbackSec, sessExp, minSe, amrSpec, imsCfgSpec, iwlanSpec, specs);
+                ringSec, ringbackSec, sessExp, minSe, amrSpec, imsCfgSpec, iwlanSpec, pixelOk, specs);
     }
 
     private static ImsSpec parseImsSpec(JSONObject ic) {
@@ -917,6 +949,10 @@ public final class CarrierDb {
     }
 
     public static Entry lookup(Context ctx, int subId, String plmn) {
+        return lookup(ctx, subId, plmn, Config.hasGoogleCarrierSettings(ctx));
+    }
+
+    public static Entry lookup(Context ctx, int subId, String plmn, boolean filterPixelOk) {
         if (plmn == null || plmn.isEmpty()) return null;
         PlmnBucket bucket = load(ctx).get(plmn.trim());
         if (bucket == null) return null;
@@ -938,11 +974,13 @@ public final class CarrierDb {
 
             for (Entry mv : bucket.mvnos) {
                 if (mvnoMatches(mv.mvnoType, mv.mvnoMatchData, spn, gid1, imsi)) {
-                    return mv;
+                    return (filterPixelOk && mv.pixelOk) ? null : mv;
                 }
             }
         }
-        return bucket.baseEntry;
+        Entry base = bucket.baseEntry;
+        if (base == null || (filterPixelOk && base.pixelOk)) return null;
+        return base;
     }
 
     public static Entry lookup(Context ctx, String plmn) {
@@ -995,7 +1033,7 @@ public final class CarrierDb {
 
     public static int count(Context ctx) {
         load(ctx);
-        return cachedProfileCount;
+        return Config.hasGoogleCarrierSettings(ctx) ? cachedPixelProfileCount : cachedProfileCount;
     }
 
     private CarrierDb() {}

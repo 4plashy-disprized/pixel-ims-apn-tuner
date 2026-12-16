@@ -1757,6 +1757,18 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 if "ims" in a.get("type", "").lower() or a.get("apn", "").lower() == "ims"
             ]
 
+        # Fallback to verified Pixel .pb Internet APNs when Samsung apns-conf.xml omits the host
+        # default APN (e.g. secondary regional PLMNs), so mobile data is never guessed as "internet".
+        px_for_apns = get_pixel_status(mccmnc)
+        if not inet_apns and px_for_apns.get("pb_apns"):
+            pb_inet = [
+                a
+                for a in px_for_apns["pb_apns"]
+                if "default" in a.get("type", "").lower() and a.get("apn", "").lower() != "ims"
+            ]
+            if pb_inet:
+                inet_apns = pb_inet
+        has_verified_inet = bool(inet_apns) or bool(ovr.get("inet_apn"))
         ia = inet_apns[0] if inet_apns else {}
         ima = ims_apns[0] if ims_apns else {}
 
@@ -1955,20 +1967,26 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 reasons.append("VOWIFI_MISSING_IN_PIXEL")
 
         included = len(reasons) > 0
+        # Also include verified Samsung S26 profiles (`pixel_ok = True`) for operators already
+        # certified on Google Pixel so non-Pixel devices (which lack Google `CarrierSettings` and
+        # miss ~80% of global `ims` APNs in AOSP `apns-conf.xml`) receive full carrier APN & IMS
+        # support while Pixel devices continue to defer 100% to stock `.pb` profiles.
+        pixel_ok_host = (not included) and (s_volte or s_vowifi) and has_verified_inet
+        px_eff = px if included else {}
         ims_ua = resolve_operator_ims_ua(mccmnc, base_mno, exact_ims_p, s_model, s_build, s_os)
         s_evs, evs_cfg = resolve_operator_evs(exact_ims_p, ims_p, default_prof)
         sip_mtu = resolve_operator_sip_mtu(exact_ims_p, ims_p, default_prof, ims_mtu)
         gs_entry = gs_by_mno.get(base_mno, {})
-        ut_cfg = resolve_operator_ut_cfg(mccmnc, gs_entry, default_gs, px)
+        ut_cfg = resolve_operator_ut_cfg(mccmnc, gs_entry, default_gs, px_eff)
         evs_pt = (evs_cfg or {}).get("payload", 112)
         voice_extras = resolve_operator_voice_extras(
             mccmnc, exact_ims_p, ims_p, default_prof, gs_entry, evs_pt
         )
         ims_cfg = resolve_operator_ims_cfg(
-            mccmnc, exact_ims_p, ims_p, default_prof, px, gs_entry, ps
+            mccmnc, exact_ims_p, ims_p, default_prof, px_eff, gs_entry, ps
         )
         iwlan_cfg = resolve_operator_iwlan_cfg(
-            mccmnc, base_mno, rat_mode, epdg_settings_by_mno, iwlan_ims_by_mno, px
+            mccmnc, base_mno, rat_mode, epdg_settings_by_mno, iwlan_ims_by_mno, px_eff
         )
         if ovr:
             if "evs" in ovr:
@@ -2123,30 +2141,35 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
             ded_info = mnomap_mvnos.get((mccmnc, mt, norm_md))
             ded_mno = ded_info[0] if ded_info else ""
 
+            mv_pixel_ok = False
             if not included:
-                # Host MNO is already supported by Pixel; only include MVNO if Samsung enables IMS
-                # for it AND Pixel CarrierSettings lacks IMS APN / VoLTE / VoWiFi for this MVNO.
-                if not ded_mno:
-                    continue
-                mv_sw = switches.get(ded_mno, {})
-                mv_s_volte = bool(mv_sw.get("enableServiceVolte"))
-                mv_s_vowifi = bool(mv_sw.get("enableServiceVowifi"))
-                if not mv_s_volte and not mv_s_vowifi:
-                    continue
-                mv_px = get_pixel_status(mccmnc, mt, md)
-                if (
-                    mv_px["ims_apn"]
-                    and (not mv_s_volte or mv_px["volte"])
-                    and (not mv_s_vowifi or (mv_px["wfc"] and mv_px["ims_iwlan"]))
-                ):
-                    continue
+                # Host MNO is already certified on Google Pixel: check whether this MVNO needs an
+                # uncertified override on Pixel (`mv_pixel_ok = False`) or is only for non-Pixel
+                # devices (`mv_pixel_ok = True`).
+                mv_needs_pixel = False
+                if ded_mno:
+                    mv_sw_chk = switches.get(ded_mno, {})
+                    mv_s_volte = bool(mv_sw_chk.get("enableServiceVolte"))
+                    mv_s_vowifi = bool(mv_sw_chk.get("enableServiceVowifi"))
+                    if mv_s_volte or mv_s_vowifi:
+                        mv_px = get_pixel_status(mccmnc, mt, md)
+                        if not (
+                            mv_px["ims_apn"]
+                            and (not mv_s_volte or mv_px["volte"])
+                            and (not mv_s_vowifi or (mv_px["wfc"] and mv_px["ims_iwlan"]))
+                        ):
+                            mv_needs_pixel = True
+                if not mv_needs_pixel:
+                    if not pixel_ok_host:
+                        continue
+                    mv_pixel_ok = True
 
             mv_label = ded_mno or (md if mt == "spn" else mno)
             mv_apns_built = build_mvno_apn_list(mv_raw_list, base_ims_obj, mv_label)
             if not any("default" in a.get("type", "") or a.get("type") == "ims" for a in mv_apns_built):
                 continue
-            # Skip redundant MVNO entries on included hosts if APNs & MNO are identical to host
-            if included and not ded_mno and mv_apns_built == apns_list_json:
+            # Skip redundant MVNO entries on active hosts if APNs & MNO are identical to host
+            if (included or (pixel_ok_host and mv_pixel_ok)) and not ded_mno and mv_apns_built == apns_list_json:
                 continue
 
             mv_rec = {
@@ -2154,6 +2177,8 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 "mvno_match_data": md,
                 "mno_name": ded_mno if ded_mno else f"{md} ({mno})" if mt == "spn" else mno,
             }
+            if mv_pixel_ok:
+                mv_rec["pixel_ok"] = True
             if ded_mno and ded_mno != base_mno:
                 mv_rec["own_profile"] = True
                 mv_sw = switches.get(ded_mno, {})
@@ -2198,7 +2223,7 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 mv_ua = resolve_operator_ims_ua(mccmnc, ded_mno, mv_exact_p, s_model, s_build, s_os)
                 if mv_ua:
                     mv_rec["ims_ua"] = mv_ua
-                mv_px_for_iwlan = get_pixel_status(mccmnc, mt, md)
+                mv_px_for_iwlan = {} if mv_pixel_ok else get_pixel_status(mccmnc, mt, md)
                 mv_gs = gs_by_mno.get(ded_mno, {})
                 mv_ut = resolve_operator_ut_cfg(mccmnc, mv_gs, default_gs, mv_px_for_iwlan)
                 if mv_ut:
@@ -2249,14 +2274,17 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
             }
         )
 
-        if included or mvnos_json:
+        emit_host = included or pixel_ok_host
+        if emit_host or mvnos_json:
             record = {
                 "mno_name": mno,
                 "rat_mode": rat_mode,
             }
-            if not included:
+            if not emit_host:
                 record["mvno_only"] = True
-            if included:
+            else:
+                if pixel_ok_host:
+                    record["pixel_ok"] = True
                 if s_evs:
                     record["evs"] = True
                     if evs_cfg:
@@ -2290,7 +2318,11 @@ def write_carrier_db(db_dict: dict, output_path: str):
         json.dump(db_dict, f, ensure_ascii=False, indent=2)
         f.write("\n")
     base_count = sum(1 for v in db_dict.values() if not v.get("mvno_only"))
+    pixel_base = sum(1 for v in db_dict.values() if not v.get("mvno_only") and not v.get("pixel_ok"))
     mvno_count = sum(len(v.get("mvnos", [])) for v in db_dict.values())
+    pixel_mvno = sum(
+        1 for v in db_dict.values() for mv in v.get("mvnos", []) if not mv.get("pixel_ok")
+    )
     evs_count = sum(1 for v in db_dict.values() if v.get("evs"))
     ut_count = sum(1 for v in db_dict.values() if "ut_cfg" in v)
     conf_count = sum(1 for v in db_dict.values() if "conf_uri" in v)
@@ -2303,7 +2335,8 @@ def write_carrier_db(db_dict: dict, output_path: str):
         1 for v in db_dict.values() for mv in v.get("mvnos", []) if "ims_cfg" in mv
     )
     print(
-        f"Updated {output_path} ({base_count} MNOs + {mvno_count} MVNO profiles, "
+        f"Updated {output_path} ({base_count} MNOs + {mvno_count} MVNOs = {base_count + mvno_count} total "
+        f"[Pixel uncertified subset: {pixel_base} MNOs + {pixel_mvno} MVNOs = {pixel_base + pixel_mvno}]; "
         f"{evs_count} EVS, {ut_count} UT/BSF, {conf_count} Conf-URI, "
         f"{mtu_count} custom SIP MTUs, {ua_count} custom IMS User-Agents, "
         f"{ims_cfg_count} SIP/IPsec/RTCP/Timer profiles, {iwlan_count} Iwlan/ePDG profiles)"

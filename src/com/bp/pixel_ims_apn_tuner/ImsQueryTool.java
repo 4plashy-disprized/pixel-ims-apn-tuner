@@ -310,10 +310,16 @@ public final class ImsQueryTool {
         int tunerVer = b.getInt(Config.CONFIG_VERSION_KEY, 0);
         int tunerSub = b.getInt(Config.CONFIG_SUB_ID_KEY, 0);
         boolean stale = tunerVer > 0 && tunerSub > 0 && subId > 0 && tunerSub != subId;
-        boolean volte = b.getBoolean("carrier_volte_available_bool", false);
+        boolean nr5g = Config.supports5gNr(null);
+        boolean googleCs = Config.hasGoogleCarrierSettings(null);
+        Config.ImsStack stack = Config.detectImsStack(null);
+        boolean aospCodec = stack.supportsAospCodecAndSipConfig();
+        boolean ccVolte = b.getBoolean("carrier_volte_available_bool", false);
+        boolean volte = ccVolte || queryPersistentVolteOptInActive(subId);
         boolean vowifi = b.getBoolean("carrier_wfc_ims_available_bool", false);
-        boolean vonr = b.getBoolean("vonr_enabled_bool", false);
-        boolean sa = hasNrSa(b.getIntArray("carrier_nr_availabilities_int_array"));
+        boolean vonr = nr5g && b.getBoolean("vonr_enabled_bool", false);
+        boolean sa = nr5g && (tunerVer > 0 || googleCs || vonr)
+                && hasNrSa(b.getIntArray("carrier_nr_availabilities_int_array"));
         boolean vt = b.getBoolean("carrier_vt_available_bool", false);
         boolean wfcRoam = vowifi && (b.getBoolean("carrier_wfc_ims_roaming_available_bool", false)
                 || b.getBoolean("carrier_default_wfc_ims_roaming_enabled_bool", false)
@@ -326,11 +332,10 @@ public final class ImsQueryTool {
                 && queryCrossSimSettingEnabled(subId);
         boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
         String ua = b.getString("ims.ims_user_agent_string", "");
-        boolean s26Ua = ua != null && (ua.contains("Samsung") || ua.contains("SM-S9"));
-        boolean shannon = detectShannonIms();
+        boolean s26Ua = aospCodec && ua != null && (ua.contains("Samsung") || ua.contains("SM-S9"));
         boolean stockOrGoogleCert = (tunerVer == 0 || b.getBoolean(Config.CONFIG_IN_GOOGLE_KEY, false))
-                && (volte || vowifi || vonr);
-        boolean evs = (!shannon || stockOrGoogleCert
+                && (ccVolte || vowifi || vonr);
+        boolean evs = aospCodec && (stack != Config.ImsStack.SHANNON || stockOrGoogleCert
                 || b.getBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", false))
                 && Config.hasEvsPayload(b);
         return "volte=" + (volte ? 1 : 0)
@@ -348,25 +353,35 @@ public final class ImsQueryTool {
                 + ",stale=" + (stale ? 1 : 0);
     }
 
-    private static boolean detectShannonIms() {
-        if (Config.hasShannonImsFiles()) return true;
+    /**
+     * Returns true when persistent VoLTE opt-in (`KEY_VOIMS_OPT_IN_STATUS == 1` AND
+     * `isAdvancedCallingSettingEnabled() == true`) is active in `siminfo`, which enables
+     * platform VoLTE in `ImsManager.isVolteEnabledByPlatform()` across reboots even when
+     * volatile `CarrierConfig` overrides are absent (`carrier_volte_available_bool == false`).
+     */
+    private static boolean queryPersistentVolteOptInActive(int subId) {
+        if (subId <= 0 || subId == Integer.MAX_VALUE) return false;
         try {
-            Class<?> sm = Class.forName("android.os.ServiceManager");
-            IBinder pmBinder = (IBinder) sm.getMethod("getService", String.class).invoke(null, "package");
-            if (pmBinder != null) {
-                Object ipm = Class.forName("android.content.pm.IPackageManager$Stub")
-                        .getMethod("asInterface", IBinder.class).invoke(null, pmBinder);
-                for (Method m : ipm.getClass().getMethods()) {
-                    if (!"getPackageInfo".equals(m.getName())) continue;
-                    Class<?>[] pt = m.getParameterTypes();
-                    if (pt.length == 3 && pt[0] == String.class && pt[2] == int.class) {
-                        Object arg1 = pt[1] == long.class ? Long.valueOf(0L) : Integer.valueOf(0);
-                        if (m.invoke(ipm, Config.SHANNON_IMS_PKG, arg1, 0) != null) return true;
-                    }
-                }
+            ensureTelephonyServiceManager();
+            Class<?> pmClass = Class.forName("android.telephony.ims.ProvisioningManager");
+            Object pm = pmClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
+            if (pm == null) return false;
+            int keyOptIn = 68; // ProvisioningManager.KEY_VOIMS_OPT_IN_STATUS
+            try {
+                keyOptIn = pmClass.getField("KEY_VOIMS_OPT_IN_STATUS").getInt(null);
+            } catch (Throwable ignored) {}
+            Object optInVal = pmClass.getMethod("getProvisioningIntValue", int.class).invoke(pm, keyOptIn);
+            if (!(optInVal instanceof Integer) || ((Integer) optInVal).intValue() != 1) {
+                return false;
             }
-        } catch (Throwable ignored) {}
-        return false;
+            Class<?> mmTelClass = Class.forName("android.telephony.ims.ImsMmTelManager");
+            Object mmTel = mmTelClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
+            if (mmTel == null) return false;
+            Object adv = mmTelClass.getMethod("isAdvancedCallingSettingEnabled").invoke(mmTel);
+            return Boolean.TRUE.equals(adv);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static boolean queryCrossSimSettingEnabled(int subId) {
@@ -411,7 +426,7 @@ public final class ImsQueryTool {
      * Initializes TelephonyFrameworkInitializer's TelephonyServiceManager when running in a bare
      * `app_process` JVM where SystemServiceRegistry has not run yet. No-op inside an app process.
      */
-    private static void ensureTelephonyServiceManager() {
+    static void ensureTelephonyServiceManager() {
         try {
             Class<?> tfi = Class.forName("android.telephony.TelephonyFrameworkInitializer");
             Method get = tfi.getDeclaredMethod("getTelephonyServiceManager");

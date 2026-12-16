@@ -9,23 +9,58 @@ import android.telephony.CarrierConfigManager;
 public final class Config {
 
     public static final String PREFS = "volte";
-    public static final String SHANNON_IMS_PKG = "com.shannon.imsservice";
+    public static final String SHANNON_IMS_PKG             = "com.shannon.imsservice";
+    public static final String PIXEL_IMS_STACK_PKG         = "com.android.imsstack";
+    public static final String GOOGLE_CARRIER_SETTINGS_PKG = "com.google.android.carrier";
+    public static final String AOSP_IWLAN_PKG              = "com.google.android.iwlan";
+    public static final String QTI_IMS_PKG                 = "org.codeaurora.ims";
+    public static final String QTI_IMS_ALT_PKG             = "com.qualcomm.qti.ims";
+    public static final String MTK_IMS_PKG                 = "com.mediatek.ims";
+    public static final String SEC_IMS_PKG                 = "com.sec.imsservice";
+
+    /** Runtime telephony/IMS vendor stack classification across Pixel 6–11 and non-Pixel Android 12–17+ devices. */
+    public enum ImsStack {
+        SHANNON,       // Google Pixel 6–10 (`com.shannon.imsservice`)
+        PIXEL_AOSP,    // Google Pixel 11+ (`com.android.imsstack`)
+        QTI,           // Qualcomm Snapdragon (`org.codeaurora.ims` / `com.qualcomm.qti.ims`)
+        MEDIATEK,      // MediaTek Dimensity / Helio (`com.mediatek.ims`)
+        SAMSUNG_ONEUI, // Samsung One UI (`com.sec.imsservice`)
+        GENERIC_AOSP;  // Unisoc (`com.spreadtrum.ims` / `com.unisoc.ims`) & generic AOSP/GSI
+
+        /** True only when the device's ImsService consumes AOSP `imsvoice.*` / `ims.*` codec, timer & UA keys. */
+        public boolean supportsAospCodecAndSipConfig() {
+            return this == SHANNON || this == PIXEL_AOSP;
+        }
+
+        /** True when the stack consumes AOSP sub-bundles (`imsvoice.*`, `imsss.*`, `imssms.*`, `bsf.*`). */
+        public boolean supportsAospSubBundles() {
+            return this == SHANNON || this == PIXEL_AOSP || this == GENERIC_AOSP;
+        }
+    }
 
     public static final String CONFIG_VERSION_KEY   = "pixel_ims_tuner_version";
     public static final String CONFIG_SUB_ID_KEY    = "pixel_ims_tuner_sub_id";
     public static final String CONFIG_IN_GOOGLE_KEY = "pixel_ims_tuner_in_google";
     public static final int CONFIG_VERSION = 1;
 
+    public static final int DEFAULT_MO_CALL_REQUEST_TIMEOUT_MS = 5_000;
+    public static final int IWLAN_DPD_DEFAULT_SEC              = 120;
+    public static final int IWLAN_DPD_FAST_VOWIFI_ONLY_SEC     = 20;
+    private static final int[] IWLAN_RETRANSMIT_FAST_VOWIFI_ONLY_MS =
+            new int[] { 500, 1_000, 2_000, 3_000 };
+
     // Global option, schema-migration & boot-idempotency keys
     public static final String K_BOOT            = "opt_boot";          // Re-apply CarrierConfig after reboot
+    public static final String K_AUTO_STOP_ADB   = "opt_auto_stop_adb"; // Auto-disable Wireless Debugging after work / idle
     public static final String K_LAST_BOOT_ID    = "last_boot_id";      // Kernel boot_id already re-applied
     public static final String K_LAST_BOOT_NOTIF = "last_boot_notif";   // Kernel boot_id already alerted for no-ADB
+    public static final String K_LAST_OS_BUILD   = "last_os_build";     // Last OS Build.ID|INCREMENTAL handled for APN dedup
     public static final String K_FORCE_REAPPLY   = "force_reapply";     // Pending package-upgrade full replay
     public static final String K_REAPPLY_TRIGGER = "reapply_trigger";   // "boot" | "swap" | "update"
     public static final String K_APPLY_IN_FLIGHT = "apply_in_flight";   // Monotonic deadline while apply/reset runs
     public static final String K_PREFS_SCHEMA    = "prefs_schema_ver";  // SharedPreferences migration level
     public static final String K_LAST_DB_COUNT   = "last_db_count";     // Last seen CARRIER_DB profile count
-    public static final int PREFS_SCHEMA_VERSION = 4;
+    public static final int PREFS_SCHEMA_VERSION = 7;
 
     public static final String TRIGGER_BOOT   = "boot";
     public static final String TRIGGER_SWAP   = "swap";
@@ -65,6 +100,7 @@ public final class Config {
     public static String keyBaseEvs(int subId)        { return "base_evs_" + subId; }
     public static String keyBaseLtePlus(int subId)    { return "base_lte_plus_" + subId; }
     public static String keyBaseAllowApn(int subId)   { return "base_allow_apn_" + subId; }
+    public static String keyBaseCertRules(int subId)  { return "base_cert_rules_" + subId; }
 
     // Per-SIM pre-override radio gate state (restored when 5G / LTE+ / Cross-SIM is unchecked or on Reset)
     public static String keyOrigNetUser(int subId)    { return "orig_net_user_" + subId; }
@@ -73,6 +109,9 @@ public final class Config {
     public static String keyOrigRilCaOff(int subId)   { return "orig_ril_ca_off_" + subId; }
     public static String keyOrigAutoDataSw(int subId) { return "orig_auto_data_sw_" + subId; }
     public static String keyOrigGsmaImsApn(int subId) { return "orig_gsma_ims_apn_" + subId; }
+    public static String keyOrigMmtelVolte(int subId)  { return "orig_mmtel_volte_" + subId; }
+    public static String keyOrigMmtelVowifi(int subId) { return "orig_mmtel_vowifi_" + subId; }
+    public static String keyQtiWfcCellPref(int subId) { return "qti_wfc_cell_pref_" + subId; }
 
     // Per-slot monotonic elapsedRealtime timestamp of the last resetIms() call
     public static String keyLastImsResetElapsed(int slot) { return "last_ims_reset_elapsed_" + slot; }
@@ -105,17 +144,82 @@ public final class Config {
                 != android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 
-    /**
-     * Returns true on Samsung Shannon IMS devices (Pixel 6–10: `com.shannon.imsservice`),
-     * or false on AOSP/Pixel ImsStack devices (Pixel 11+ MediaTek M90: `com.android.imsstack`).
-     */
-    public static boolean hasShannonIms(Context c) {
+    private static volatile Boolean cachedGoogleCarrierSettings;
+    private static volatile ImsStack cachedImsStack;
+    private static volatile Boolean cachedAospIwlan;
+    private static volatile Boolean cachedSupports5gNr;
+    private static volatile String[] cachedSelfCertRules;
+
+    public static String getSystemProp(String key, String def) {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            Object val = sp.getMethod("get", String.class, String.class).invoke(null, key, def);
+            return val != null ? String.valueOf(val).trim() : def;
+        } catch (Throwable ignored) {
+            return def;
+        }
+    }
+
+    public static boolean isSystemPkgInstalled(Context c, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return false;
+        final int sysMask = android.content.pm.ApplicationInfo.FLAG_SYSTEM
+                | android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP;
         if (c != null) {
             try {
-                c.getPackageManager().getPackageInfo(SHANNON_IMS_PKG, 0);
-                return true;
-            } catch (Throwable ignored) {}
+                android.content.pm.ApplicationInfo ai =
+                        c.getPackageManager().getApplicationInfo(pkg, 0);
+                return ai != null && (ai.flags & sysMask) != 0;
+            } catch (Throwable ignored) {
+                return false;
+            }
         }
+        try {
+            Class<?> sm = Class.forName("android.os.ServiceManager");
+            android.os.IBinder pmBinder = (android.os.IBinder)
+                    sm.getMethod("getService", String.class).invoke(null, "package");
+            if (pmBinder != null) {
+                Object ipm = Class.forName("android.content.pm.IPackageManager$Stub")
+                        .getMethod("asInterface", android.os.IBinder.class).invoke(null, pmBinder);
+                for (java.lang.reflect.Method m : ipm.getClass().getMethods()) {
+                    if (!"getApplicationInfo".equals(m.getName())) continue;
+                    Class<?>[] pt = m.getParameterTypes();
+                    if (pt.length == 3 && pt[0] == String.class && pt[2] == int.class) {
+                        Object arg1 = pt[1] == long.class ? Long.valueOf(0L) : Integer.valueOf(0);
+                        Object res = m.invoke(ipm, pkg, arg1, 0);
+                        if (res instanceof android.content.pm.ApplicationInfo) {
+                            return (((android.content.pm.ApplicationInfo) res).flags & sysMask) != 0;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /**
+     * Returns true iff Google Pixel's proprietary `com.google.android.carrier` (`CarrierSettings`
+     * `.pb` provider) is installed as a system package. Non-Pixel ROMs (including PixelOS,
+     * LineageOS, Xiaomi, OnePlus, Sony, Motorola, Nothing, Samsung) use `com.android.carrierconfig`
+     * XMLs instead and return false.
+     */
+    public static boolean hasGoogleCarrierSettings(Context c) {
+        Boolean cached = cachedGoogleCarrierSettings;
+        if (cached != null) return cached.booleanValue();
+        boolean present = isSystemPkgInstalled(c, GOOGLE_CARRIER_SETTINGS_PKG)
+                || new java.io.File("/product/priv-app/CarrierSettings/CarrierSettings.apk").exists()
+                || new java.io.File("/system_ext/priv-app/CarrierSettings/CarrierSettings.apk").exists();
+        if (c != null || present) {
+            cachedGoogleCarrierSettings = Boolean.valueOf(present);
+        }
+        return present;
+    }
+
+    /**
+     * Returns true on Samsung Shannon IMS devices (Pixel 6–10: `com.shannon.imsservice`),
+     * or false on other IMS stacks.
+     */
+    public static boolean hasShannonIms(Context c) {
+        if (isSystemPkgInstalled(c, SHANNON_IMS_PKG)) return true;
         return hasShannonImsFiles();
     }
 
@@ -123,6 +227,259 @@ public final class Config {
         return new java.io.File("/system_ext/priv-app/ShannonIms/ShannonIms.apk").exists()
                 || new java.io.File("/system/priv-app/ShannonIms/ShannonIms.apk").exists()
                 || new java.io.File("/product/priv-app/ShannonIms/ShannonIms.apk").exists();
+    }
+
+    /** Detects the active vendor IMS stack on Pixel 6–11 and non-Pixel Android 12–17+ devices. */
+    public static ImsStack detectImsStack(Context c) {
+        ImsStack cached = cachedImsStack;
+        if (cached != null) return cached;
+        ImsStack resolved;
+        if (hasShannonIms(c)) {
+            resolved = ImsStack.SHANNON;
+        } else if (isSystemPkgInstalled(c, PIXEL_IMS_STACK_PKG)
+                || new java.io.File("/system_ext/priv-app/ImsStack/ImsStack.apk").exists()
+                || new java.io.File("/product/priv-app/ImsStack/ImsStack.apk").exists()
+                || new java.io.File("/system/priv-app/ImsStack/ImsStack.apk").exists()
+                || new java.io.File("/system_ext/app/ImsStack/ImsStack.apk").exists()
+                || new java.io.File("/product/app/ImsStack/ImsStack.apk").exists()
+                || new java.io.File("/system/app/ImsStack/ImsStack.apk").exists()
+                || ("Google".equalsIgnoreCase(getSystemProp("ro.soc.manufacturer", ""))
+                        && hasGoogleCarrierSettings(c))) {
+            resolved = ImsStack.PIXEL_AOSP;
+        } else if (isSystemPkgInstalled(c, SEC_IMS_PKG)
+                || new java.io.File("/system/priv-app/imsservice/imsservice.apk").exists()) {
+            resolved = ImsStack.SAMSUNG_ONEUI;
+        } else if (isSystemPkgInstalled(c, QTI_IMS_PKG)
+                || isSystemPkgInstalled(c, QTI_IMS_ALT_PKG)
+                || new java.io.File("/system_ext/priv-app/ims/ims.apk").exists()
+                || new java.io.File("/system_ext/framework/qti-telephony-common.jar").exists()
+                || "QTI".equalsIgnoreCase(getSystemProp("ro.soc.manufacturer", ""))) {
+            resolved = ImsStack.QTI;
+        } else if (isSystemPkgInstalled(c, MTK_IMS_PKG)
+                || new java.io.File("/system_ext/priv-app/MtkIms/MtkIms.apk").exists()
+                || new java.io.File("/vendor/app/MtkIms/MtkIms.apk").exists()
+                || "Mediatek".equalsIgnoreCase(getSystemProp("ro.soc.manufacturer", ""))
+                || !getSystemProp("ro.vendor.mtk_telephony_add_on_policy", "").isEmpty()) {
+            resolved = ImsStack.MEDIATEK;
+        } else {
+            resolved = ImsStack.GENERIC_AOSP;
+        }
+        if (c != null || resolved != ImsStack.GENERIC_AOSP) {
+            cachedImsStack = resolved;
+        }
+        return resolved;
+    }
+
+    /**
+     * Returns true when AOSP `com.google.android.iwlan` (`EpdgTunnelManager`, which consumes
+     * `iwlan.*` CarrierConfig keys) is installed as a system package (Pixel 6–11 and Android 13+
+     * AP-assisted IWLAN devices), or false when legacy vendor modem IWLAN (`vendor.qti.iwlan`,
+     * `com.mediatek.wfo.impl`, etc.) handles ePDG inside modem firmware.
+     */
+    public static boolean hasAospIwlan(Context c) {
+        Boolean cached = cachedAospIwlan;
+        if (cached != null) return cached.booleanValue();
+        boolean present = isSystemPkgInstalled(c, AOSP_IWLAN_PKG)
+                || new java.io.File("/system/priv-app/Iwlan/Iwlan.apk").exists()
+                || new java.io.File("/system_ext/priv-app/Iwlan/Iwlan.apk").exists()
+                || new java.io.File("/product/priv-app/Iwlan/Iwlan.apk").exists();
+        if (c != null || present) {
+            cachedAospIwlan = Boolean.valueOf(present);
+        }
+        return present;
+    }
+
+    /**
+     * Returns true when `com.android.shell` holds `WRITE_APN_SETTINGS` on this ROM so
+     * `UiAutomation.adoptShellPermissionIdentity()` can read/write `content://telephony/carriers`.
+     * False on Android 12 (API 31–32, before AOSP granted `WRITE_APN_SETTINGS` to Shell in
+     * Android 13) and on any OEM ROM that strips `WRITE_APN_SETTINGS` from `com.android.shell`.
+     */
+    public static boolean canShellWriteApnSettings(Context c) {
+        if (c == null) return android.os.Build.VERSION.SDK_INT >= 33;
+        try {
+            return c.getPackageManager().checkPermission(
+                    android.Manifest.permission.WRITE_APN_SETTINGS, "com.android.shell")
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable ignored) {
+            return android.os.Build.VERSION.SDK_INT >= 33;
+        }
+    }
+
+    /**
+     * Computes `<SHA256_HEX>:<pkg>` and `<SHA1_HEX>:<pkg>` UiccAccessRule entries for this APK's
+     * signing certificate so `carrier_certificate_string_array` can grant this app CarrierPrivileges
+     * to read/write `content://telephony/carriers` on Android 12 (API 31–32) and OEM ROMs where
+     * `com.android.shell` lacks `WRITE_APN_SETTINGS`.
+     */
+    public static String[] getSelfCarrierCertRules(Context c) {
+        String[] cached = cachedSelfCertRules;
+        if (cached != null) return cached;
+        if (c == null) return new String[0];
+        try {
+            String pkg = c.getPackageName();
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(
+                    pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+            if (pi == null || pi.signingInfo == null) return new String[0];
+            android.content.pm.Signature[] sigs = pi.signingInfo.hasMultipleSigners()
+                    ? pi.signingInfo.getApkContentsSigners()
+                    : pi.signingInfo.getSigningCertificateHistory();
+            if (sigs == null || sigs.length == 0 || sigs[0] == null) return new String[0];
+            byte[] raw = sigs[0].toByteArray();
+            String sha256 = hexDigest("SHA-256", raw) + ":" + pkg;
+            String sha1 = hexDigest("SHA-1", raw) + ":" + pkg;
+            String[] rules = new String[] { sha256, sha1 };
+            cachedSelfCertRules = rules;
+            return rules;
+        } catch (Throwable ignored) {
+            return new String[0];
+        }
+    }
+
+    private static String hexDigest(String algo, byte[] data) throws Exception {
+        byte[] dig = java.security.MessageDigest.getInstance(algo).digest(data);
+        StringBuilder sb = new StringBuilder(dig.length * 2);
+        for (byte b : dig) {
+            sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+            sb.append(Character.forDigit(b & 0xF, 16));
+        }
+        return sb.toString().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * When `com.android.shell` lacks `WRITE_APN_SETTINGS` (Android 12 / restricted OEM ROMs),
+     * appends this APK's signing certificate rules to `carrier_certificate_string_array` while
+     * preserving any stock carrier certificate rules cached for `subId`. No-op on Android 13–17
+     * where `com.android.shell` already holds `WRITE_APN_SETTINGS`.
+     */
+    public static void injectSelfCarrierCertRuleIfNeeded(Context c, int subId, PersistableBundle out) {
+        if (c == null || out == null || canShellWriteApnSettings(c)) return;
+        String[] selfRules = getSelfCarrierCertRules(c);
+        if (selfRules.length == 0) return;
+        java.util.LinkedHashSet<String> merged = new java.util.LinkedHashSet<>();
+        if (subId > 0) {
+            String saved = prefs(c).getString(keyBaseCertRules(subId), "");
+            if (saved != null && !saved.isEmpty()) {
+                for (String line : saved.split("\n")) {
+                    String s = line.trim();
+                    if (!s.isEmpty()) merged.add(s);
+                }
+            }
+        }
+        for (String r : selfRules) {
+            merged.add(r);
+        }
+        out.putStringArray("carrier_certificate_string_array", merged.toArray(new String[0]));
+    }
+
+    public static boolean hasSelfCarrierPrivileges(Context c, int subId) {
+        if (c == null || subId <= 0) return false;
+        try {
+            android.telephony.TelephonyManager tm =
+                    c.getSystemService(android.telephony.TelephonyManager.class);
+            if (tm == null) return false;
+            android.telephony.TelephonyManager subTm = tm.createForSubscriptionId(subId);
+            return (subTm != null ? subTm : tm).hasCarrierPrivileges();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static boolean awaitSelfCarrierPrivileges(Context c, int subId, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + Math.max(200L, timeoutMs);
+        while (System.currentTimeMillis() < deadline) {
+            if (hasSelfCarrierPrivileges(c, subId)) return true;
+            try { Thread.sleep(100L); } catch (InterruptedException e) { break; }
+        }
+        return hasSelfCarrierPrivileges(c, subId);
+    }
+
+    /**
+     * Returns true if the device's modem hardware supports 5G NR, or false on 4G LTE-only
+     * devices (e.g. Snapdragon 730G / 732G, Helio G99, `ro.telephony.default_network <= 22`)
+     * so 5G SA / VoNR toggles and `NETWORK_TYPE_BITMASK_NR` radio gates are suppressed cleanly.
+     */
+    public static boolean supports5gNr(Context c) {
+        Boolean cached = cachedSupports5gNr;
+        if (cached != null) return cached.booleanValue();
+        ImsStack stack = detectImsStack(c);
+        if (stack == ImsStack.SHANNON || stack == ImsStack.PIXEL_AOSP) {
+            cachedSupports5gNr = Boolean.TRUE;
+            return true;
+        }
+        if (c != null) {
+            try {
+                if (c.getPackageManager().hasSystemFeature("android.hardware.telephony.nr")) {
+                    cachedSupports5gNr = Boolean.TRUE;
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+            try {
+                android.telephony.TelephonyManager tm =
+                        c.getSystemService(android.telephony.TelephonyManager.class);
+                if (tm != null) {
+                    long raf = ((Long) android.telephony.TelephonyManager.class
+                            .getMethod("getSupportedRadioAccessFamily").invoke(tm)).longValue();
+                    if (raf > 0L) {
+                        boolean nr = (raf & android.telephony.TelephonyManager.NETWORK_TYPE_BITMASK_NR) != 0L;
+                        cachedSupports5gNr = Boolean.valueOf(nr);
+                        return nr;
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        String defNet = getSystemProp("ro.telephony.default_network", "");
+        if (!defNet.isEmpty()) {
+            boolean parsedAny = false;
+            for (String part : defNet.split(",")) {
+                String tok = part.trim();
+                if (tok.isEmpty()) continue;
+                try {
+                    int mode = Integer.parseInt(tok);
+                    parsedAny = true;
+                    // RILConstants NETWORK_MODE_NR_ONLY (23) .. NETWORK_MODE_NR_LTE_* (33)
+                    if (mode >= 23) {
+                        cachedSupports5gNr = Boolean.TRUE;
+                        return true;
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+            if (parsedAny) {
+                cachedSupports5gNr = Boolean.FALSE;
+                return false;
+            }
+        }
+        cachedSupports5gNr = Boolean.TRUE;
+        return true;
+    }
+
+    /** True on stock Xiaomi / Redmi / POCO MIUI or HyperOS (false on custom AOSP ROMs like PixelOS). */
+    public static boolean isMiuiOrHyperOs() {
+        return !getSystemProp("ro.miui.ui.version.name", "").isEmpty()
+                || !getSystemProp("ro.mi.os.version.name", "").isEmpty();
+    }
+
+    /** True on OPPO / OnePlus / Realme ColorOS, OxygenOS, or Realme UI. */
+    public static boolean isOplusRom() {
+        return !getSystemProp("ro.build.version.oplusrom", "").isEmpty()
+                || !getSystemProp("ro.oppo.version", "").isEmpty();
+    }
+
+    /**
+     * Returns true iff this device uses Google Pixel's `CarrierSettings` AND `entry` is absent
+     * from the uncertified `CARRIER_DB` subset while stock Google profile already enables IMS.
+     */
+    public static boolean isGoogleCertifiedSim(Context c, CarrierDb.Entry entry, Baseline base) {
+        return entry == null && base != null && hasGoogleCarrierSettings(c) && base.hasAnyStockIms();
+    }
+
+    /** Returns true when stock CarrierConfig has finished loading for `subId` on Pixel or AOSP. */
+    public static boolean isBaselineReady(Context c, Baseline bl) {
+        if (bl == null) return false;
+        if (hasGoogleCarrierSettings(c)) {
+            return isCarrierVersionLoaded(bl.version);
+        }
+        return bl.configApplied || isCarrierVersionLoaded(bl.version);
     }
 
     /**
@@ -336,12 +693,68 @@ public final class Config {
                 }
             }
 
+            // 5. Schema v5 (multi-vendor non-Pixel support): scrub 5G flags on 4G-only modems,
+            // scrub S26 UA / EVS flags on non-AOSP-codec stacks (QTI/MTK), and refresh non-Pixel
+            // baseline snapshots that v1.1.x previously misclassified as Google-certified via `sa`.
+            if (curSchema < 5 && !knownSubs.isEmpty()) {
+                boolean nr5g = supports5gNr(c);
+                boolean aospCodec = detectImsStack(c).supportsAospCodecAndSipConfig();
+                boolean googleCs = hasGoogleCarrierSettings(c);
+                for (Integer subObj : knownSubs) {
+                    int subId = subObj.intValue();
+                    if (!nr5g) {
+                        ed.remove(keyVonr(subId))
+                          .remove(keySa(subId))
+                          .remove(keyBaseVonr(subId))
+                          .remove(keyBaseSa(subId));
+                    }
+                    if (!aospCodec) {
+                        ed.remove(keyS26Ua(subId))
+                          .remove(keyEvs(subId))
+                          .remove(keyBaseEvs(subId));
+                    }
+                    if (!googleCs) {
+                        ed.remove(keyBaseSaved(subId));
+                    }
+                }
+            }
+
+            // 6. Schema v6/v7: clear `opt_apn_<subId>=false` that pre-v7 background BootReapplyJobService
+            // overwrote on reboot/upgrade so CARRIER_DB SIMs recover their true `inDb` default (`true`).
+            if (curSchema < 7 && !knownSubs.isEmpty()) {
+                boolean bootEnabled = Boolean.TRUE.equals(all.get(K_BOOT));
+                for (Integer subObj : knownSubs) {
+                    int subId = subObj.intValue();
+                    if (!Boolean.FALSE.equals(all.get(keyApn(subId)))) continue;
+                    boolean unedited = !Boolean.TRUE.equals(all.get(keyEdited(subId)));
+                    boolean bootOverwrittenDbSim = bootEnabled
+                            && Boolean.TRUE.equals(all.get(keyOn(subId)))
+                            && CarrierDb.lookup(c, subId, CarrierDb.resolvePlmn(c, subId, "", "")) != null;
+                    if (unedited || bootOverwrittenDbSim) {
+                        ed.remove(keyApn(subId));
+                    }
+                }
+            }
+
             ed.putInt(K_PREFS_SCHEMA, PREFS_SCHEMA_VERSION)
               .putInt(K_LAST_DB_COUNT, curDbCount)
               .apply();
         } catch (Throwable t) {
             android.util.Log.w(VolteInstrumentation.TAG, "migratePrefsIfNeeded failed", t);
         }
+    }
+
+    public static String currentOsBuildStamp() {
+        return android.os.Build.ID + "|" + android.os.Build.VERSION.INCREMENTAL;
+    }
+
+    public static boolean isOsBuildChanged(Context c) {
+        String saved = prefs(c).getString(K_LAST_OS_BUILD, "");
+        return !currentOsBuildStamp().equals(saved);
+    }
+
+    public static void markOsBuildHandled(Context c) {
+        prefs(c).edit().putString(K_LAST_OS_BUILD, currentOsBuildStamp()).apply();
     }
 
     public static boolean isBootAttentionNotified(Context c) {
@@ -386,12 +799,16 @@ public final class Config {
                 .remove(keyBaseEvs(subId))
                 .remove(keyBaseLtePlus(subId))
                 .remove(keyBaseAllowApn(subId))
+                .remove(keyBaseCertRules(subId))
                 .remove(keyOrigNetUser(subId))
                 .remove(keyOrigNetCarrier(subId))
                 .remove(keyOrigEndcOff(subId))
                 .remove(keyOrigRilCaOff(subId))
                 .remove(keyOrigAutoDataSw(subId))
                 .remove(keyOrigGsmaImsApn(subId))
+                .remove(keyOrigMmtelVolte(subId))
+                .remove(keyOrigMmtelVowifi(subId))
+                .remove(keyQtiWfcCellPref(subId))
                 .apply();
     }
 
@@ -413,6 +830,7 @@ public final class Config {
         public final boolean hasOverride;
         public final boolean foreignOverride;
         public final int overrideSubId;
+        public final boolean configApplied;
 
         public Baseline(boolean volte, boolean vowifi, boolean vonr, boolean sa,
                         boolean vt, boolean ussdIms, String version, boolean hasOverride) {
@@ -424,7 +842,7 @@ public final class Config {
                         boolean foreignOverride, int overrideSubId) {
             this(volte, vowifi, false, vonr, sa, vt, false, ussdIms, false,
                     volte || vowifi || vonr, false, true,
-                    version, hasOverride, foreignOverride, overrideSubId);
+                    version, hasOverride, foreignOverride, overrideSubId, false);
         }
 
         public Baseline(boolean volte, boolean vowifi, boolean wfcRoaming,
@@ -433,6 +851,16 @@ public final class Config {
                         boolean evs, boolean ltePlus, boolean allowApn,
                         String version, boolean hasOverride,
                         boolean foreignOverride, int overrideSubId) {
+            this(volte, vowifi, wfcRoaming, vonr, sa, vt, ut, ussdIms, crossSim,
+                    evs, ltePlus, allowApn, version, hasOverride, foreignOverride, overrideSubId, false);
+        }
+
+        public Baseline(boolean volte, boolean vowifi, boolean wfcRoaming,
+                        boolean vonr, boolean sa, boolean vt,
+                        boolean ut, boolean ussdIms, boolean crossSim,
+                        boolean evs, boolean ltePlus, boolean allowApn,
+                        String version, boolean hasOverride,
+                        boolean foreignOverride, int overrideSubId, boolean configApplied) {
             this.volte = volte;
             this.vowifi = vowifi;
             this.wfcRoaming = wfcRoaming;
@@ -449,10 +877,13 @@ public final class Config {
             this.hasOverride = hasOverride;
             this.foreignOverride = foreignOverride;
             this.overrideSubId = overrideSubId;
+            this.configApplied = configApplied;
         }
 
         public boolean hasAnyStockIms() {
-            return volte || vowifi || vonr || sa;
+            // Note: `sa` is intentionally excluded because AOSP `CarrierConfigManager.sDefaults`
+            // sets `carrier_nr_availabilities_int_array = [1, 2]` globally for all SIMs.
+            return volte || vowifi || vonr;
         }
     }
 
@@ -508,6 +939,7 @@ public final class Config {
                             "carrier_cross_sim_ims_available_bool",
                             "hide_lte_plus_data_icon_bool",
                             "allow_adding_apns_bool",
+                            "carrier_certificate_string_array",
                             "imsvoice.audio_codec_capability_payload_types_bundle")
                     : ccm.getConfigForSubId(subId);
             if (b != null && !b.isEmpty()) {
@@ -525,28 +957,44 @@ public final class Config {
                             && (configApplied || (ver != null && !ver.isEmpty()));
                     if (!loaded) {
                         if (hasValidBaseSnapshot(p, subId)) {
-                            return loadCachedBaseline(p, subId, ver == null ? "" : ver, false, false, 0);
+                            return loadCachedBaseline(c, p, subId, ver == null ? "" : ver, false, false, 0, configApplied);
                         }
                         return new Baseline(false, false, false, false, false, false,
                                 false, false, false, false, false, true,
-                                ver == null ? "" : ver, false, false, 0);
+                                ver == null ? "" : ver, false, false, 0, configApplied);
                     }
+                    boolean nr5g = supports5gNr(c);
+                    boolean aospCodec = detectImsStack(c).supportsAospCodecAndSipConfig();
+                    boolean googleCs = hasGoogleCarrierSettings(c);
                     boolean volte = b.getBoolean("carrier_volte_available_bool", false);
                     boolean vowifi = b.getBoolean("carrier_wfc_ims_available_bool", false);
                     boolean wfcRoaming = vowifi && (
                             b.getBoolean("carrier_wfc_ims_roaming_available_bool", false)
                             || b.getBoolean("carrier_default_wfc_ims_roaming_enabled_bool", false)
                             || b.getBoolean("editable_wfc_roaming_mode_bool", false));
-                    boolean vonr = b.getBoolean("vonr_enabled_bool", false);
-                    boolean sa = hasNrSa(b.getIntArray("carrier_nr_availabilities_int_array"));
+                    boolean vonr = nr5g && b.getBoolean("vonr_enabled_bool", false);
+                    // On non-Pixel AOSP (`!googleCs`), `sDefaults` has `[1, 2]` globally; only treat
+                    // `sa` as stock-enabled when Google CarrierSettings is present or VoNR is enabled.
+                    boolean sa = nr5g && (googleCs || vonr)
+                            && hasNrSa(b.getIntArray("carrier_nr_availabilities_int_array"));
                     boolean vt = b.getBoolean("carrier_vt_available_bool", false);
                     boolean ut = b.getBoolean("carrier_supports_ss_over_ut_bool", false);
                     int ussdMethod = b.getInt("carrier_ussd_method_int", 0);
                     boolean ussdIms = (ussdMethod == 1 || ussdMethod == 3);
                     boolean crossSim = vowifi && b.getBoolean("carrier_cross_sim_ims_available_bool", false);
-                    boolean evs = (volte || vowifi || vonr) && hasEvsPayload(b);
+                    boolean evs = aospCodec && (volte || vowifi || vonr) && hasEvsPayload(b);
                     boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
                     boolean allowApn = b.getBoolean("allow_adding_apns_bool", true);
+                    String[] stockCerts = b.getStringArray("carrier_certificate_string_array");
+                    StringBuilder certSb = new StringBuilder();
+                    if (stockCerts != null) {
+                        for (String cr : stockCerts) {
+                            if (cr != null && !cr.trim().isEmpty()) {
+                                if (certSb.length() > 0) certSb.append('\n');
+                                certSb.append(cr.trim());
+                            }
+                        }
+                    }
                     p.edit()
                             .putBoolean(keyBaseSaved(subId), true)
                             .putString(keyBaseVersion(subId), ver == null ? "" : ver)
@@ -562,51 +1010,56 @@ public final class Config {
                             .putBoolean(keyBaseEvs(subId), evs)
                             .putBoolean(keyBaseLtePlus(subId), ltePlus)
                             .putBoolean(keyBaseAllowApn(subId), allowApn)
+                            .putString(keyBaseCertRules(subId), certSb.toString())
                             .apply();
                     return new Baseline(volte, vowifi, wfcRoaming, vonr, sa, vt,
                             ut, ussdIms, crossSim, evs, ltePlus, allowApn,
-                            ver, false, false, 0);
+                            ver, false, false, 0, configApplied);
                 }
                 if (hasValidBaseSnapshot(p, subId)) {
-                    return loadCachedBaseline(p, subId, ver, hasOwnOverride, foreignOverride,
-                            foreignOverride ? tunerSub : subId);
+                    return loadCachedBaseline(c, p, subId, ver, hasOwnOverride, foreignOverride,
+                            foreignOverride ? tunerSub : subId, true);
                 }
                 return new Baseline(false, false, false, false, false, false,
                         false, false, false, false, false, true,
-                        ver, hasOwnOverride, foreignOverride, foreignOverride ? tunerSub : subId);
+                        ver, hasOwnOverride, foreignOverride, foreignOverride ? tunerSub : subId, configApplied);
             }
         } catch (Throwable ignored) {}
 
         if (hasValidBaseSnapshot(p, subId)) {
-            return loadCachedBaseline(p, subId, "", p.getBoolean(keyOn(subId), false), false, 0);
+            return loadCachedBaseline(c, p, subId, "", p.getBoolean(keyOn(subId), false), false, 0, true);
         }
         return new Baseline(false, false, false, false, false, false,
                 false, false, false, false, false, true,
-                "", p.getBoolean(keyOn(subId), false), false, 0);
+                "", p.getBoolean(keyOn(subId), false), false, 0, false);
     }
 
-    private static Baseline loadCachedBaseline(SharedPreferences p, int subId, String fallbackVer,
-                                               boolean hasOverride, boolean foreignOverride, int overrideSubId) {
+    private static Baseline loadCachedBaseline(Context c, SharedPreferences p, int subId, String fallbackVer,
+                                               boolean hasOverride, boolean foreignOverride,
+                                               int overrideSubId, boolean configApplied) {
+        boolean nr5g = supports5gNr(c);
+        boolean aospCodec = detectImsStack(c).supportsAospCodecAndSipConfig();
         boolean volte = p.getBoolean(keyBaseVolte(subId), false);
         boolean vowifi = p.getBoolean(keyBaseVowifi(subId), false);
-        boolean vonr = p.getBoolean(keyBaseVonr(subId), false);
+        boolean vonr = nr5g && p.getBoolean(keyBaseVonr(subId), false);
         return new Baseline(
                 volte,
                 vowifi,
                 p.getBoolean(keyBaseWfcRoaming(subId), false),
                 vonr,
-                p.getBoolean(keyBaseSa(subId), false),
+                nr5g && p.getBoolean(keyBaseSa(subId), false),
                 p.getBoolean(keyBaseVt(subId), false),
                 p.getBoolean(keyBaseUt(subId), false),
                 p.getBoolean(keyBaseUssdIms(subId), false),
                 vowifi && p.getBoolean(keyBaseCrossSim(subId), false),
-                p.getBoolean(keyBaseEvs(subId), volte || vowifi || vonr),
+                aospCodec && p.getBoolean(keyBaseEvs(subId), volte || vowifi || vonr),
                 p.getBoolean(keyBaseLtePlus(subId), false),
                 p.getBoolean(keyBaseAllowApn(subId), true),
                 p.getString(keyBaseVersion(subId), fallbackVer),
                 hasOverride,
                 foreignOverride,
-                overrideSubId);
+                overrideSubId,
+                configApplied);
     }
 
     private static boolean hasNrSa(int[] arr) {
@@ -803,6 +1256,13 @@ public final class Config {
             b.putBoolean("imssms.sms_over_ims_supported_bool", true);
             b.putBoolean("imssms.sms_csfb_retry_on_failure_bool", true);
             b.putIntArray("imssms.sms_over_ims_supported_rats_int_array", new int[] { 3, 6, 5 });
+            if (!volte && !base.volte) {
+                b.putInt("iwlan.dpd_timer_sec_int", IWLAN_DPD_FAST_VOWIFI_ONLY_SEC);
+                b.putIntArray("iwlan.retransmit_timer_sec_int_array",
+                        IWLAN_RETRANSMIT_FAST_VOWIFI_ONLY_MS.clone());
+                b.putInt("imsvoice.mo_call_request_timeout_millis_int",
+                        DEFAULT_MO_CALL_REQUEST_TIMEOUT_MS);
+            }
         } else if (base.vowifi && wfcRoaming && !base.wfcRoaming) {
             b.putBoolean("carrier_wfc_ims_roaming_available_bool", true);
             b.putBoolean("carrier_default_wfc_ims_roaming_enabled_bool", true);
@@ -847,6 +1307,8 @@ public final class Config {
         }
         if (allowApn && !base.allowApn) {
             b.putBoolean("allow_adding_apns_bool", true);
+            b.putBoolean("hide_ims_apn_bool", false);
+            b.putStringArray("read_only_apn_types_string_array", new String[0]);
         }
         if (b.isEmpty()) {
             return null;
@@ -860,8 +1322,9 @@ public final class Config {
     }
 
     /**
-     * Build merged CarrierConfig overrides (volte-toggle + vvb2060/Ims v3.1 + Samsung S26 CARRIER_DB)
-     * across Pixel 6–10 (`ShannonImsService`) and Pixel 11+ (`com.android.imsstack` / MediaTek M90).
+     * Build merged CarrierConfig overrides across Google Pixel 6–10 (`ShannonImsService`),
+     * Pixel 11+ (`com.android.imsstack`), Qualcomm QTI (`org.codeaurora.ims`), MediaTek
+     * (`com.mediatek.ims`), and generic AOSP / Custom ROMs.
      */
     public static PersistableBundle build(boolean volte, boolean vonr, boolean sa, boolean vowifi,
                                           boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
@@ -888,6 +1351,34 @@ public final class Config {
                                           String imsUserAgent, boolean evs, boolean shannonIms,
                                           CarrierDb.Entry entry, String plmn,
                                           boolean baseVolte, boolean baseVowifi, int subId) {
+        return build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, ussdIms, crossSim,
+                allowApn, ltePlus, imsUserAgent, evs,
+                shannonIms ? ImsStack.SHANNON : ImsStack.PIXEL_AOSP,
+                true, true, true,
+                entry, plmn, baseVolte, baseVowifi, subId);
+    }
+
+    public static PersistableBundle build(boolean volte, boolean vonr, boolean sa, boolean vowifi,
+                                          boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+                                          boolean crossSim, boolean allowApn, boolean ltePlus,
+                                          String imsUserAgent, boolean evs,
+                                          ImsStack stack, boolean aospIwlan,
+                                          boolean supports5gNr, boolean googleCarrierSettings,
+                                          CarrierDb.Entry entry, String plmn,
+                                          boolean baseVolte, boolean baseVowifi, int subId) {
+        if (stack == null) stack = ImsStack.GENERIC_AOSP;
+        if (!supports5gNr) {
+            vonr = false;
+            sa = false;
+        }
+        final boolean shannonIms = (stack == ImsStack.SHANNON);
+        final boolean aospCodec = stack.supportsAospCodecAndSipConfig();
+        final boolean aospSubBundles = stack.supportsAospSubBundles();
+        if (!aospCodec) {
+            imsUserAgent = null;
+            evs = false;
+        }
+
         PersistableBundle b = new PersistableBundle();
         b.putInt(CONFIG_VERSION_KEY, CONFIG_VERSION);
         if (subId > 0) {
@@ -899,10 +1390,10 @@ public final class Config {
         }
 
         final boolean anyIms = volte || vowifi || vonr;
-        // Priority rule: if the carrier is already certified in Google's CarrierSettings
-        // (`entry == null` and stock VoLTE or VoWiFi is enabled), preserve Google's stock
-        // IMS codecs, QoS, XCAP/SMS RATs, and Iwlan/ePDG settings unless explicitly overridden.
-        final boolean inGoogle = (entry == null) && (baseVolte || baseVowifi);
+        // Priority rule: if the carrier is already certified in Google's CarrierSettings on Pixel
+        // (`googleCarrierSettings && entry == null` and stock VoLTE or VoWiFi is enabled), preserve
+        // Google's stock IMS codecs, QoS, XCAP/SMS RATs, and Iwlan/ePDG settings unless overridden.
+        final boolean inGoogle = googleCarrierSettings && (entry == null) && (baseVolte || baseVowifi);
         final CarrierDb.EvsSpec spec = (entry != null && entry.evsSpec != null)
                 ? entry.evsSpec : CarrierDb.DEFAULT_EVS_SPEC;
         final CarrierDb.AmrSpec amr = (entry != null && entry.amrSpec != null)
@@ -911,10 +1402,10 @@ public final class Config {
 
         // On Shannon (Pixel 6–10), enter the AOSP SIP/codec pipeline only when EVS is enabled
         // (when EVS is off, Shannon stays on its internal SIM Configuration).
-        // On Pixel 11+ (`!shannonIms`, `com.android.imsstack`), AOSP CarrierConfig is always live:
-        // apply S26 SIP safeguards + MTU cap + clean codec list for uncertified/CARRIER_DB networks,
-        // while keeping Google's stock IMS profile untouched for Google-certified carriers unless EVS is on.
-        if (anyIms && (evs || (!shannonIms && !inGoogle))) {
+        // On Pixel 11+ (`PIXEL_AOSP`, `com.android.imsstack`), AOSP CarrierConfig is always live:
+        // apply S26 SIP safeguards + MTU cap + clean codec list for uncertified/CARRIER_DB networks.
+        // On QTI / MediaTek / generic vendor stacks, codecs & SIP MTU live in modem firmware.
+        if (anyIms && aospCodec && (evs || (stack == ImsStack.PIXEL_AOSP && !inGoogle))) {
             int sipMtu = resolveSipMtu(carrierSipMtu, vowifi);
             if (shannonIms) {
                 b.putBoolean("vendor.ims.carrier_config_use_aosp_ims_config_bool", true);
@@ -922,15 +1413,22 @@ public final class Config {
                         buildShannonIgnoredKeys(entry, ut));
             }
             // Apply per-carrier RFC 3312 voice QoS Preconditions (`use_precondition` /
-            // `wifi_precondition_enabled` from Samsung S26 `imsprofile.json`), enable 100rel PRACK,
-            // and remove the 5s MO request timeout
+            // `wifi_precondition_enabled` from Samsung S26 `imsprofile.json`) and 100rel PRACK.
+            // Keep stock 5000ms MO call timeout on Pixel 11+ (`PIXEL_AOSP`) and VoWiFi-only mode
+            // so SIP INVITEs over a lost Wi-Fi tunnel fail fast instead of hanging.
             b.putBoolean("imsvoice.voice_qos_precondition_supported_bool",
                     resolveVoiceQosPrecond(entry, vowifi));
             b.putBoolean("imsvt.video_qos_precondition_supported_bool", false);
             b.putBoolean("imsrtt.text_qos_precondition_supported_bool", false);
             b.putBoolean("imsemergency.emergency_qos_precondition_supported_bool", false);
             b.putBoolean("imsvoice.prack_supported_for_18x_bool", true);
-            b.putInt("imsvoice.mo_call_request_timeout_millis_int", 0);
+            if (shannonIms) {
+                b.putInt("imsvoice.mo_call_request_timeout_millis_int",
+                        volte ? 0 : DEFAULT_MO_CALL_REQUEST_TIMEOUT_MS);
+            } else if (!volte) {
+                b.putInt("imsvoice.mo_call_request_timeout_millis_int",
+                        DEFAULT_MO_CALL_REQUEST_TIMEOUT_MS);
+            }
             // 1 = REQUEST_URI_FORMAT_SIP (sip:...@ims.mnc...;user=phone) + valid 3GPP phone-context
             // so short/service numbers (e.g. 100 / 150 / 411) do not fail with an empty phone-context,
             // and per-carrier S26 SIP MTU (`mss_size`, capped at 1200 when VoWiFi 1280-MTU IPsec is enabled)
@@ -1020,42 +1518,46 @@ public final class Config {
             if (!inGoogle || (vowifi && !baseVowifi)) {
                 boolean smsIms = (entry == null) || entry.smsIms;
                 b.putBoolean("carrier_supports_ims_sms_bool", smsIms);
-                if (smsIms) {
+                if (smsIms && aospSubBundles) {
                     b.putBoolean("imssms.sms_over_ims_supported_bool", true);
                     b.putBoolean("imssms.sms_csfb_retry_on_failure_bool", true);
                     b.putIntArray("imssms.sms_over_ims_supported_rats_int_array",
-                            vowifi ? new int[] { 3, 6, 5 } : new int[] { 3, 6 });
+                            vowifi
+                                    ? (supports5gNr ? new int[] { 3, 6, 5 } : new int[] { 3, 5 })
+                                    : (supports5gNr ? new int[] { 3, 6 } : new int[] { 3 }));
                 }
             }
 
             // Per-carrier S26 voice & supplementary service parameters
             if (entry != null) {
-                if (!entry.confUri.isEmpty()) {
-                    b.putString("imsvoice.conference_factory_uri_string", entry.confUri);
-                }
                 if (entry.ect) {
                     b.putBoolean("carrier_allow_transfer_ims_call_bool", true);
                 }
-                if (entry.oipFrom) {
-                    b.putBoolean("imsvoice.oip_source_from_header_bool", true);
+                if (aospSubBundles) {
+                    if (!entry.confUri.isEmpty()) {
+                        b.putString("imsvoice.conference_factory_uri_string", entry.confUri);
+                    }
+                    if (entry.oipFrom) {
+                        b.putBoolean("imsvoice.oip_source_from_header_bool", true);
+                    }
+                    if (entry.ringSec > 0) {
+                        b.putInt("imsvoice.ringing_timer_millis_int", entry.ringSec * 1000);
+                    }
+                    if (entry.ringbackSec > 0) {
+                        b.putInt("imsvoice.ringback_timer_millis_int", entry.ringbackSec * 1000);
+                    }
+                    if (entry.sessExp > 0) {
+                        b.putInt("imsvoice.session_expires_timer_sec_int", entry.sessExp);
+                    }
+                    if (entry.minSe > 0) {
+                        b.putInt("imsvoice.minimum_session_expires_timer_sec_int", entry.minSe);
+                    }
+                    if (entry.imsSpec != null && !inGoogle) {
+                        applyImsSpec(b, entry.imsSpec, shannonIms, vowifi, supports5gNr && (sa || vonr));
+                    }
                 }
-                if (entry.ringSec > 0) {
-                    b.putInt("imsvoice.ringing_timer_millis_int", entry.ringSec * 1000);
-                }
-                if (entry.ringbackSec > 0) {
-                    b.putInt("imsvoice.ringback_timer_millis_int", entry.ringbackSec * 1000);
-                }
-                if (entry.sessExp > 0) {
-                    b.putInt("imsvoice.session_expires_timer_sec_int", entry.sessExp);
-                }
-                if (entry.minSe > 0) {
-                    b.putInt("imsvoice.minimum_session_expires_timer_sec_int", entry.minSe);
-                }
-                if (entry.imsSpec != null && !inGoogle) {
-                    applyImsSpec(b, entry.imsSpec, shannonIms, vowifi, sa || vonr);
-                }
-            } else if (!inGoogle) {
-                applyGsmaProfile4Ims(b, shannonIms, vowifi, sa || vonr);
+            } else if (!inGoogle && aospSubBundles) {
+                applyGsmaProfile4Ims(b, shannonIms, vowifi, supports5gNr && (sa || vonr));
             }
 
             // USSD over IMS (3GPP USSI) with automatic 3G/2G CS fallback:
@@ -1064,49 +1566,53 @@ public final class Config {
             // (never 3 = USSD_OVER_IMS_ONLY, which blocks 3G USSD).
             // 0 = USSD_OVER_CS_PREFERRED: prefers 3G/2G CS while keeping VoWiFi USSD when CS is absent.
             b.putInt("carrier_ussd_method_int", ussdIms ? 1 : 0);
-            if (ussdIms || (entry != null && entry.ussi)) {
+            if (aospSubBundles && (ussdIms || (entry != null && entry.ussi))) {
                 b.putBoolean("imsss.network_initiated_ussd_over_ims_supported_bool", true);
             }
 
             // UT / XCAP & BSF / GBA supplementary services configuration
             if (ut) {
-                if (!inGoogle || (vowifi && !baseVowifi)) {
+                if (aospSubBundles && (!inGoogle || (vowifi && !baseVowifi))) {
                     b.putIntArray("imsss.xcap_over_ut_supported_rats_int_array",
-                            vowifi ? new int[] { 6, 3, 5, 1, 2 } : new int[] { 6, 3, 1, 2 });
+                            vowifi
+                                    ? (supports5gNr ? new int[] { 6, 3, 5, 1, 2 } : new int[] { 3, 5, 1, 2 })
+                                    : (supports5gNr ? new int[] { 6, 3, 1, 2 } : new int[] { 3, 1, 2 }));
                 }
                 if (entry != null) {
                     CarrierDb.UtSpec u = entry.utSpec;
-                    b.putBoolean("imsss.ut_supported_when_roaming_bool", u.roam);
-                    if (!inGoogle && u.reqReg) {
-                        b.putBoolean("imsss.ut_requires_ims_registration_bool", true);
-                    }
-                    if (!u.fqdn.isEmpty()) {
-                        b.putString("imsss.ut_as_server_fqdn_string", u.fqdn);
-                    }
-                    if (!u.fqdn.isEmpty() || u.port != 80 || u.tls) {
-                        b.putInt("imsss.ut_as_server_port_int", u.port);
-                    }
-                    if (u.tls) {
-                        b.putInt("imsss.ut_transport_type_int", 3); // PREFERRED_TRANSPORT_TLS
-                    }
-                    if (!u.bsfFqdn.isEmpty()) {
-                        b.putString("bsf.bsf_server_fqdn_string", u.bsfFqdn);
-                    }
-                    if (!u.bsfFqdn.isEmpty() || u.bsfPort != 80) {
-                        b.putInt("bsf.bsf_server_port_int", u.bsfPort);
-                        if (u.bsfPort == 443) {
-                            b.putInt("bsf.bsf_transport_type_int", 3); // PREFERRED_TRANSPORT_TLS
-                        }
-                    }
                     if (u.gba != null) {
                         b.putBoolean("carrier_ims_gba_required_bool", u.gba.booleanValue());
                     }
-                    if (u.cwNet) {
-                        b.putIntArray("imsss.ut_server_based_services_int_array", SERVER_BASED_SS_WITH_CW);
-                        b.putIntArray("imsss.ut_terminal_based_services_int_array", TERMINAL_BASED_SS_OIR_ONLY);
-                        b.putInt("imsss.terminal_based_call_waiting_sync_type_int", 0);
+                    if (aospSubBundles) {
+                        b.putBoolean("imsss.ut_supported_when_roaming_bool", u.roam);
+                        if (!inGoogle && u.reqReg) {
+                            b.putBoolean("imsss.ut_requires_ims_registration_bool", true);
+                        }
+                        if (!u.fqdn.isEmpty()) {
+                            b.putString("imsss.ut_as_server_fqdn_string", u.fqdn);
+                        }
+                        if (!u.fqdn.isEmpty() || u.port != 80 || u.tls) {
+                            b.putInt("imsss.ut_as_server_port_int", u.port);
+                        }
+                        if (u.tls) {
+                            b.putInt("imsss.ut_transport_type_int", 3); // PREFERRED_TRANSPORT_TLS
+                        }
+                        if (!u.bsfFqdn.isEmpty()) {
+                            b.putString("bsf.bsf_server_fqdn_string", u.bsfFqdn);
+                        }
+                        if (!u.bsfFqdn.isEmpty() || u.bsfPort != 80) {
+                            b.putInt("bsf.bsf_server_port_int", u.bsfPort);
+                            if (u.bsfPort == 443) {
+                                b.putInt("bsf.bsf_transport_type_int", 3); // PREFERRED_TRANSPORT_TLS
+                            }
+                        }
+                        if (u.cwNet) {
+                            b.putIntArray("imsss.ut_server_based_services_int_array", SERVER_BASED_SS_WITH_CW);
+                            b.putIntArray("imsss.ut_terminal_based_services_int_array", TERMINAL_BASED_SS_OIR_ONLY);
+                            b.putInt("imsss.terminal_based_call_waiting_sync_type_int", 0);
+                        }
                     }
-                } else if (!inGoogle) {
+                } else if (!inGoogle && aospSubBundles) {
                     b.putBoolean("imsss.ut_supported_when_roaming_bool", true);
                 }
             }
@@ -1116,7 +1622,9 @@ public final class Config {
             // VoLTE, roaming VoLTE
             b.putBoolean("carrier_volte_available_bool", true);
             b.putBoolean("carrier_volte_roaming_available_bool", true);
-            b.putBoolean("imsvoice.carrier_volte_roaming_available_bool", true);
+            if (aospSubBundles) {
+                b.putBoolean("imsvoice.carrier_volte_roaming_available_bool", true);
+            }
             b.putBoolean("carrier_default_volte_roaming_enabled_bool", true);
             b.putBoolean("enhanced_4g_lte_on_by_default_bool", true);
             b.putBoolean("hide_enhanced_4g_lte_bool", false);
@@ -1136,6 +1644,8 @@ public final class Config {
 
         if (allowApn) {
             b.putBoolean("allow_adding_apns_bool", true);
+            b.putBoolean("hide_ims_apn_bool", false);
+            b.putStringArray("read_only_apn_types_string_array", new String[0]);
         }
 
         if (vonr) {
@@ -1162,10 +1672,13 @@ public final class Config {
             b.putBoolean("carrier_default_wfc_ims_enabled_bool", true);
             b.putBoolean("carrier_default_wfc_ims_roaming_enabled_bool", wfcRoaming);
             if (!inGoogle || !baseVowifi) {
-                // 2 = WIFI_MODE_WIFI_PREFERRED: prefer Wi-Fi by default on uncertified/CARRIER_DB
-                // profiles (overrides others.pb's 1 = CELLULAR_PREFERRED while respecting user siminfo
-                // choice and keeping stock mode/SPN format on Google-certified VoWiFi profiles)
-                b.putInt("carrier_default_wfc_ims_mode_int", 2);
+                // On Qualcomm legacy modem IWLAN (`QTI` without `com.google.android.iwlan`),
+                // default to 1 = CELLULAR_PREFERRED so missing carrier ePDG MBNs (`WiFi_Error07`)
+                // never drop active 4G VoLTE on Wi-Fi while still allowing automatic indoor/no-cell
+                // VoWiFi fallback when the modem MBN supports it. On all other stacks (Pixel, MTK,
+                // AP-assisted QTI), keep 2 = WIFI_PREFERRED.
+                int defWfcMode = (stack == ImsStack.QTI && !aospIwlan) ? 1 : 2;
+                b.putInt("carrier_default_wfc_ims_mode_int", defWfcMode);
                 if (wfcRoaming) {
                     b.putInt("carrier_default_wfc_ims_roaming_mode_int", 2);
                 }
@@ -1177,13 +1690,25 @@ public final class Config {
             b.putBoolean("editable_wfc_roaming_mode_bool", true);
             b.putBoolean("show_wifi_calling_icon_in_status_bar_bool", true);
 
-            // Per-carrier Samsung S26 ePDG / IKEv2 stabilization (`epdg_apns_conf.xml`),
-            // or GSMA PRD TS.32 Profile #6 fallback (18h rekey, NAT-T 20s, DPD 120s, MODP 2048–4096)
-            // for unknown uncertified SIMs when Google CarrierSettings does not already certify VoWiFi.
-            if (!baseVowifi && entry != null && entry.iwlanSpec != null && entry.iwlanSpec.hasAny()) {
-                applyIwlanSpec(b, entry.iwlanSpec);
-            } else if (!baseVowifi && entry == null && !inGoogle) {
-                applyGsmaProfile6Iwlan(b);
+            // Per-carrier Samsung S26 ePDG / IKEv2 stabilization (`epdg_apns_conf.xml`) or GSMA
+            // PRD TS.32 Profile #6 fallback whenever AOSP `com.google.android.iwlan` is present.
+            if (aospIwlan) {
+                if (!baseVowifi) {
+                    if (entry != null && entry.iwlanSpec != null && entry.iwlanSpec.hasAny()) {
+                        applyIwlanSpec(b, entry.iwlanSpec);
+                    } else if (entry == null && !inGoogle) {
+                        applyGsmaProfile6Iwlan(b);
+                    }
+                }
+                if (!volte && !inGoogle) {
+                    // VoWiFi-only (`!volte && vowifi`): AOSP QNS skips teardown when Wi-Fi drops
+                    // without cellular VoPS (`WLAN=false, WWAN=false`); 20s DPD + 6.5s retransmit
+                    // clears the suspended tunnel in ~15–26.5s instead of ~125s while tolerating
+                    // Mesh Wi-Fi handoffs and slower roaming EAP-AKA authentication.
+                    b.putInt("iwlan.dpd_timer_sec_int", IWLAN_DPD_FAST_VOWIFI_ONLY_SEC);
+                    b.putIntArray("iwlan.retransmit_timer_sec_int_array",
+                            IWLAN_RETRANSMIT_FAST_VOWIFI_ONLY_MS.clone());
+                }
             }
         }
         return b;
@@ -1218,7 +1743,7 @@ public final class Config {
 
     /**
      * Applies GSMA PRD TS.32 Profile #6 (`Voice & SMS over WiFi`) ePDG / IKEv2 fallback timers
-     * (`VxLTE1.24 = 18h` rekey, `VxLTE1.25 = 20s` NAT-T keep-alive, `VoWiFi 3.03 = 120s` DPD,
+     * (`VxLTE1.24 = 18h` rekey, `VxLTE1.25 = 20s` NAT-T keep-alive, `120s` DPD,
      * and MODP 2048/3072/4096/1024/1536 DH groups, keeping standard PLMN-derived 3GPP ePDG FQDN).
      */
     private static void applyGsmaProfile6Iwlan(PersistableBundle b) {
@@ -1226,7 +1751,7 @@ public final class Config {
         b.putInt("iwlan.ike_rekey_soft_timer_sec_int", 64800);
         b.putInt("iwlan.ike_rekey_hard_timer_in_sec", 65400);
         b.putInt("iwlan.natt_keep_alive_timer_sec_int", 20);
-        b.putInt("iwlan.dpd_timer_sec_int", 120);
+        b.putInt("iwlan.dpd_timer_sec_int", IWLAN_DPD_DEFAULT_SEC);
     }
 
     private static void applyIwlanSpec(PersistableBundle b, CarrierDb.IwlanSpec iw) {

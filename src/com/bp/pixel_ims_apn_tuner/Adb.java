@@ -42,6 +42,7 @@ public final class Adb {
 
     private static final String HOST = "127.0.0.1";
     private static final String K_PORT = "adb_port";      // Last working connection port
+    private static final String K_PAIRED = "adb_paired";  // True once SPAKE2 pairing has succeeded
     private static final Object IO_LOCK = new Object();
     private static boolean keysReady = false;
     private static volatile boolean pairingInProgress = false;
@@ -80,6 +81,75 @@ public final class Adb {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
+    public static boolean isPaired(Context ctx) {
+        SharedPreferences p = Config.prefs(ctx);
+        return p.getBoolean(K_PAIRED, false) || p.getInt(K_PORT, -1) > 0;
+    }
+
+    /**
+     * Immediately wakes Wireless Debugging (`adb_wifi_enabled`: `0 -> 1`) when the cached loopback
+     * port is closed and the app holds `WRITE_SECURE_SETTINGS` on an active Wi-Fi network.
+     *
+     * <p>Note: Android 17+ `SettingsProvider` redacts `Settings.Global.getString("adb_wifi_enabled")`
+     * to `"0"` for non-system apps (anti-fingerprinting), while `putInt` with `WRITE_SECURE_SETTINGS`
+     * remains authorized. Always check live loopback port state first instead of trusting `getInt`.</p>
+     *
+     * @return `true` if `adb_wifi_enabled = 1` was written because `cachedPort` was not open.
+     */
+    public static boolean ensureWirelessDebuggingAwake(Context ctx, int cachedPort) {
+        if (pairingInProgress || Config.needsLocalNetworkPermission(ctx)) return false;
+        if (!isWifiConnected(ctx) || !canWriteSecureSettings(ctx) || !isPaired(ctx)) return false;
+        if (cachedPort > 0 && Discovery.isLoopbackPortOpen(cachedPort)) {
+            return false;
+        }
+        try {
+            Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 1);
+            pinnedServerPubKeyHash = null;
+            Thread.sleep(400L);
+            Log.i(VolteInstrumentation.TAG, "Ensured Wireless Debugging awake (adb_wifi_enabled=1)");
+            return true;
+        } catch (Throwable t) {
+            Log.w(VolteInstrumentation.TAG, "ensureWirelessDebuggingAwake failed", t);
+            return false;
+        }
+    }
+
+    /**
+     * Cleanly closes the cached ADB TLS session and sets `adb_wifi_enabled = 0` to save battery
+     * and dismiss the persistent system notification. Synchronizes on `IO_LOCK` so an in-flight
+     * `exec()` call never has its socket torn down mid-command.
+     */
+    public static boolean suspendWirelessDebugging(Context ctx) {
+        if (pairingInProgress) return false;
+        synchronized (IO_LOCK) {
+            if (pairingInProgress || !isPaired(ctx)) return false;
+            boolean canSecure = canWriteSecureSettings(ctx);
+            if (!canSecure && activeKadb != null
+                    && !Config.prefs(ctx).getBoolean(Config.K_BOOT, false)) {
+                try {
+                    activeKadb.shell("nohup sh -c 'sleep 0.3; settings put global adb_wifi_enabled 0' >/dev/null 2>&1 &");
+                    closeLocked();
+                    pinnedServerPubKeyHash = null;
+                    Log.i(VolteInstrumentation.TAG, "Suspended Wireless Debugging via shell fallback");
+                    return true;
+                } catch (Throwable ignored) {}
+            }
+            closeLocked();
+            if (!canSecure) return false;
+            try {
+                // Write unconditionally: Android 17+ redacts Settings.Global.getInt("adb_wifi_enabled")
+                // to 0 for non-system apps, whereas putInt(..., 0) is a fast no-op if already 0.
+                Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 0);
+                pinnedServerPubKeyHash = null;
+                Log.i(VolteInstrumentation.TAG, "Suspended Wireless Debugging (adb_wifi_enabled=0)");
+                return true;
+            } catch (Throwable t) {
+                Log.w(VolteInstrumentation.TAG, "suspendWirelessDebugging failed", t);
+                return false;
+            }
+        }
+    }
+
     /**
      * Recovers Wireless Debugging after a reboot or Wi-Fi reconnect when `adbd` fails to publish
      * its TLS port (or when Android resets `adb_wifi_enabled` across reboot). Only runs after the
@@ -88,8 +158,7 @@ public final class Adb {
      */
     public static boolean recoverWirelessDebugging(Context ctx) {
         if (Config.needsLocalNetworkPermission(ctx)) return false;
-        if (!isWifiConnected(ctx) || !canWriteSecureSettings(ctx)) return false;
-        if (Config.prefs(ctx).getInt(K_PORT, -1) <= 0) return false;
+        if (!isWifiConnected(ctx) || !canWriteSecureSettings(ctx) || !isPaired(ctx)) return false;
         long now = SystemClock.elapsedRealtime();
         if (lastRecoverAttemptMs != 0L && (now - lastRecoverAttemptMs) < RECOVER_COOLDOWN_MS) {
             return false;
@@ -97,12 +166,12 @@ public final class Adb {
         try {
             lastRecoverAttemptMs = now;
             Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 0);
-            Thread.sleep(1000L);
+            Thread.sleep(600L);
             Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 1);
-            // Allow AdbDebuggingManager + MdnsAdvertiser to finish probing the new TLS port
+            // Allow AdbDebuggingManager + MdnsAdvertiser to start probing the new TLS port
             Thread.sleep(1500L);
             pinnedServerPubKeyHash = null;
-            Log.i(VolteInstrumentation.TAG, "Recovered Wireless Debugging via adb_wifi_enabled toggle");
+            Log.i(VolteInstrumentation.TAG, "Recovered Wireless Debugging via 0->1 toggle");
             return true;
         } catch (Throwable t) {
             Log.w(VolteInstrumentation.TAG, "recoverWirelessDebugging failed", t);
@@ -182,6 +251,7 @@ public final class Adb {
                             return Kadb.Companion.pair(HOST, port, code, "Pixel-IMS-APN-Tuner", cont);
                         }
                     });
+            Config.prefs(ctx).edit().putBoolean(K_PAIRED, true).apply();
         } finally {
             pairingInProgress = false;
         }
@@ -255,20 +325,25 @@ public final class Adb {
                 }
             }
 
-            // 2. Try the previously used port first; fall back to mDNS rediscovery, and if no port
-            // is advertised while Wireless Debugging is enabled on Wi-Fi, recover stuck adbd once.
+            // 2. If Wireless Debugging is currently off (`adb_wifi_enabled == 0`) or its cached
+            // port is closed, wake it immediately without wasting 5s on an empty mDNS scan;
+            // otherwise try the cached port first, fall back to mDNS rediscovery, and recover
+            // stuck adbd if needed.
             int cached = p.getInt(K_PORT, -1);
             Exception last = null;
+            boolean wokeFromOff = ensureWirelessDebuggingAwake(ctx, cached);
             boolean recovered = false;
-            for (int attempt = 0; attempt < 3; attempt++) {
+            for (int attempt = wokeFromOff ? 1 : 0; attempt < 3; attempt++) {
                 int port;
                 if (attempt == 0) {
-                    port = cached;
+                    port = Discovery.isLoopbackPortOpen(cached) ? cached : -1;
                 } else if (attempt == 1) {
-                    port = Discovery.find(ctx, Discovery.CONNECT, 8000);
+                    port = Discovery.find(ctx, Discovery.CONNECT, wokeFromOff ? 10000 : 5000);
                 } else {
                     if (!recovered) break;
-                    port = Discovery.find(ctx, Discovery.CONNECT, 8000);
+                    // Allow up to 12s after adb_wifi_enabled=1 for slower SoCs (e.g. sm6150 ~9s)
+                    // while waking immediately as soon as the new mDNS TLS port opens.
+                    port = Discovery.find(ctx, Discovery.CONNECT, 12000);
                 }
                 if (port <= 0) {
                     if (attempt == 1 && recoverWirelessDebugging(ctx)) {
@@ -284,7 +359,7 @@ public final class Adb {
                 try {
                     kadb = Kadb.Companion.create(HOST, port, 10000, 120000);
                     AdbShellResponse r = kadb.shell(cmd);
-                    p.edit().putInt(K_PORT, port).apply();
+                    p.edit().putInt(K_PORT, port).putBoolean(K_PAIRED, true).apply();
                     activeKadb = kadb;
                     activePort = port;
                     return new Out(r.getExitCode(), r.getAllOutput());
@@ -294,6 +369,13 @@ public final class Adb {
                     }
                     Log.d(VolteInstrumentation.TAG, "Port " + port + " connection failed", e);
                     last = e;
+                    if (attempt == 1) {
+                        if (wokeFromOff) {
+                            try { Thread.sleep(400L); } catch (InterruptedException ignored) {}
+                        } else if (recoverWirelessDebugging(ctx)) {
+                            recovered = true;
+                        }
+                    }
                 }
             }
             if (last != null) throw last;

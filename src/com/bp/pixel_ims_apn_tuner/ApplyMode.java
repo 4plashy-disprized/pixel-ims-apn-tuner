@@ -14,8 +14,12 @@ import android.os.Build;
  */
 public final class ApplyMode {
 
+    /**
+     * Always false now that Android 12–13 (API 31–33) executes in-place via {@link ShellApplier}
+     * (`app_process`) instead of detached `am instrument`, so no OS version ever force-stops the UI.
+     */
     public static boolean isDetached() {
-        return Build.VERSION.SDK_INT < 34;
+        return false;
     }
 
     private ApplyMode() {}

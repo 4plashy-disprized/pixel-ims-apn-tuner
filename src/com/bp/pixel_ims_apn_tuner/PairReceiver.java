@@ -44,7 +44,11 @@ public class PairReceiver extends BroadcastReceiver {
                 String msg;
                 try {
                     Adb.pair(app, c);
-                    msg = L.s(app, Adb.check(app) ? R.string.notif_paired : R.string.notif_no_conn);
+                    boolean ok = Adb.check(app);
+                    if (ok) {
+                        Broker.grantSelfPermissions(app);
+                    }
+                    msg = L.s(app, ok ? R.string.notif_paired : R.string.notif_no_conn);
                 } catch (Throwable t) {
                     String m = t.getMessage();
                     msg = L.s(app, R.string.pair_failed,

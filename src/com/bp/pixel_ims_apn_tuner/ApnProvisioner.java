@@ -21,6 +21,8 @@ import java.util.List;
 public final class ApnProvisioner {
 
     private static final Uri CARRIERS_URI = Uri.parse("content://telephony/carriers");
+    private static final String NOT_SOFT_DELETED =
+            " AND (edited IS NULL OR edited NOT IN (2, 3, 5, 6))";
     public static final String GSMA_IMS_APN_NAME = "IMS (GSMA)";
 
     public static final class Result {
@@ -45,6 +47,23 @@ public final class ApnProvisioner {
         }
         ContentResolver cr = ctx.getContentResolver();
         SchemaFlags flags = probeSchema(cr);
+        int slot = ImsQueryTool.resolveSlot(ctx, subId, -1);
+
+        if (e.isMvno()) {
+            flags.effMvnoType = e.mvnoType;
+            flags.effMvnoMatch = e.mvnoMatchData;
+        } else if (flags.hasMvnoColumns && subId > 0) {
+            // Many stock `apns-conf.xml` tables tag even the primary MNO with an explicit MVNO
+            // filter (e.g. Orange PL 26003 tagged as `mvno_type=spn, mvno_match_data=Orange` to
+            // separate it from sub-brand `nju`). Inherit that rule when present so AOSP/Samsung
+            // MVNO-precedence filtering selects our provisioned APNs instead of shadowing them.
+            String[] inherited = detectSimMvnoRule(cr, subId, slot, e.numeric, flags);
+            if (inherited != null) {
+                flags.effMvnoType = inherited[0];
+                flags.effMvnoMatch = inherited[1];
+                cleanupOrphanMnoEditedApns(cr, slot, e.numeric, flags);
+            }
+        }
 
         long inetId = -1L;
         long imsId = -1L;
@@ -53,19 +72,21 @@ public final class ApnProvisioner {
 
         for (CarrierDb.ApnSpec spec : e.apns) {
             if (spec.isIms()) {
-                imsId = upsertImsApn(cr, subId, e, spec, flags);
+                imsId = upsertImsApn(cr, subId, slot, e, spec, flags);
                 if (imsId > 0) count++;
             } else if (spec.isDefault() && !primaryDefaultDone) {
                 primaryDefaultDone = true;
-                inetId = upsertInternetApn(cr, subId, e, spec, flags);
-                if (inetId > 0) {
-                    count++;
-                    if (subId > 0) setPreferredApn(cr, subId, inetId);
-                }
+                inetId = upsertInternetApn(cr, subId, slot, e, spec, flags);
+                if (inetId > 0) count++;
             } else {
-                long extraId = upsertExtraApn(cr, subId, e, spec, flags);
+                long extraId = upsertExtraApn(cr, subId, slot, e, spec, flags);
                 if (extraId > 0) count++;
             }
+        }
+
+        markCurrentCarrier(cr, subId, slot, e.numeric, flags);
+        if (inetId > 0 && subId > 0) {
+            setPreferredApn(cr, subId, inetId);
         }
 
         String summary = e.mnoName + " (" + e.ratMode + ", " + count + " APNs)";
@@ -83,6 +104,10 @@ public final class ApnProvisioner {
                     ? Uri.parse("content://telephony/carriers/restore/subId/" + subId)
                     : Uri.parse("content://telephony/carriers/restore");
             cr.delete(uri, null, null);
+            SchemaFlags flags = probeSchema(cr);
+            int slot = ImsQueryTool.resolveSlot(ctx, subId, -1);
+            String plmn = CarrierDb.resolvePlmn(ctx, subId, "", "");
+            markCurrentCarrier(cr, subId, slot, plmn, flags);
             Log.i(VolteInstrumentation.TAG, "Restored default APNs for subId=" + subId);
         } catch (Throwable t) {
             Log.w(VolteInstrumentation.TAG, "restoreDefaultApns failed (non-fatal)", t);
@@ -111,6 +136,7 @@ public final class ApnProvisioner {
 
         ContentResolver cr = ctx.getContentResolver();
         SchemaFlags flags = probeSchema(cr);
+        int slot = ImsQueryTool.resolveSlot(ctx, subId, -1);
         int imsNetmask = vowifi ? CarrierDb.IMS_LTE_WIFI_NETMASK : CarrierDb.IMS_LTE_ONLY_NETMASK;
         int imsBearermask = vowifi ? CarrierDb.IMS_LTE_WIFI_BEARERMASK : CarrierDb.IMS_LTE_ONLY_BEARERMASK;
         String modeLabel = vowifi ? "LTE_WIFI" : "LTE_ONLY";
@@ -123,43 +149,52 @@ public final class ApnProvisioner {
         // 1. Inspect SIM-filtered APNs first (Android 12–17+) so MVNO matching matches DataProfileManager
         boolean scannedFiltered = false;
         if (subId > 0) {
-            Uri filteredUri = Uri.parse("content://telephony/carriers/sim_apn_list/filtered/subId/" + subId);
-            try (Cursor c = cr.query(filteredUri, null, null, null, "_id ASC")) {
-                if (c != null && c.getCount() > 0) {
-                    scannedFiltered = true;
-                    while (c.moveToNext()) {
-                        long rowId = getLongCol(c, "_id", -1L);
-                        String rowName = getStrCol(c, "name");
-                        String rowType = getStrCol(c, "type");
-                        boolean hasIms = hasApnTypeToken(rowType, "ims");
-                        boolean hasDefault = hasApnTypeToken(rowType, "default");
-                        if (!hasIms && flags.hasMvnoColumns && mvnoType.isEmpty()) {
-                            String mt = getStrCol(c, "mvno_type").trim();
-                            String md = getStrCol(c, "mvno_match_data").trim();
-                            if (!mt.isEmpty() && !md.isEmpty()) {
-                                mvnoType = mt;
-                                mvnoMatchData = md;
+            markCurrentCarrier(cr, subId, slot, digits, flags);
+            String curSel = (flags.hasCurrent1 && slot >= 0)
+                    ? (slot == 1 ? "current1=1" : "current=1") : null;
+            Uri[] candUris = new Uri[] {
+                    Uri.parse("content://telephony/carriers/sim_apn_list/filtered/subId/" + subId),
+                    Uri.withAppendedPath(android.provider.Telephony.Carriers.SIM_APN_URI, String.valueOf(subId))
+            };
+            for (Uri u : candUris) {
+                if (scannedFiltered) break;
+                try (Cursor c = cr.query(u, null, curSel, null, "_id ASC")) {
+                    if (c != null && c.getCount() > 0) {
+                        scannedFiltered = true;
+                        while (c.moveToNext()) {
+                            long rowId = getLongCol(c, "_id", -1L);
+                            String rowName = getStrCol(c, "name");
+                            String rowType = getStrCol(c, "type");
+                            boolean hasIms = hasApnTypeToken(rowType, "ims");
+                            boolean hasDefault = hasApnTypeToken(rowType, "default");
+                            if (!hasIms && flags.hasMvnoColumns && mvnoType.isEmpty()) {
+                                String mt = getStrCol(c, "mvno_type").trim();
+                                String md = getStrCol(c, "mvno_match_data").trim();
+                                if (!mt.isEmpty() && !md.isEmpty()) {
+                                    mvnoType = mt;
+                                    mvnoMatchData = md;
+                                }
                             }
-                        }
-                        if (hasIms && !hasDefault && rowId > 0) {
-                            if (GSMA_IMS_APN_NAME.equals(rowName)) {
-                                if (gsmaRowId < 0) gsmaRowId = rowId;
-                            } else if (existingStockIms == null) {
-                                existingStockIms = snapshotImsRow(c, flags);
+                            if (hasIms && !hasDefault && rowId > 0) {
+                                if (GSMA_IMS_APN_NAME.equals(rowName)) {
+                                    if (gsmaRowId < 0) gsmaRowId = rowId;
+                                } else if (existingStockIms == null) {
+                                    existingStockIms = snapshotImsRow(c, flags);
+                                }
                             }
                         }
                     }
+                } catch (Throwable t) {
+                    Log.w(VolteInstrumentation.TAG, "sim_apn_list query failed on " + u, t);
                 }
-            } catch (Throwable t) {
-                Log.w(VolteInstrumentation.TAG, "sim_apn_list query failed, falling back to CARRIERS_URI", t);
             }
         }
 
         // 2. Fallback to direct numeric query when subId <= 0 or sim_apn_list returned empty
         if (!scannedFiltered) {
-            String where = flags.hasMvnoColumns
+            String where = (flags.hasMvnoColumns
                     ? "numeric=? AND (mvno_type IS NULL OR mvno_type='')"
-                    : "numeric=?";
+                    : "numeric=?") + slotWhereSuffix(slot, flags) + NOT_SOFT_DELETED;
             try (Cursor c = cr.query(CARRIERS_URI, null, where, new String[] { digits }, "_id ASC")) {
                 if (c != null) {
                     while (c.moveToNext()) {
@@ -200,13 +235,17 @@ public final class ApnProvisioner {
                 if (flags.hasInfrastructureBitmask) {
                     cv.put("infrastructure_bitmask", 3);
                 }
-                cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(stockId) });
-                if (gsmaRowId > 0 && gsmaRowId != stockId) {
-                    cr.delete(CARRIERS_URI, "_id=?", new String[] { String.valueOf(gsmaRowId) });
+                putCurrentFlags(cv, slot, flags);
+                int updated = cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(stockId) });
+                if (updated > 0) {
+                    if (gsmaRowId > 0 && gsmaRowId != stockId) {
+                        cr.delete(CARRIERS_URI, "_id=?", new String[] { String.valueOf(gsmaRowId) });
+                    }
+                    markCurrentCarrier(cr, subId, slot, digits, flags);
+                    String summary = "GSMA (" + modeLabel + ", updated ims id=" + stockId + ")";
+                    Log.i(VolteInstrumentation.TAG, "GSMA IMS APN updated: " + summary);
+                    return new Result(true, -1L, stockId, 1, summary);
                 }
-                String summary = "GSMA (" + modeLabel + ", updated ims id=" + stockId + ")";
-                Log.i(VolteInstrumentation.TAG, "GSMA IMS APN updated: " + summary);
-                return new Result(true, -1L, stockId, 1, summary);
             }
         }
 
@@ -218,6 +257,7 @@ public final class ApnProvisioner {
         cv.put("mnc", mnc);
         cv.put("apn", "ims");
         cv.put("user", "");
+        cv.put("server", "");
         cv.put("password", "");
         cv.put("proxy", "");
         cv.put("port", "");
@@ -236,6 +276,7 @@ public final class ApnProvisioner {
         cv.put("roaming_protocol", "IPV4V6");
         cv.put("authtype", -1);
         cv.put("carrier_enabled", 1);
+        putCurrentFlags(cv, slot, flags);
         cv.put("bearer", 0);
         cv.put("bearer_bitmask", imsBearermask);
         cv.put("network_type_bitmask", imsNetmask);
@@ -253,9 +294,10 @@ public final class ApnProvisioner {
 
         long finalId = -1L;
         if (gsmaRowId > 0) {
-            cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(gsmaRowId) });
-            finalId = gsmaRowId;
-        } else {
+            int updated = cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(gsmaRowId) });
+            if (updated > 0) finalId = gsmaRowId;
+        }
+        if (finalId <= 0) {
             Uri inserted = cr.insert(CARRIERS_URI, cv);
             if (inserted != null) {
                 try {
@@ -263,11 +305,14 @@ public final class ApnProvisioner {
                 } catch (Throwable ignored) {}
             }
             if (finalId <= 0) {
-                List<Long> check = queryIds(cr, "numeric=? AND name=? AND LOWER(type)='ims'",
+                List<Long> check = queryIds(
+                        cr,
+                        "numeric=? AND name=? AND LOWER(type)='ims'" + slotWhereSuffix(slot, flags),
                         new String[] { digits, GSMA_IMS_APN_NAME });
                 if (!check.isEmpty()) finalId = check.get(0);
             }
         }
+        markCurrentCarrier(cr, subId, slot, digits, flags);
         String summary = "GSMA (" + modeLabel + ", ims)";
         Log.i(VolteInstrumentation.TAG, "GSMA IMS APN provisioned: " + summary + " id=" + finalId);
         return new Result(finalId > 0, -1L, finalId, finalId > 0 ? 1 : 0, summary);
@@ -310,13 +355,17 @@ public final class ApnProvisioner {
                 }
             }
         }
+        int slot = ImsQueryTool.resolveSlot(ctx, subId, -1);
         try {
             String digits = plmn == null ? "" : plmn.trim();
             if (!digits.isEmpty()) {
-                cr.delete(CARRIERS_URI, "numeric=? AND name=? AND LOWER(type)='ims'",
+                cr.delete(CARRIERS_URI,
+                        "numeric=? AND name=? AND LOWER(type)='ims'" + slotWhereSuffix(slot, flags),
                         new String[] { digits, GSMA_IMS_APN_NAME });
+                markCurrentCarrier(cr, subId, slot, digits, flags);
             } else if (subId > 0) {
-                cr.delete(CARRIERS_URI, "sub_id=? AND name=? AND LOWER(type)='ims'",
+                cr.delete(CARRIERS_URI,
+                        "sub_id=? AND name=? AND LOWER(type)='ims'" + slotWhereSuffix(slot, flags),
                         new String[] { String.valueOf(subId), GSMA_IMS_APN_NAME });
             }
         } catch (Throwable t) {
@@ -381,6 +430,14 @@ public final class ApnProvisioner {
         boolean hasMtuV4;
         boolean hasMtuV6;
         boolean hasMvnoColumns;
+        boolean hasCurrent1;
+        boolean hasSimSlot;
+        String effMvnoType = "";
+        String effMvnoMatch = "";
+
+        boolean hasEffectiveMvno() {
+            return !effMvnoType.isEmpty() && !effMvnoMatch.isEmpty();
+        }
     }
 
     private static SchemaFlags probeSchema(ContentResolver cr) {
@@ -393,6 +450,8 @@ public final class ApnProvisioner {
                     if ("mtu_v4".equals(col)) flags.hasMtuV4 = true;
                     if ("mtu_v6".equals(col)) flags.hasMtuV6 = true;
                     if ("mvno_type".equals(col)) flags.hasMvnoColumns = true;
+                    if ("current1".equals(col)) flags.hasCurrent1 = true;
+                    if ("sim_slot".equals(col)) flags.hasSimSlot = true;
                 }
             }
         } catch (Throwable t) {
@@ -401,32 +460,123 @@ public final class ApnProvisioner {
         return flags;
     }
 
+    private static String slotWhereSuffix(int slot, SchemaFlags flags) {
+        return (flags != null && flags.hasSimSlot && slot >= 0)
+                ? (" AND (sim_slot=" + slot + " OR sim_slot=-1)") : "";
+    }
+
+    private static void putCurrentFlags(ContentValues cv, int slot, SchemaFlags flags) {
+        if (flags != null && flags.hasSimSlot && slot >= 0) {
+            cv.put("sim_slot", slot);
+        }
+        if (flags != null && flags.hasCurrent1 && slot == 1) {
+            cv.put("current1", 1);
+        } else {
+            cv.put("current", 1);
+        }
+    }
+
+    /**
+     * Re-marks `current = 1` (or `current1 = 1` on Dual-SIM Samsung slot 1) for `numeric`,
+     * matching `Phone.updateCurrentCarrierInProvider()` after `carriers/restore` resets `current`.
+     */
+    private static void markCurrentCarrier(ContentResolver cr, int subId, int slot,
+                                           String numeric, SchemaFlags flags) {
+        if (numeric == null || numeric.trim().isEmpty()) return;
+        ContentValues cv = new ContentValues();
+        cv.put("numeric", numeric.trim());
+        try {
+            if (flags != null && flags.hasCurrent1 && slot == 1) {
+                cr.insert(Uri.parse("content://telephony/carriers/current1"), cv);
+            } else if (subId > 0) {
+                cr.insert(Uri.parse("content://telephony/carriers/current/subId/" + subId), cv);
+            } else {
+                cr.insert(Uri.parse("content://telephony/carriers/current"), cv);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Queries `sim_apn_list` for `subId` to detect whether the OS's stock `apns-conf.xml` matches
+     * this MNO SIM via an explicit MVNO rule (e.g. `mvno_type=spn, mvno_match_data=Orange`).
+     */
+    private static String[] detectSimMvnoRule(ContentResolver cr, int subId, int slot,
+                                              String numeric, SchemaFlags flags) {
+        if (subId <= 0 || flags == null || !flags.hasMvnoColumns) return null;
+        markCurrentCarrier(cr, subId, slot, numeric, flags);
+        String curSel = (flags.hasCurrent1 && slot >= 0)
+                ? (slot == 1 ? "current1=1" : "current=1") : null;
+        Uri[] uris = new Uri[] {
+                Uri.parse("content://telephony/carriers/sim_apn_list/filtered/subId/" + subId),
+                Uri.withAppendedPath(android.provider.Telephony.Carriers.SIM_APN_URI, String.valueOf(subId))
+        };
+        String fallbackMt = "";
+        String fallbackMd = "";
+        for (Uri u : uris) {
+            try (Cursor c = cr.query(u, null, curSel, null, "_id ASC")) {
+                if (c != null && c.getCount() > 0) {
+                    while (c.moveToNext()) {
+                        String mt = getStrCol(c, "mvno_type").trim();
+                        String md = getStrCol(c, "mvno_match_data").trim();
+                        if (mt.isEmpty() || md.isEmpty()) continue;
+                        String rowType = getStrCol(c, "type");
+                        if (hasApnTypeToken(rowType, "default")) {
+                            return new String[] { mt, md };
+                        }
+                        if (fallbackMt.isEmpty()) {
+                            fallbackMt = mt;
+                            fallbackMd = md;
+                        }
+                    }
+                    if (!fallbackMt.isEmpty()) {
+                        return new String[] { fallbackMt, fallbackMd };
+                    }
+                    break;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    private static void cleanupOrphanMnoEditedApns(ContentResolver cr, int slot,
+                                                   String numeric, SchemaFlags flags) {
+        if (numeric == null || numeric.isEmpty()) return;
+        try {
+            String where = "numeric=? AND (mvno_type IS NULL OR mvno_type='') AND edited!=0"
+                    + slotWhereSuffix(slot, flags) + NOT_SOFT_DELETED;
+            cr.delete(CARRIERS_URI, where, new String[] { numeric });
+        } catch (Throwable ignored) {}
+    }
+
     private static String mvnoWhereSuffix(CarrierDb.Entry e, SchemaFlags flags) {
         if (!flags.hasMvnoColumns) return "";
-        if (e.isMvno()) {
+        if (flags.hasEffectiveMvno()) {
             return " AND LOWER(mvno_type)=LOWER(?) AND LOWER(mvno_match_data)=LOWER(?)";
         }
         return " AND (mvno_type IS NULL OR mvno_type='')";
     }
 
     private static String[] withMvnoArgs(CarrierDb.Entry e, SchemaFlags flags, String... baseArgs) {
-        if (!flags.hasMvnoColumns || !e.isMvno()) return baseArgs;
+        if (!flags.hasMvnoColumns || !flags.hasEffectiveMvno()) return baseArgs;
         String[] out = new String[baseArgs.length + 2];
         System.arraycopy(baseArgs, 0, out, 0, baseArgs.length);
-        out[baseArgs.length] = e.mvnoType;
-        out[baseArgs.length + 1] = e.mvnoMatchData;
+        out[baseArgs.length] = flags.effMvnoType;
+        out[baseArgs.length + 1] = flags.effMvnoMatch;
         return out;
     }
 
     private static void putMvnoFields(ContentValues cv, CarrierDb.Entry e, SchemaFlags flags) {
         if (!flags.hasMvnoColumns) return;
-        cv.put("mvno_type", e.isMvno() ? e.mvnoType : "");
-        cv.put("mvno_match_data", e.isMvno() ? e.mvnoMatchData : "");
+        cv.put("mvno_type", flags.hasEffectiveMvno() ? flags.effMvnoType : "");
+        cv.put("mvno_match_data", flags.hasEffectiveMvno() ? flags.effMvnoMatch : "");
     }
 
     private static List<Long> queryIds(ContentResolver cr, String where, String[] args) {
         List<Long> ids = new ArrayList<>();
-        try (Cursor c = cr.query(CARRIERS_URI, new String[] { "_id" }, where, args, "_id ASC")) {
+        String fullWhere = (where == null || where.isEmpty())
+                ? "(edited IS NULL OR edited NOT IN (2, 3, 5, 6))"
+                : "(" + where + ")" + NOT_SOFT_DELETED;
+        try (Cursor c = cr.query(CARRIERS_URI, new String[] { "_id" }, fullWhere, args, "_id ASC")) {
             if (c != null) {
                 while (c.moveToNext()) {
                     ids.add(c.getLong(0));
@@ -438,6 +588,7 @@ public final class ApnProvisioner {
 
     private static void putOptionalFields(ContentValues cv, CarrierDb.ApnSpec spec, SchemaFlags flags) {
         cv.put("user", spec.user);
+        cv.put("server", "");
         cv.put("password", spec.password);
         cv.put("proxy", spec.proxy);
         cv.put("port", spec.port);
@@ -463,9 +614,9 @@ public final class ApnProvisioner {
         return u.contains("V6");
     }
 
-    private static long upsertInternetApn(ContentResolver cr, int subId, CarrierDb.Entry e,
+    private static long upsertInternetApn(ContentResolver cr, int subId, int slot, CarrierDb.Entry e,
                                           CarrierDb.ApnSpec spec, SchemaFlags flags) {
-        String mvnoSql = mvnoWhereSuffix(e, flags);
+        String mvnoSql = mvnoWhereSuffix(e, flags) + slotWhereSuffix(slot, flags);
         List<Long> ids = queryIds(
                 cr,
                 "numeric=? AND LOWER(type) LIKE '%default%' AND LOWER(apn)!='ims'" + mvnoSql,
@@ -489,7 +640,7 @@ public final class ApnProvisioner {
         cv.put("protocol", spec.protocol);
         cv.put("roaming_protocol", spec.roamingProtocol);
         cv.put("carrier_enabled", 1);
-        cv.put("current", 1);
+        putCurrentFlags(cv, slot, flags);
         cv.put("bearer", 0);
         cv.put("bearer_bitmask", CarrierDb.INET_BEARER_BITMASK);
         cv.put("network_type_bitmask", CarrierDb.INET_NETTYPE_BITMASK);
@@ -506,8 +657,8 @@ public final class ApnProvisioner {
         }
 
         if (keepId > 0) {
-            cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(keepId) });
-            return keepId;
+            int updated = cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(keepId) });
+            if (updated > 0) return keepId;
         }
         Uri inserted = cr.insert(CARRIERS_URI, cv);
         if (inserted != null) {
@@ -517,14 +668,19 @@ public final class ApnProvisioner {
         }
         List<Long> check = queryIds(
                 cr,
+                "numeric=? AND LOWER(apn)=LOWER(?) AND LOWER(type) LIKE '%default%' AND owned_by!=0" + mvnoSql,
+                withMvnoArgs(e, flags, e.numeric, spec.apn));
+        if (!check.isEmpty()) return check.get(0);
+        check = queryIds(
+                cr,
                 "numeric=? AND LOWER(apn)=LOWER(?) AND LOWER(type) LIKE '%default%'" + mvnoSql,
                 withMvnoArgs(e, flags, e.numeric, spec.apn));
         return check.isEmpty() ? -1L : check.get(0);
     }
 
-    private static long upsertImsApn(ContentResolver cr, int subId, CarrierDb.Entry e,
+    private static long upsertImsApn(ContentResolver cr, int subId, int slot, CarrierDb.Entry e,
                                      CarrierDb.ApnSpec spec, SchemaFlags flags) {
-        String mvnoSql = mvnoWhereSuffix(e, flags);
+        String mvnoSql = mvnoWhereSuffix(e, flags) + slotWhereSuffix(slot, flags);
         List<Long> ids = queryIds(
                 cr,
                 "numeric=? AND (LOWER(apn)=LOWER(?) OR LOWER(type) LIKE '%ims%')" + mvnoSql,
@@ -551,6 +707,7 @@ public final class ApnProvisioner {
         cv.put("roaming_protocol", spec.roamingProtocol);
         cv.put("authtype", spec.authtype);
         cv.put("carrier_enabled", 1);
+        putCurrentFlags(cv, slot, flags);
         cv.put("bearer", 0);
         cv.put("bearer_bitmask", imsBearermask);
         cv.put("network_type_bitmask", imsNetmask);
@@ -567,8 +724,8 @@ public final class ApnProvisioner {
         }
 
         if (keepId > 0) {
-            cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(keepId) });
-            return keepId;
+            int updated = cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(keepId) });
+            if (updated > 0) return keepId;
         }
         Uri inserted = cr.insert(CARRIERS_URI, cv);
         if (inserted != null) {
@@ -583,9 +740,9 @@ public final class ApnProvisioner {
         return check.isEmpty() ? -1L : check.get(0);
     }
 
-    private static long upsertExtraApn(ContentResolver cr, int subId, CarrierDb.Entry e,
+    private static long upsertExtraApn(ContentResolver cr, int subId, int slot, CarrierDb.Entry e,
                                        CarrierDb.ApnSpec spec, SchemaFlags flags) {
-        String mvnoSql = mvnoWhereSuffix(e, flags);
+        String mvnoSql = mvnoWhereSuffix(e, flags) + slotWhereSuffix(slot, flags);
         List<Long> ids = queryIds(
                 cr,
                 "numeric=? AND (LOWER(type)=LOWER(?) OR (LOWER(apn)=LOWER(?) AND LOWER(type)=LOWER(?)))" + mvnoSql,
@@ -609,7 +766,7 @@ public final class ApnProvisioner {
         cv.put("protocol", spec.protocol);
         cv.put("roaming_protocol", spec.roamingProtocol);
         cv.put("carrier_enabled", 1);
-        cv.put("current", 1);
+        putCurrentFlags(cv, slot, flags);
         cv.put("bearer", 0);
         cv.put("bearer_bitmask", CarrierDb.INET_BEARER_BITMASK);
         cv.put("network_type_bitmask", CarrierDb.INET_NETTYPE_BITMASK);
@@ -626,8 +783,8 @@ public final class ApnProvisioner {
         }
 
         if (keepId > 0) {
-            cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(keepId) });
-            return keepId;
+            int updated = cr.update(CARRIERS_URI, cv, "_id=?", new String[] { String.valueOf(keepId) });
+            if (updated > 0) return keepId;
         }
         Uri inserted = cr.insert(CARRIERS_URI, cv);
         if (inserted != null) {
