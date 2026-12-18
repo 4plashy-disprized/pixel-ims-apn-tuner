@@ -99,7 +99,7 @@ Google Pixel 设备出厂默认仅为 Google 认证名录内的运营商启用 V
 - **“SIM 设置”** —— 直接打开该 SIM 卡的 Android 系统设置页面。
 - **“应用到所有 SIM 卡”** *(双卡激活时显示)* —— 依次为所有激活的 SIM 卡应用配置。
 - **“启动后自动应用”** *(位于 **选项** 中)* —— 推荐在 Android 16 QPR2+ 与 Android 17+ 上开启。基础 **VoLTE 与 APN 永久有效**；关机重置的 `CarrierConfig` 功能（**VoWiFi、5G / VoNR、S26 User-Agent、Cross-SIM**）会在开机、应用更新或更换 SIM / eSIM 并连接受信 Wi-Fi 后自动启动无线调试并在后台恢复（换入其他 SIM 卡时自动清理旧卡槽覆盖项）。
-- **“空闲时自动停用无线调试”** *(位于 **选项** 中，默认停用)* —— 在退出应用、空闲 60 秒及后台应用完成后自动将 `adb_wifi_enabled` 设为 `0`，节省电量并关闭常驻通知。需勾选 **“始终允许在此网络上进行调试”**。点击 **“应用”** 时会自动启动（**“待机 — 无线调试已停止（点击应用时自动启动）”**）。
+- **“空闲时自动停用无线调试”** *(位于 **选项** 中，默认停用)* —— 在退出应用、空闲 60 秒及后台应用完成后自动将 `adb_wifi_enabled` 设为 `0`，节省电量并关闭常驻通知。需勾选 **“始终允许在此网络上进行调试”**。在 Android 12–17 上点击 **“应用”** 时会自动启动（**“待机 — 无线调试已停止（点击应用时自动启动）”**）。在 Android 18+ 上，Android 禁止自动启动（`MANAGE_DEBUGGING`）。应用仍会在退出及后台应用后通过 ADB shell 停止无线调试。请在下次应用前或重启后手动开启无线调试。
 - **右上角“语言”按钮** —— 在 15 种界面语言之间切换。
 
 ---
@@ -151,7 +151,7 @@ Google Pixel 设备出厂默认仅为 Google 认证名录内的运营商启用 V
 
 ### 技术架构：通过 `ims` APN 位掩码防止切换至 3G 后的 30 分钟锁定
 
-在未认证运营商下，Pixel 原厂缺少专用 `ims` APN（或手动新建 APN 时位掩码保持为 `0` = 允许包含 2G/3G 的所有网络）。短暂切换至 **3G**（电梯、地铁、地库）时，Android 会在 3G 上请求 `IMS PDN` 并收到空地址 `P-CSCF = []`，触发 `ShannonImsService` 的 `BLOCK_PDN_BY_INVALID_PCSCF = 1` 保护，导致 **VoLTE 与 VoWiFi 锁定 30–90 分钟**。`ApnProvisioner` 在写入 `ims` APN 时同步设置排除 2G/3G 的位掩码（`LTE_WIFI`：`network_type_bitmask` 与 `lingering_network_type_bitmask = 659456`、`bearer_bitmask = 663552`；`LTE_ONLY`：`528384`、`532480`），使 3G 下正常断开 IMS，返回 4G/5G 后 1–2 秒内重新注册。
+在未认证运营商下，Pixel 原厂缺少专用 `ims` APN（或手动新建 APN 时位掩码保持为 `0` = 允许包含 2G/3G 的所有网络）。短暂切换至 **3G**（电梯、地铁、地库）时，Android 会在 3G 上请求 `IMS PDN` 并收到空地址 `P-CSCF = []`，触发 `ShannonImsService` 的 `BLOCK_PDN_BY_INVALID_PCSCF = 1` 保护，导致 **VoLTE 与 VoWiFi 锁定 30–90 分钟**。`ApnProvisioner` 在写入 `ims` APN 时同步设置排除 2G/3G 的位掩码（`LTE_WIFI`：`network_type_bitmask` 与 `lingering_network_type_bitmask = 659456`、`bearer_bitmask = 663552`；`LTE_ONLY`：`528384`、`532480`），使 3G 下正常断开 IMS，返回 4G/5G 后 1–2 秒内重新注册。若在发起 LTE `ims` 连接请求期间信号从 4G 变为 3G，通配符 APN 3G 网关可能在 Android 断开 3G 会话（`RAT_NOT_ALLOWED`）前返回 `P-CSCF = []`。对于 Pixel 6–10（`ImsStack.SHANNON`）上的非 Google 认证 SIM 卡，`Config` 会设置 `vendor.ims.carrier_retry_count_for_invalid_pcscf_int = 1`。它还会将锁定计时器设为三星 S26 的 `reg_retry_base_time` 值（默认 `30,000 ms`，而非 `1,800,000 ms`）。
 
 ---
 

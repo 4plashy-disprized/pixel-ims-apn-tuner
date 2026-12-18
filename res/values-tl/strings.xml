@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"Qualcomm modem IWLAN: nagtatakda ng cellular-preferred bilang default para manatiling aktibo ang 4G VoLTE kung walang VoWiFi MBN profile ang modem."</string>
     <string name="opt_auto_stop_adb">"I-disable ang Wireless debugging kapag idle"</string>
     <string name="opt_auto_stop_adb_note">"Kailangan ang \"Always allow on this network\" sa Wireless debugging. Hihinto ang debugging paglabas sa app, pagkalipas ng 60 s na idle, at pagkatapos ng background apply."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"Hihinto ang Wireless debugging paglabas sa app at pagkatapos ng background apply. Pinipigilan ng bersyong ito ng Android ang kusang pagsisimula. Buksan ito nang mano-mano bago ang Ilapat o pagkatapos mag-restart."</string>
     <string name="adb_standby">"Standby — Nakahinto ang Wireless debugging (kusang magsisimula sa Ilapat)"</string>
     <string name="adb_standby_log">"Hininto ang Wireless debugging para makatipid ng baterya"</string>
 </resources>

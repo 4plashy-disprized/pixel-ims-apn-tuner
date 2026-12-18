@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
     private LinearLayout root;
     private LinearLayout adbBox;
     private LinearLayout simBox;
+    private TextView autoStopNoteView;
     private TextView logView;
     private Insets lastInsets = Insets.NONE;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -115,11 +116,13 @@ public class MainActivity extends Activity {
         @Override public void run() {
             if (destroyed || !visible || busy || probing || queryingIms || !pollingSubs.isEmpty()) return;
             if (!Boolean.TRUE.equals(adbOk) || adbStandby) return;
+            if (!Adb.canWakeWirelessDebugging(MainActivity.this)) return;
             if (!Config.prefs(MainActivity.this).getBoolean(Config.K_AUTO_STOP_ADB, false)) return;
             final Context app = getApplicationContext();
             new Thread(new Runnable() {
                 @Override public void run() {
                     if (destroyed || !visible || busy || probing || queryingIms || !pollingSubs.isEmpty()) return;
+                    if (!Adb.canWakeWirelessDebugging(app)) return;
                     Adb.setKeepAlive(false);
                     final boolean suspended = Adb.suspendWirelessDebugging(app);
                     ui.post(new Runnable() {
@@ -304,6 +307,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(idleSuspendRunnable);
         if (destroyed || !visible || busy || probing || queryingIms || !pollingSubs.isEmpty()) return;
         if (!Boolean.TRUE.equals(adbOk) || adbStandby) return;
+        if (!Adb.canWakeWirelessDebugging(this)) return;
         if (Config.prefs(this).getBoolean(Config.K_AUTO_STOP_ADB, false)) {
             ui.postDelayed(idleSuspendRunnable, AUTO_STOP_IDLE_MS);
         }
@@ -809,6 +813,7 @@ public class MainActivity extends Activity {
     // ---------------- Rendering ----------------
 
     private void render() {
+        refreshAutoStopNote();
         adbBox.removeAllViews();
         adbBox.addView(adbCard());
 
@@ -1207,6 +1212,15 @@ public class MainActivity extends Activity {
         return c;
     }
 
+    private void refreshAutoStopNote() {
+        if (autoStopNoteView == null) return;
+        boolean manualWake = Adb.isPaired(this) && !Adb.canWakeWirelessDebugging(this)
+                && (Adb.isDirectAdbWifiWriteRefused(this) || Boolean.TRUE.equals(adbOk));
+        autoStopNoteView.setText(getString(manualWake
+                ? R.string.opt_auto_stop_adb_manual_wake_note
+                : R.string.opt_auto_stop_adb_note));
+    }
+
     private LinearLayout optionsCard() {
         final SharedPreferences p = Config.prefs(this);
         LinearLayout c = card();
@@ -1215,6 +1229,8 @@ public class MainActivity extends Activity {
         final TextView autoStopNote = text(getString(R.string.opt_auto_stop_adb_note), 11, false, muted());
         autoStopNote.setPadding(dp(8), 0, 0, dp(2));
         autoStopNote.setVisibility(p.getBoolean(Config.K_AUTO_STOP_ADB, false) ? View.VISIBLE : View.GONE);
+        autoStopNoteView = autoStopNote;
+        refreshAutoStopNote();
         c.addView(check(getString(R.string.opt_auto_stop_adb), Config.K_AUTO_STOP_ADB, false, p, autoStopNote));
         c.addView(autoStopNote);
         return c;
@@ -1236,11 +1252,20 @@ public class MainActivity extends Activity {
                 if (Config.K_BOOT.equals(key) && !on) {
                     BootReapplyJobService.cancel(MainActivity.this);
                 } else if (Config.K_AUTO_STOP_ADB.equals(key)) {
+                    refreshAutoStopNote();
                     if (on) {
-                        if (Boolean.TRUE.equals(adbOk) && !Adb.canWriteSecureSettings(MainActivity.this)) {
+                        if (Boolean.TRUE.equals(adbOk) && !Adb.canWakeWirelessDebugging(MainActivity.this)) {
                             new Thread(new Runnable() {
                                 @Override public void run() {
                                     Broker.grantSelfPermissions(MainActivity.this);
+                                    ui.post(new Runnable() {
+                                        @Override public void run() {
+                                            if (!destroyed) {
+                                                refreshAutoStopNote();
+                                                scheduleIdleSuspendIfNeeded();
+                                            }
+                                        }
+                                    });
                                 }
                             }).start();
                         }

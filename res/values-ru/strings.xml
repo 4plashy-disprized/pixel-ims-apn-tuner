@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"Модемный IWLAN Qualcomm: по умолчанию включает приоритет мобильной сети, чтобы сохранять 4G VoLTE при отсутствии MBN-профиля VoWiFi."</string>
     <string name="opt_auto_stop_adb">"Отключать Отладку по Wi-Fi при простое"</string>
     <string name="opt_auto_stop_adb_note">"Требует опции «Всегда разрешать в этой сети» в Отладке по Wi-Fi. Останавливает отладку при выходе из окна, через 60 с простоя и после фонового применения."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"Останавливает Отладку по Wi-Fi при выходе из окна и после фонового применения. Эта версия Android запрещает автоматический запуск. Включайте Отладку по Wi-Fi вручную перед применением или после перезагрузки."</string>
     <string name="adb_standby">"Ожидание — Отладка по Wi-Fi остановлена (включается при применении)"</string>
     <string name="adb_standby_log">"Отладка по Wi-Fi остановлена для экономии заряда"</string>
 </resources>

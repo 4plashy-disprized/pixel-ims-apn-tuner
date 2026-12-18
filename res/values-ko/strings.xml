@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"Qualcomm 모뎀 IWLAN: 모뎀에 VoWiFi MBN 프로필이 없을 때도 4G VoLTE를 유지하도록 기본값을 모바일 우선으로 설정합니다."</string>
     <string name="opt_auto_stop_adb">"유휴 시 무선 디버깅 끄기"</string>
     <string name="opt_auto_stop_adb_note">"무선 디버깅에서 \"이 네트워크에서 항상 허용\"이 필요합니다. 앱 종료 시, 60초 유휴 후, 백그라운드 적용 후 무선 디버깅을 중지합니다."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"앱 종료 시 및 백그라운드 적용 후 무선 디버깅을 중지합니다. 이 Android 버전은 자동 시작을 방지합니다. 적용 전이나 재시작 후 직접 켜세요."</string>
     <string name="adb_standby">"대기 — 무선 디버깅 중지됨 (적용 시 자동 시작)"</string>
     <string name="adb_standby_log">"배터리 절약을 위해 무선 디버깅을 중지했습니다"</string>
 </resources>

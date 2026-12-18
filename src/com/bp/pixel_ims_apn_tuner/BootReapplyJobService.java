@@ -272,7 +272,8 @@ public class BootReapplyJobService extends JobService {
                     Log.e(VolteInstrumentation.TAG, "BootReapplyJobService failed", t);
                     needsReschedule = true;
                 } finally {
-                    boolean canAutoSuspend = adbReady || !needsReschedule;
+                    boolean canAutoSuspend = !needsReschedule
+                            || (adbReady && Adb.canWakeWirelessDebugging(app));
                     if (canAutoSuspend && !MainActivity.isActiveInForeground()
                             && Config.prefs(app).getBoolean(Config.K_AUTO_STOP_ADB, false)) {
                         Adb.setKeepAlive(false);

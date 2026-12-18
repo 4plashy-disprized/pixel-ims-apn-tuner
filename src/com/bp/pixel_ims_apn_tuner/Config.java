@@ -49,6 +49,18 @@ public final class Config {
     private static final int[] IWLAN_RETRANSMIT_FAST_VOWIFI_ONLY_MS =
             new int[] { 500, 1_000, 2_000, 3_000 };
 
+    // ShannonImsService (Pixel 6–10) native invalid/empty P-CSCF recovery keys & defaults
+    public static final String KEY_SHANNON_BLOCK_PDN_INVALID_PCSCF =
+            "vendor.ims.carrier_block_pdn_by_invalid_pcscf_bool";
+    public static final String KEY_SHANNON_RETRY_COUNT_INVALID_PCSCF =
+            "vendor.ims.carrier_retry_count_for_invalid_pcscf_int";
+    public static final String KEY_SHANNON_BLOCK_TIMER_INVALID_PCSCF_MS =
+            "vendor.ims.carrier_timer_timeout_for_blocking_pdn_by_invalid_pcscf_msec_int";
+    public static final int DEFAULT_REG_RETRY_BASE_SEC           = 30;
+    public static final int SHANNON_STOCK_INVALID_PCSCF_RETRY    = 0;
+    public static final int SHANNON_STOCK_INVALID_PCSCF_BLOCK_MS = 1_800_000;
+    public static final int SHANNON_S26_INVALID_PCSCF_RETRY      = 1;
+
     // Global option, schema-migration & boot-idempotency keys
     public static final String K_BOOT            = "opt_boot";          // Re-apply CarrierConfig after reboot
     public static final String K_AUTO_STOP_ADB   = "opt_auto_stop_adb"; // Auto-disable Wireless Debugging after work / idle
@@ -1559,6 +1571,9 @@ public final class Config {
             } else if (!inGoogle && aospSubBundles) {
                 applyGsmaProfile4Ims(b, shannonIms, vowifi, supports5gNr && (sa || vonr));
             }
+            if (shannonIms && !inGoogle && (entry == null || !entry.pixelOk)) {
+                applyShannonInvalidPcscfPolicy(b, entry);
+            }
 
             // USSD over IMS (3GPP USSI) with automatic 3G/2G CS fallback:
             // 1 = USSD_OVER_IMS_PREFERRED (Samsung "PSCS"): uses IMS on 4G/5G/VoWiFi, silent-redials
@@ -1878,6 +1893,21 @@ public final class Config {
     }
 
     /**
+     * Applies Samsung S26 invalid/empty P-CSCF recovery policy on ShannonImsService (Pixel 6–10)
+     * for uncertified SIMs (`!inGoogle`): 1 retry before blocking (`RETRY_COUNT = 1` instead of
+     * Shannon's `default` `0`, absorbing transient 4G->3G attach races on wildcard-APN networks)
+     * and Samsung S26 `reg_retry_base_time` (`default = 30s`, or per-carrier `ims_cfg.reg_retry[0]`)
+     * instead of Shannon's 30-minute (`1,800,000 ms`) lockout.
+     */
+    private static void applyShannonInvalidPcscfPolicy(PersistableBundle b, CarrierDb.Entry entry) {
+        int retryBaseSec = (entry != null && entry.imsSpec != null && entry.imsSpec.regRetryBaseSec > 0)
+                ? entry.imsSpec.regRetryBaseSec : DEFAULT_REG_RETRY_BASE_SEC;
+        b.putBoolean(KEY_SHANNON_BLOCK_PDN_INVALID_PCSCF, true);
+        b.putInt(KEY_SHANNON_RETRY_COUNT_INVALID_PCSCF, SHANNON_S26_INVALID_PCSCF_RETRY);
+        b.putInt(KEY_SHANNON_BLOCK_TIMER_INVALID_PCSCF_MS, retryBaseSec * 1000);
+    }
+
+    /**
      * Builds a transient CarrierConfig bundle that instructs ShannonImsService to revert
      * persisted CpIms codec, inactivity, and timer settings back to clean stock defaults
      * before AOSP IMS config mode is turned off.
@@ -1908,6 +1938,9 @@ public final class Config {
         b.putString("bsf.bsf_server_fqdn_string", "");
         b.putInt("bsf.bsf_server_port_int", 80);
         b.putBoolean("vendor.ims.carrier_skip_check_isim_domain_for_block_ims_regi_bool", false);
+        b.putBoolean(KEY_SHANNON_BLOCK_PDN_INVALID_PCSCF, true);
+        b.putInt(KEY_SHANNON_RETRY_COUNT_INVALID_PCSCF, SHANNON_STOCK_INVALID_PCSCF_RETRY);
+        b.putInt(KEY_SHANNON_BLOCK_TIMER_INVALID_PCSCF_MS, SHANNON_STOCK_INVALID_PCSCF_BLOCK_MS);
         b.putInt("ims.request_uri_type_int", 1);
         b.putInt("ims.sip_preferred_transport_int", 0);
         String imsDomain = buildImsDomain(plmn);
@@ -1954,6 +1987,9 @@ public final class Config {
         b.putBoolean("imsss.ut_requires_ims_registration_bool", false);
         b.putIntArray("imsss.xcap_over_ut_supported_rats_int_array", new int[] { 3, 5, 6 });
         b.putBoolean("vendor.ims.carrier_skip_check_isim_domain_for_block_ims_regi_bool", false);
+        b.putBoolean(KEY_SHANNON_BLOCK_PDN_INVALID_PCSCF, true);
+        b.putInt(KEY_SHANNON_RETRY_COUNT_INVALID_PCSCF, SHANNON_STOCK_INVALID_PCSCF_RETRY);
+        b.putInt(KEY_SHANNON_BLOCK_TIMER_INVALID_PCSCF_MS, SHANNON_STOCK_INVALID_PCSCF_BLOCK_MS);
         String imsDomain = buildImsDomain(plmn);
         if (!imsDomain.isEmpty()) {
             b.putString("ims.phone_context_domain_name_string", imsDomain);

@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"IWLAN modem Qualcomm : définit la priorité mobile par défaut afin de maintenir la VoLTE 4G active en l\'absence de profil MBN VoWiFi."</string>
     <string name="opt_auto_stop_adb">"Désactiver le Débogage sans fil en cas d\'inactivité"</string>
     <string name="opt_auto_stop_adb_note">"Nécessite « Toujours autoriser sur ce réseau » dans Débogage sans fil. Arrête le débogage à la fermeture, après 60 s d\'inactivité et après l\'application en arrière-plan."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"Arrête le Débogage sans fil à la fermeture et après l\'application en arrière-plan. Cette version d\'Android empêche le démarrage automatique. Activez-le manuellement avant Appliquer ou après un redémarrage."</string>
     <string name="adb_standby">"En veille — Débogage sans fil arrêté (démarre automatiquement sur Appliquer)"</string>
     <string name="adb_standby_log">"Débogage sans fil arrêté pour économiser la batterie"</string>
 </resources>

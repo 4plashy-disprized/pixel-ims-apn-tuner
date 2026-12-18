@@ -43,6 +43,10 @@ public final class Adb {
     private static final String HOST = "127.0.0.1";
     private static final String K_PORT = "adb_port";      // Last working connection port
     private static final String K_PAIRED = "adb_paired";  // True once SPAKE2 pairing has succeeded
+    private static final String K_ADB_WIFI_PROBED_FP  = "adb_wifi_probed_fp";  // Build.FINGERPRINT probed for direct adb_wifi_enabled write
+    private static final String K_ADB_WIFI_REFUSED_FP = "adb_wifi_refused_fp"; // Build.FINGERPRINT refusing direct write (Android 18+ MANAGE_DEBUGGING)
+    private static final String SHELL_SUSPEND_CMD =
+            "nohup sh -c \"trap '' HUP; sleep 0.3; settings put global adb_wifi_enabled 0\" </dev/null >/dev/null 2>&1 &";
     private static final Object IO_LOCK = new Object();
     private static boolean keysReady = false;
     private static volatile boolean pairingInProgress = false;
@@ -81,6 +85,59 @@ public final class Adb {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
+    private static String currentBuildFingerprint() {
+        String fp = android.os.Build.FINGERPRINT;
+        return fp == null ? "" : fp;
+    }
+
+    /**
+     * Returns true when this OS build refused direct {@code Settings.Global.putInt("adb_wifi_enabled", ...)}
+     * despite holding {@code WRITE_SECURE_SETTINGS} (Android 18+ requires {@code MANAGE_DEBUGGING}).
+     */
+    public static boolean isDirectAdbWifiWriteRefused(Context ctx) {
+        String fp = currentBuildFingerprint();
+        return !fp.isEmpty() && fp.equals(Config.prefs(ctx).getString(K_ADB_WIFI_REFUSED_FP, ""));
+    }
+
+    /** Returns true when the app process itself can wake Wireless Debugging (`0 -> 1`). */
+    public static boolean canWakeWirelessDebugging(Context ctx) {
+        return canWriteSecureSettings(ctx) && !isDirectAdbWifiWriteRefused(ctx);
+    }
+
+    private static void markDirectAdbWifiWriteProbed(Context ctx, boolean refused) {
+        String fp = currentBuildFingerprint();
+        if (fp.isEmpty()) return;
+        SharedPreferences.Editor ed = Config.prefs(ctx).edit().putString(K_ADB_WIFI_PROBED_FP, fp);
+        if (refused) {
+            ed.putString(K_ADB_WIFI_REFUSED_FP, fp);
+        } else {
+            ed.remove(K_ADB_WIFI_REFUSED_FP);
+        }
+        ed.apply();
+    }
+
+    /**
+     * Probes once per {@code Build.FINGERPRINT} (while an ADB session is already active, making
+     * {@code putInt(..., 1)} a safe no-op in {@code AdbService}) whether the OS allows direct
+     * {@code adb_wifi_enabled} writes or enforces {@code MANAGE_DEBUGGING} (Android 18+).
+     */
+    public static void probeDirectAdbWifiWriteIfConnected(Context ctx) {
+        if (ctx == null || !canWriteSecureSettings(ctx)) return;
+        String fp = currentBuildFingerprint();
+        if (fp.isEmpty() || fp.equals(Config.prefs(ctx).getString(K_ADB_WIFI_PROBED_FP, ""))) return;
+        synchronized (IO_LOCK) {
+            if (activeKadb == null) return;
+            try {
+                Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 1);
+                markDirectAdbWifiWriteProbed(ctx, false);
+            } catch (SecurityException se) {
+                markDirectAdbWifiWriteProbed(ctx, true);
+                Log.i(VolteInstrumentation.TAG,
+                        "Direct adb_wifi_enabled write refused (MANAGE_DEBUGGING); shell auto-stop active");
+            } catch (Throwable ignored) {}
+        }
+    }
+
     public static boolean isPaired(Context ctx) {
         SharedPreferences p = Config.prefs(ctx);
         return p.getBoolean(K_PAIRED, false) || p.getInt(K_PORT, -1) > 0;
@@ -88,26 +145,32 @@ public final class Adb {
 
     /**
      * Immediately wakes Wireless Debugging (`adb_wifi_enabled`: `0 -> 1`) when the cached loopback
-     * port is closed and the app holds `WRITE_SECURE_SETTINGS` on an active Wi-Fi network.
+     * port is closed and the app can write `adb_wifi_enabled` on an active Wi-Fi network.
      *
      * <p>Note: Android 17+ `SettingsProvider` redacts `Settings.Global.getString("adb_wifi_enabled")`
      * to `"0"` for non-system apps (anti-fingerprinting), while `putInt` with `WRITE_SECURE_SETTINGS`
-     * remains authorized. Always check live loopback port state first instead of trusting `getInt`.</p>
+     * remains authorized through Android 17 (Android 18+ requires `MANAGE_DEBUGGING`).</p>
      *
      * @return `true` if `adb_wifi_enabled = 1` was written because `cachedPort` was not open.
      */
     public static boolean ensureWirelessDebuggingAwake(Context ctx, int cachedPort) {
         if (pairingInProgress || Config.needsLocalNetworkPermission(ctx)) return false;
-        if (!isWifiConnected(ctx) || !canWriteSecureSettings(ctx) || !isPaired(ctx)) return false;
+        if (!isWifiConnected(ctx) || !canWakeWirelessDebugging(ctx) || !isPaired(ctx)) return false;
         if (cachedPort > 0 && Discovery.isLoopbackPortOpen(cachedPort)) {
             return false;
         }
         try {
             Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 1);
+            markDirectAdbWifiWriteProbed(ctx, false);
             pinnedServerPubKeyHash = null;
             Thread.sleep(400L);
             Log.i(VolteInstrumentation.TAG, "Ensured Wireless Debugging awake (adb_wifi_enabled=1)");
             return true;
+        } catch (SecurityException se) {
+            markDirectAdbWifiWriteProbed(ctx, true);
+            Log.i(VolteInstrumentation.TAG,
+                    "Direct adb_wifi_enabled=1 refused (MANAGE_DEBUGGING)");
+            return false;
         } catch (Throwable t) {
             Log.w(VolteInstrumentation.TAG, "ensureWirelessDebuggingAwake failed", t);
             return false;
@@ -115,39 +178,78 @@ public final class Adb {
     }
 
     /**
-     * Cleanly closes the cached ADB TLS session and sets `adb_wifi_enabled = 0` to save battery
-     * and dismiss the persistent system notification. Synchronizes on `IO_LOCK` so an in-flight
-     * `exec()` call never has its socket torn down mid-command.
+     * Cleanly sets `adb_wifi_enabled = 0` and closes the cached ADB TLS session to save battery
+     * and dismiss the persistent system notification. Tries direct `Settings.Global.putInt` before
+     * closing `activeKadb` so Android 18+ (`MANAGE_DEBUGGING`) and OEM ROMs without
+     * `WRITE_SECURE_SETTINGS` seamlessly fall back to stopping Wireless Debugging via `shell`
+     * (`com.android.shell` holds `MANAGE_DEBUGGING`).
      */
     public static boolean suspendWirelessDebugging(Context ctx) {
         if (pairingInProgress) return false;
         synchronized (IO_LOCK) {
             if (pairingInProgress || !isPaired(ctx)) return false;
-            boolean canSecure = canWriteSecureSettings(ctx);
-            if (!canSecure && activeKadb != null
-                    && !Config.prefs(ctx).getBoolean(Config.K_BOOT, false)) {
+            if (canWakeWirelessDebugging(ctx)) {
                 try {
-                    activeKadb.shell("nohup sh -c 'sleep 0.3; settings put global adb_wifi_enabled 0' >/dev/null 2>&1 &");
+                    // Write unconditionally: Android 17+ redacts Settings.Global.getInt("adb_wifi_enabled")
+                    // to 0 for non-system apps, whereas putInt(..., 0) is a fast no-op if already 0.
+                    Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 0);
                     closeLocked();
                     pinnedServerPubKeyHash = null;
-                    Log.i(VolteInstrumentation.TAG, "Suspended Wireless Debugging via shell fallback");
+                    markDirectAdbWifiWriteProbed(ctx, false);
+                    Log.i(VolteInstrumentation.TAG, "Suspended Wireless Debugging (adb_wifi_enabled=0)");
                     return true;
-                } catch (Throwable ignored) {}
+                } catch (SecurityException se) {
+                    markDirectAdbWifiWriteProbed(ctx, true);
+                    Log.i(VolteInstrumentation.TAG,
+                            "Direct adb_wifi_enabled=0 refused (MANAGE_DEBUGGING), falling back to shell");
+                } catch (Throwable t) {
+                    Log.w(VolteInstrumentation.TAG,
+                            "Direct suspendWirelessDebugging failed, trying shell fallback", t);
+                }
             }
+            boolean shellSuspended = suspendViaShellLocked(ctx);
             closeLocked();
-            if (!canSecure) return false;
-            try {
-                // Write unconditionally: Android 17+ redacts Settings.Global.getInt("adb_wifi_enabled")
-                // to 0 for non-system apps, whereas putInt(..., 0) is a fast no-op if already 0.
-                Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 0);
+            if (shellSuspended) {
                 pinnedServerPubKeyHash = null;
-                Log.i(VolteInstrumentation.TAG, "Suspended Wireless Debugging (adb_wifi_enabled=0)");
+                Log.i(VolteInstrumentation.TAG, "Suspended Wireless Debugging via shell fallback");
                 return true;
-            } catch (Throwable t) {
-                Log.w(VolteInstrumentation.TAG, "suspendWirelessDebugging failed", t);
-                return false;
+            }
+            return false;
+        }
+    }
+
+    private static boolean suspendViaShellLocked(Context ctx) {
+        if (activeKadb != null) {
+            try {
+                AdbShellResponse r = activeKadb.shell(SHELL_SUSPEND_CMD);
+                if (r.getExitCode() == 0) return true;
+            } catch (Throwable ignored) {
+                closeLocked();
             }
         }
+        int port = Config.prefs(ctx).getInt(K_PORT, -1);
+        if (port <= 0 || !Discovery.isLoopbackPortOpen(port)) {
+            if (isWifiConnected(ctx) && !Config.needsLocalNetworkPermission(ctx)) {
+                port = Discovery.find(ctx, Discovery.CONNECT, 1500);
+            } else {
+                port = -1;
+            }
+        }
+        if (port > 0) {
+            Kadb tmp = null;
+            try {
+                initKeys(ctx);
+                tmp = Kadb.Companion.create(HOST, port, 3000, 5000);
+                AdbShellResponse r = tmp.shell(SHELL_SUSPEND_CMD);
+                return r.getExitCode() == 0;
+            } catch (Throwable ignored) {
+            } finally {
+                if (tmp != null) {
+                    try { tmp.close(); } catch (Throwable ignored) {}
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -158,7 +260,7 @@ public final class Adb {
      */
     public static boolean recoverWirelessDebugging(Context ctx) {
         if (Config.needsLocalNetworkPermission(ctx)) return false;
-        if (!isWifiConnected(ctx) || !canWriteSecureSettings(ctx) || !isPaired(ctx)) return false;
+        if (!isWifiConnected(ctx) || !canWakeWirelessDebugging(ctx) || !isPaired(ctx)) return false;
         long now = SystemClock.elapsedRealtime();
         if (lastRecoverAttemptMs != 0L && (now - lastRecoverAttemptMs) < RECOVER_COOLDOWN_MS) {
             return false;
@@ -168,11 +270,17 @@ public final class Adb {
             Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 0);
             Thread.sleep(600L);
             Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 1);
+            markDirectAdbWifiWriteProbed(ctx, false);
             // Allow AdbDebuggingManager + MdnsAdvertiser to start probing the new TLS port
             Thread.sleep(1500L);
             pinnedServerPubKeyHash = null;
             Log.i(VolteInstrumentation.TAG, "Recovered Wireless Debugging via 0->1 toggle");
             return true;
+        } catch (SecurityException se) {
+            markDirectAdbWifiWriteProbed(ctx, true);
+            Log.i(VolteInstrumentation.TAG,
+                    "Direct recoverWirelessDebugging refused (MANAGE_DEBUGGING)");
+            return false;
         } catch (Throwable t) {
             Log.w(VolteInstrumentation.TAG, "recoverWirelessDebugging failed", t);
             return false;

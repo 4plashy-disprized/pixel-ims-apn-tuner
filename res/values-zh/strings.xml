@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"高通基带 IWLAN：默认设为移动网络优先，防止基带缺少 VoWiFi MBN 时中断 4G VoLTE。"</string>
     <string name="opt_auto_stop_adb">"空闲时自动停用无线调试"</string>
     <string name="opt_auto_stop_adb_note">"需在无线调试中勾选“始终允许在此网络上进行调试”。在退出应用、空闲 60 秒及后台应用后自动停止无线调试。"</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"在退出应用及后台应用后自动停止无线调试。此 Android 版本禁止自动启动。请在应用前或重启后手动开启无线调试。"</string>
     <string name="adb_standby">"待机 — 无线调试已停止（点击应用时自动启动）"</string>
     <string name="adb_standby_log">"已停止无线调试以节省电量"</string>
 </resources>

@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"Мадэмны IWLAN Qualcomm: па змаўчанні ўключае прыярытэт мабільнай сеткі, каб захоўваць 4G VoLTE пры адсутнасці MBN-профілю VoWiFi."</string>
     <string name="opt_auto_stop_adb">"Адключаць Адладку па Wi-Fi пры прастоі"</string>
     <string name="opt_auto_stop_adb_note">"Патрабуе опцыі «Заўсёды дазваляць у гэтай сетцы» ў Адладцы па Wi-Fi. Спыняе адладку пры выхадзе з акна, праз 60 с прастою і пасля фонавага прымянення."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"Спыняе Адладку па Wi-Fi пры выхадзе з акна і пасля фонавага прымянення. Гэта версія Android забараняе аўтаматычны запуск. Уключайце Адладку па Wi-Fi ўручную перад прымяненнем або пасля перазагрузкі."</string>
     <string name="adb_standby">"Чаканне — Адладка па Wi-Fi спынена (уключаецца пры прымяненні)"</string>
     <string name="adb_standby_log">"Адладка па Wi-Fi спынена для эканоміі зараду"</string>
 </resources>

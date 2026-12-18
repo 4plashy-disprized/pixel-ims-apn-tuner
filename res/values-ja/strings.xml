@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"Qualcomm モデム IWLAN：モデムに VoWiFi MBN プロファイルがない場合も 4G VoLTE を維持するため、標準でモバイル優先に設定します。"</string>
     <string name="opt_auto_stop_adb">"待機時にワイヤレス デバッグを自動停止"</string>
     <string name="opt_auto_stop_adb_note">"ワイヤレス デバッグで「このネットワークで常に許可する」が必要です。アプリ終了時・60 秒無操作時・バックグラウンド適用後に停止します。"</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"アプリ終了時およびバックグラウンド適用後にワイヤレス デバッグを停止します。この Android バージョンは自動起動を防止します。適用前または再起動後は手動でオンにしてください。"</string>
     <string name="adb_standby">"待機中 — ワイヤレス デバッグ停止中（適用時に自動開始）"</string>
     <string name="adb_standby_log">"省電力のためワイヤレス デバッグを停止しました"</string>
 </resources>

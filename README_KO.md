@@ -99,7 +99,7 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 - **「SIM 설정」** — 해당 SIM의 Android 시스템 설정 화면을 엽니다.
 - **「모든 SIM에 적용」** *(SIM 2개 활성 시)* — 활성화된 모든 SIM 카드에 순차적으로 구성을 적용합니다.
 - **「시작 후 자동 적용」** *(**옵션** 내)* — Android 16 QPR2+ 및 Android 17+에서 권장합니다. 기본 **VoLTE와 APN은 영구 유지**되지만, 전원을 끄면 초기화되는 `CarrierConfig` 기능(**VoWiFi, 5G / VoNR, S26 User-Agent, Cross-SIM**)을 재시작, 앱 업데이트 또는 SIM / eSIM 전환 후 Wi-Fi 연결 시 무선 디버깅 자동 시작과 함께 백그라운드에서 복원합니다(다른 SIM 장착 시 이전 슬롯 오버라이드도 자동 정리).
-- **「유휴 시 무선 디버깅 끄기」** *(**옵션** 내, 기본 꺼짐)* — 앱 종료 시, 60초 유휴 후, 백그라운드 적용 후 `adb_wifi_enabled = 0`으로 중지하여 배터리를 절약하고 상단 알림을 닫습니다. **「이 네트워크에서 항상 허용」**이 필요합니다. **「적용」**을 탭하면 자동으로 시작됩니다(**「대기 — 무선 디버깅 중지됨 (적용 시 자동 시작)」**).
+- **「유휴 시 무선 디버깅 끄기」** *(**옵션** 내, 기본 꺼짐)* — 앱 종료 시, 60초 유휴 후, 백그라운드 적용 후 `adb_wifi_enabled = 0`으로 중지하여 배터리를 절약하고 상단 알림을 닫습니다. **「이 네트워크에서 항상 허용」**이 필요합니다. Android 12–17에서는 **「적용」**을 탭하면 자동으로 시작됩니다(**「대기 — 무선 디버깅 중지됨 (적용 시 자동 시작)」**). Android 18+에서는 Android가 자동 시작을 방지합니다(`MANAGE_DEBUGGING`). 앱은 종료 및 백그라운드 적용 후 계속해서 ADB 셸을 통해 무선 디버깅을 중지합니다. 다음 적용 전이나 재시작 후에는 무선 디버깅을 직접 켜세요.
 
 ---
 
@@ -150,7 +150,7 @@ ADB 채널이 연결됨(또는 대기)일 때 SIM 카드의 **「재설정」**�
 
 ### 기술 아키텍처: `ims` APN 비트마스크를 통한 3G 전환 시 30분 차단 방지
 
-미인증 통신사에서는 기본 `ims` APN이 없거나(수동 추가 시 비트마스크가 `0` = 2G/3G 포함 전체 망 허용), 잠깐 **3G**로 전환될 때 Android가 3G에서 `IMS PDN`을 요청하다 빈 `P-CSCF = []` 응답을 받아 `ShannonImsService`의 `BLOCK_PDN_BY_INVALID_PCSCF = 1` 로직으로 **30~90분 동안 VoLTE/VoWiFi가 차단**됩니다. `ApnProvisioner`는 `ims` APN에 2G/3G를 제외한 비트마스크(`LTE|IWLAN|NR`: `network_type_bitmask` / `lingering_network_type_bitmask = 659456`, `bearer_bitmask = 663552` / `LTE|NR`: `528384`, `532480`)를 기록하여 3G에서는 정상 해제하고 4G/5G 복귀 후 1~2초 내에 재등록합니다.
+미인증 통신사에서는 기본 `ims` APN이 없거나(수동 추가 시 비트마스크가 `0` = 2G/3G 포함 전체 망 허용), 잠깐 **3G**로 전환될 때 Android가 3G에서 `IMS PDN`을 요청하다 빈 `P-CSCF = []` 응답을 받아 `ShannonImsService`의 `BLOCK_PDN_BY_INVALID_PCSCF = 1` 로직으로 **30~90분 동안 VoLTE/VoWiFi가 차단**됩니다. `ApnProvisioner`는 `ims` APN에 2G/3G를 제외한 비트마스크(`LTE|IWLAN|NR`: `network_type_bitmask` / `lingering_network_type_bitmask = 659456`, `bearer_bitmask = 663552` / `LTE|NR`: `528384`, `532480`)를 기록하여 3G에서는 정상 해제하고 4G/5G 복귀 후 1~2초 내에 재등록합니다. LTE `ims` 연결 요청 중 신호가 4G에서 3G로 바뀌면, 와일드카드 APN 3G 게이트웨이가 3G 세션 해제(`RAT_NOT_ALLOWED`) 전에 `P-CSCF = []`를 반환할 수 있습니다. Pixel 6–10(`ImsStack.SHANNON`)의 Google 미인증 SIM에서는 `Config`가 `vendor.ims.carrier_retry_count_for_invalid_pcscf_int = 1`을 설정합니다. 또한 차단 타이머를 Samsung S26 `reg_retry_base_time` 값(기본 `30,000 ms`, `1,800,000 ms` 아님)으로 설정합니다.
 
 ---
 

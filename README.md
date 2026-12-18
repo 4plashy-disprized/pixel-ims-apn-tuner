@@ -99,7 +99,7 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 - **SIM Settings** — Opens the Android system settings screen for the selected SIM card.
 - **Apply to All SIMs** *(visible when two SIMs are active)* — Applies configurations to all active SIM cards sequentially.
 - **Apply automatically after startup** *(in **Options**)* — Recommended on Android 16 QPR2+ and Android 17+. Basic **VoLTE and carrier APNs** persist in `telephony.db` across restarts, while session `CarrierConfig` values (**VoWiFi**, **5G / VoNR**, **Samsung S26 IMS User-Agent**, **Cross-SIM**) reset at power-off. When selected, the app waits for Wi-Fi after startup, app updates, or SIM swaps, starts Wireless debugging automatically if stopped, and reapplies the configuration in the background (or clears stale slot overrides when a different SIM is inserted).
-- **Disable Wireless debugging when idle** *(in **Options**, disabled by default)* — Sets `adb_wifi_enabled = 0` when you exit the app, after 60 seconds of inactivity, and after background auto-apply completes. Reduces battery usage and removes the persistent debugging notification. Requires **Always allow on this network** in Wireless debugging. When you tap **Apply**, Wireless debugging starts automatically (`Standby — Wireless debugging stopped (starts automatically on Apply)`).
+- **Disable Wireless debugging when idle** *(in **Options**, disabled by default)* — Sets `adb_wifi_enabled = 0` when you exit the app, after 60 seconds of inactivity, and after background auto-apply completes. Reduces battery usage and removes the persistent debugging notification. Requires **Always allow on this network** in Wireless debugging. On Android 12–17, Wireless debugging starts automatically when you tap **Apply** (`Standby — Wireless debugging stopped (starts automatically on Apply)`). On Android 18+, Android prevents automatic startup (`MANAGE_DEBUGGING`). The app still stops Wireless debugging through the ADB shell on exit and after background apply. Enable Wireless debugging manually before the next apply or after a restart.
 - **Language** *(top-right button)* — Changes the application interface language among 15 supported locales.
 
 ---
@@ -176,6 +176,9 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
      - `network_type_bitmask = 131072` / `bearer_bitmask = 131072` (`IWLAN` only)
 
    When the device enters 3G or 2G, Android disconnects the `ims` PDN cleanly without requesting a 3G `P-CSCF` and re-registers VoLTE within 1–2 seconds after returning to 4G or 5G.
+
+3. **Protection during `4G → 3G` network changes on wildcard-APN carriers (`ShannonImsService`):**
+   If the signal changes from 4G to 3G during an LTE `ims` connection request, a wildcard-APN 3G gateway can return `P-CSCF = []`. This empty response can reach `ShannonImsService` before Android disconnects the 3G session (`RAT_NOT_ALLOWED`). For uncertified SIMs on Pixel 6–10 (`ImsStack.SHANNON`), `Config` sets `vendor.ims.carrier_retry_count_for_invalid_pcscf_int = 1`. It also sets `vendor.ims.carrier_timer_timeout_for_blocking_pdn_by_invalid_pcscf_msec_int` to the Samsung S26 `reg_retry_base_time` value (`30,000 ms` default, not `1,800,000 ms`).
 
 ---
 

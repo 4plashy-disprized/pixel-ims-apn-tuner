@@ -830,6 +830,7 @@ public final class Broker {
                 Adb.exec(ctx, "pm grant " + pkg + " " + Config.PERM_LOCAL_NETWORK);
             } catch (Throwable ignored) {}
         }
+        Adb.probeDirectAdbWifiWriteIfConnected(ctx);
     }
 
     public static void grantPhonePermission(Context ctx) {

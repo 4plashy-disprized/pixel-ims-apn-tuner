@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"Qualcomm 數據機 IWLAN：預設為行動網路優先，防止數據機缺少 VoWiFi MBN 時中斷 4G VoLTE。"</string>
     <string name="opt_auto_stop_adb">"閒置時自動停用無線偵錯"</string>
     <string name="opt_auto_stop_adb_note">"需在無線偵錯中勾選「一律允許透過這個網路進行偵錯」。於離開應用程式、閒置 60 秒及背景套用後自動停止無線偵錯。"</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"於離開應用程式及背景套用後自動停止無線偵錯。此 Android 版本禁止自動啟動。請於套用前或重新啟動後手動開啟無線偵錯。"</string>
     <string name="adb_standby">"待機 — 無線偵錯已停止（點擊套用時自動啟動）"</string>
     <string name="adb_standby_log">"已停止無線偵錯以節省電量"</string>
 </resources>

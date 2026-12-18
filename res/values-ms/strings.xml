@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"IWLAN modem Qualcomm: menetapkan keutamaan selular secara lalai supaya 4G VoLTE kekal aktif jika modem tiada profil MBN VoWiFi."</string>
     <string name="opt_auto_stop_adb">"Lumpuhkan Penyahpepijatan wayarles apabila melahu"</string>
     <string name="opt_auto_stop_adb_note">"Memerlukan \"Sentiasa benarkan pada rangkaian ini\" dalam Penyahpepijatan wayarles. Menghentikan penyahpepijatan semasa keluar aplikasi, selepas 60 s melahu, dan selepas penggunaan latar belakang."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"Menghentikan Penyahpepijatan wayarles semasa keluar aplikasi dan selepas penggunaan latar belakang. Versi Android ini menghalang permulaan automatik. Aktifkan secara manual sebelum Gunakan atau selepas mula semula."</string>
     <string name="adb_standby">"Tunggu sedia — Penyahpepijatan wayarles dihentikan (bermula automatik semasa Gunakan)"</string>
     <string name="adb_standby_log">"Penyahpepijatan wayarles dihentikan untuk menjimatkan bateri"</string>
 </resources>

@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"IWLAN do modem Qualcomm: define prioridade móvel por padrão para manter o 4G VoLTE ativo caso falte perfil MBN de VoWiFi."</string>
     <string name="opt_auto_stop_adb">"Desativar Depuração por Wi-Fi quando ocioso"</string>
     <string name="opt_auto_stop_adb_note">"Requer \"Permitir sempre nesta rede\" na Depuração por Wi-Fi. Encerra a depuração ao sair, após 60 s de inatividade e após a aplicação em segundo plano."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"Encerra a Depuração por Wi-Fi ao sair e após a aplicação em segundo plano. Esta versão do Android impede o início automático. Ative-a manualmente antes de Aplicar ou após reiniciar."</string>
     <string name="adb_standby">"Em espera — Depuração por Wi-Fi encerrada (inicia automaticamente em Aplicar)"</string>
     <string name="adb_standby_log">"Depuração por Wi-Fi encerrada para poupar bateria"</string>
 </resources>

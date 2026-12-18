@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"Qualcomm-Modem-IWLAN: Setzt standardmäßig Mobilfunk-Priorität, um 4G-VoLTE aktiv zu halten, falls kein VoWiFi-MBN-Profil vorhanden ist."</string>
     <string name="opt_auto_stop_adb">"WLAN-Debugging bei Inaktivität deaktivieren"</string>
     <string name="opt_auto_stop_adb_note">"Erfordert „In diesem Netzwerk immer zulassen“ beim WLAN-Debugging. Beendet das Debugging beim Schließen der App, nach 60 s Inaktivität und nach Hintergrund-Anwendung."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"Beendet das WLAN-Debugging beim Schließen der App und nach Hintergrund-Anwendung. Diese Android-Version verhindert den automatischen Start. Aktivieren Sie das WLAN-Debugging vor dem Anwenden oder nach einem Neustart manuell."</string>
     <string name="adb_standby">"Bereitschaft — WLAN-Debugging gestoppt (startet automatisch bei Anwenden)"</string>
     <string name="adb_standby_log">"WLAN-Debugging zum Energiesparen gestoppt"</string>
 </resources>

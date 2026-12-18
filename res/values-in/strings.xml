@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"IWLAN modem Qualcomm: menetapkan prioritas seluler secara bawaan agar 4G VoLTE tetap aktif jika modem tidak memiliki profil MBN VoWiFi."</string>
     <string name="opt_auto_stop_adb">"Nonaktifkan Proses debug nirkabel saat diam"</string>
     <string name="opt_auto_stop_adb_note">"Memerlukan \"Selalu izinkan di jaringan ini\" pada Proses debug nirkabel. Menghentikan debugging saat keluar aplikasi, setelah 60 dtk diam, dan setelah penerapan latar belakang."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"Menghentikan Proses debug nirkabel saat keluar aplikasi dan setelah penerapan latar belakang. Versi Android ini mencegah mulai otomatis. Aktifkan secara manual sebelum Terapkan atau setelah mulai ulang."</string>
     <string name="adb_standby">"Siaga — Proses debug nirkabel dihentikan (mulai otomatis saat Terapkan)"</string>
     <string name="adb_standby_log">"Proses debug nirkabel dihentikan untuk menghemat baterai"</string>
 </resources>

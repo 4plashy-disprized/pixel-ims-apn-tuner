@@ -105,6 +105,7 @@
     <string name="qti_legacy_wfc_note">"Qualcomm modem IWLAN: sets cellular-preferred mode by default to keep 4G VoLTE active if the modem has no VoWiFi MBN profile."</string>
     <string name="opt_auto_stop_adb">"Disable Wireless debugging when idle"</string>
     <string name="opt_auto_stop_adb_note">"Requires \"Always allow on this network\" in Wireless debugging. Stops Wireless debugging on app exit, after 60 s of inactivity, and after background apply."</string>
+    <string name="opt_auto_stop_adb_manual_wake_note">"Stops Wireless debugging on app exit and after background apply. This Android version prevents automatic startup. Enable Wireless debugging manually before Apply or after a restart."</string>
     <string name="adb_standby">"Standby — Wireless debugging stopped (starts automatically on Apply)"</string>
     <string name="adb_standby_log">"Wireless debugging stopped to save battery"</string>
 </resources>
