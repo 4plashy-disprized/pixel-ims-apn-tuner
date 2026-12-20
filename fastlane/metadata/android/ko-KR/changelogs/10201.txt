@@ -1,0 +1,2 @@
+• Tensor Shannon IMS에 Samsung S26 기준 잘못된 P-CSCF 재시도 및 타이머 정책을 추가하여 와일드카드 APN 네트워크에서 4G→3G 일시 전환 후 발생하던 30분 VoLTE 잠금을 방지합니다.
+• Android 18+(MANAGE_DEBUGGING 제한)에서 무선 디버깅을 자동 종료하는 ADB 셸 폴백을 추가했습니다.

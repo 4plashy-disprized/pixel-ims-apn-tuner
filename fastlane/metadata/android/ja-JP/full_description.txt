@@ -1,0 +1,8 @@
+<p><b>Pixel IMS &amp; APN Tuner</b> は、Google Pixel 6–11 および Android 12–17+ 対応端末で永続的な通信事業者 APN を構成し、VoLTE・VoWiFi・VoNR・5G NSA/SA を有効化します。Root 権限、PC、外部アプリ（Shizuku）は不要です。</p>
+<p><b>主な機能：</b></p>
+<ul>
+<li><b>内蔵キャリア データベース（1,822 件：949 MNO + 873 MVNO；Pixel 未認定 848 件を SPN / GID1 / IMSI で判定）：</b> Samsung Galaxy S26 ファームウェアおよび GSMA TS.32 更新から抽出。3G 移行時の 30 分ロックを防ぐ無線ビットマスク付き永続 APN（Internet・IMS・MMS・XCAP）を書き込みます。</li>
+<li><b>完全な IMS シグナリング設定：</b> XCAP / BSF（GBA）サーバーとポート、ISIM/USIM フォールバック、VoLTE 三者通話 URI、IMS 経由の SMS/USSD、保留通話の RTP/RTCP 保護、Pixel 11 向け設定、SIP reg_expires タイマーを構成します。</li>
+<li><b>IMS・5G 機能の有効化：</b> VoLTE・VoWiFi・VoNR・5G NSA/SA・ViLTE・EVS（HD+ 通話）・LTE+・Cross-SIM 通話を有効化し、Samsung S26 IMS User-Agent の適用に対応します。</li>
+<li><b>システム整合性の維持：</b> Android 標準のワイヤレス デバッグ経由で動作します。Google ウォレット、銀行アプリ、OTA アップデートは通常どおり利用できます。</li>
+</ul>

@@ -1,0 +1,13 @@
+Categories:
+  - Connectivity
+  - System
+License: MIT
+AuthorName: 4plashy-disprized
+WebSite: https://4plashy-disprized.github.io/pixel-ims-apn-tuner/
+SourceCode: https://github.com/4plashy-disprized/pixel-ims-apn-tuner
+IssueTracker: https://github.com/4plashy-disprized/pixel-ims-apn-tuner/issues
+Changelog: https://github.com/4plashy-disprized/pixel-ims-apn-tuner/releases
+
+AutoName: Pixel IMS & APN Tuner
+
+AllowedAPKSigningKeys: 627487dcd06ea852623f451340a485da5a9ad537f4dd213d45e537dfeb5fcb8d

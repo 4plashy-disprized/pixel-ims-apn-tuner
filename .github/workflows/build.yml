@@ -18,17 +18,25 @@ on:
         description: 'Optional tag/release to upload the signed APK to (e.g. 1.0.2 or v1.0.3)'
         required: false
         type: string
+      fdroid_only:
+        description: 'Rebuild and deploy only the F-Droid repository from published GitHub Releases'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
 
     steps:
       - name: Checkout repository
@@ -105,6 +113,7 @@ jobs:
           fi
 
       - name: Build APK via build.sh
+        if: ${{ inputs.fdroid_only != true && inputs.fdroid_only != 'true' }}
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
@@ -114,6 +123,7 @@ jobs:
           ./build.sh
 
       - name: Verify APK version metadata & signing certificate
+        if: ${{ inputs.fdroid_only != true && inputs.fdroid_only != 'true' }}
         run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BT="$SDK/build-tools/36.0.0"
@@ -147,11 +157,8 @@ jobs:
             echo "- **Signer SHA-256:** \`$SHA256\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Clean up temporary keystore
-        if: always()
-        run: rm -f "$RUNNER_TEMP/release.keystore"
-
       - name: Upload APK artifact
+        if: ${{ inputs.fdroid_only != true && inputs.fdroid_only != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: pixel-ims-apn-tuner-v${{ env.VNAME }}
@@ -159,7 +166,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: env.REL_TAG != ''
+        if: ${{ inputs.fdroid_only != true && inputs.fdroid_only != 'true' && env.REL_TAG != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -168,3 +175,59 @@ jobs:
           else
             gh release create "$REL_TAG" "$APK_ASSET" --title "$REL_TAG" --generate-notes
           fi
+
+      - name: Trigger F-Droid Pages refresh on default branch after tag release
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run build.yml --ref "${{ github.event.repository.default_branch }}" -f fdroid_only=true
+
+      - name: Build & verify F-Droid repository (Index v1 + v2)
+        if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid-venv"
+          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --upgrade pip setuptools wheel
+          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --use-pep517 fdroidserver
+          EXTRA_ARGS=()
+          if [[ -n "${REL_TAG:-}" && -n "${APK_ASSET:-}" && -f "${APK_ASSET}" ]]; then
+            EXTRA_ARGS+=(--extra-apk "${APK_ASSET}")
+          fi
+          "$RUNNER_TEMP/fdroid-venv/bin/python" ./scripts/build-fdroid-repo.py \
+            --gh-repo "${{ github.repository }}" \
+            --out-dir build/fdroid-site \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Upload GitHub Pages F-Droid artifact
+        if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/fdroid-site
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+
+  deploy-fdroid-pages:
+    if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy F-Droid repository to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

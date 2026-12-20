@@ -1,0 +1,2 @@
+• Menambah dasar cubaan semula dan pemasa P-CSCF Samsung S26 pada Tensor Shannon IMS untuk mencegah sekatan VoLTE selama 30 minit selepas peralihan ringkas 4G ke 3G pada rangkaian wildcard-APN.
+• Menambah sandaran shell ADB untuk menghentikan Penyahpepijatan wayarles secara automatik pada Android 18+ (MANAGE_DEBUGGING).

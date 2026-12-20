@@ -1,0 +1,2 @@
+• Tensor Shannon IMS に Samsung S26 準拠の無効 P-CSCF 再試行・タイマー ポリシーを追加し、ワイルドカード APN 網での一時的な 4G→3G 移行後に発生する 30 分間の VoLTE ロックを解消。
+• Android 18+（MANAGE_DEBUGGING 制限下）でワイヤレス デバッグを自動停止する ADB シェル フォールバックを追加。

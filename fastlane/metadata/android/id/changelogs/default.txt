@@ -1,0 +1,2 @@
+• Menambahkan kebijakan percobaan ulang dan timer P-CSCF Samsung S26 pada Tensor Shannon IMS untuk mencegah penguncian VoLTE 30 menit setelah perpindahan singkat 4G ke 3G pada jaringan wildcard-APN.
+• Menambahkan fallback shell ADB untuk menghentikan Proses debug nirkabel secara otomatis pada Android 18+ (MANAGE_DEBUGGING).

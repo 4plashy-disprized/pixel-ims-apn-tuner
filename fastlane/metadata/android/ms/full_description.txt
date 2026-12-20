@@ -1,0 +1,8 @@
+<p><b>Pixel IMS &amp; APN Tuner</b> mengkonfigurasi APN rangkaian kekal dan mendayakan VoLTE, VoWiFi, VoNR, serta 5G NSA/SA pada Google Pixel 6–11 dan peranti Android 12–17+ yang serasi. Tiada akses Root, PC, atau aplikasi Shizuku diperlukan.</p>
+<p><b>Ciri Utama:</b></p>
+<ul>
+<li><b>Pangkalan data pengendali terbina dalam (1,822 profil: 949 MNO + 873 MVNO; 848 pada Pixel mengikut SPN, GID1, atau IMSI):</b> Diekstrak daripada perisian tegar Samsung Galaxy S26 dan kemas kini GSMA TS.32. Menulis APN kekal Internet, IMS, MMS, dan XCAP dengan bitmask radio bagi mencegah sekatan 30 minit di 3G.</li>
+<li><b>Parameter pengisyaratan IMS lengkap:</b> Mengkonfigurasi pelayan XCAP dan BSF (GBA), sandaran ISIM/USIM, URI persidangan VoLTE 3-hala, SMS dan USSD melalui IMS, perlindungan panggilan ditahan RTP/RTCP, peraturan Pixel 11, dan pemasa SIP reg_expires.</li>
+<li><b>Pengaktifan IMS dan 5G:</b> Mendayakan VoLTE, VoWiFi, VoNR, 5G NSA/SA, ViLTE, EVS (HD+ Voice), LTE+, dan panggilan Cross-SIM. Menyokong IMS User-Agent Samsung S26.</li>
+<li><b>Integriti sistem dikekalkan:</b> Beroperasi secara tempatan melalui Penyahpepijatan wayarles Android. Aplikasi perbankan, Google Wallet, dan kemas kini OTA berfungsi seperti biasa.</li>
+</ul>

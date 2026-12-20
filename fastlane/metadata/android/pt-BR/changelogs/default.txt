@@ -1,0 +1,2 @@
+• Adiciona a política de repetição e temporizador P-CSCF do Samsung S26 no Tensor Shannon IMS para evitar bloqueios de VoLTE de 30 minutos após breves transições 4G para 3G em redes com APN curinga.
+• Adiciona fallback via shell ADB para encerrar automaticamente a Depuração por Wi-Fi no Android 18+ (MANAGE_DEBUGGING).

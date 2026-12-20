@@ -1,0 +1,8 @@
+<p><b>Pixel IMS &amp; APN Tuner</b> 可在 Google Pixel 6–11 與相容 Android 12–17+ 裝置上設定永久電信業者 APN，並啟用 VoLTE、VoWiFi、VoNR 與 5G NSA/SA。免 Root、免電腦，亦無需安裝外部 Shizuku 應用程式。</p>
+<p><b>核心功能：</b></p>
+<ul>
+<li><b>內建電信業者資料庫（1,822 個設定檔：949 家 MNO + 873 家 MVNO；Pixel 依 SPN / GID1 / IMSI 比對 848 個未認證設定檔）：</b> 擷取自 Samsung Galaxy S26 韌體與 GSMA TS.32 更新。自動寫入含防 3G 30 分鐘鎖定位元遮罩的永久 Internet、IMS、MMS 與 XCAP APN。</li>
+<li><b>完整 IMS 信令參數：</b> 設定電信商 XCAP 與 BSF（GBA）伺服器與連接埠、ISIM/USIM 相容回退、三方 VoLTE 會議通話 URI、IMS 簡訊與 USSD、通話保留 RTP/RTCP 防斷線、Pixel 11 參數以及 SIP reg_expires 計時器。</li>
+<li><b>啟用 IMS 與 5G 功能：</b> 開啟 VoLTE、VoWiFi、VoNR、5G NSA/SA、ViLTE、EVS（HD+ 高音質通話）、LTE+ 與副卡數據備援通話（Cross-SIM），支援套用 Samsung S26 IMS User-Agent。</li>
+<li><b>維持系統完整性：</b> 透過 Android 無線偵錯於本機運作。網銀 App、Google 錢包與系統 OTA 更新皆正常運作。</li>
+</ul>

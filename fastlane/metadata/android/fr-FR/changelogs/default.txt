@@ -1,0 +1,2 @@
+• Ajoute la politique de nouvel essai et de temporisation P-CSCF du Samsung S26 sur Tensor Shannon IMS afin d'éviter le blocage VoLTE de 30 minutes après un bref passage 4G vers 3G sur les réseaux à APN générique.
+• Ajoute un repli shell ADB pour arrêter automatiquement le Débogage sans fil sous Android 18+ (MANAGE_DEBUGGING).

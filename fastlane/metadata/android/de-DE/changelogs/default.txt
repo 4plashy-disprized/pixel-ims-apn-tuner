@@ -1,0 +1,2 @@
+• Samsung-S26-Wiederholungs- und Timer-Richtlinie für ungültige P-CSCF auf Tensor Shannon IMS hinzugefügt, um 30-minütige VoLTE-Sperren nach kurzen 4G-zu-3G-Wechseln in Wildcard-APN-Netzen zu verhindern.
+• ADB-Shell-Fallback zum automatischen Beenden des kabellosen Debuggings unter Android 18+ (MANAGE_DEBUGGING) ergänzt.

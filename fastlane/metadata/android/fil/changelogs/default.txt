@@ -1,0 +1,2 @@
+• Idinagdag ang Samsung S26 invalid P-CSCF retry at timer policy sa Tensor Shannon IMS upang maiwasan ang 30-minutong pagka-lock ng VoLTE matapos ang maikling 4G papuntang 3G transition sa wildcard-APN networks.
+• Idinagdag ang ADB shell fallback para awtomatikong ihinto ang Wireless debugging sa Android 18+ (MANAGE_DEBUGGING).
