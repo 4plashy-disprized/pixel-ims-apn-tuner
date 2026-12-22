@@ -159,14 +159,18 @@ public final class ShellApplier {
             Thread.sleep(CARRIER_CONFIG_SETTLE_MS);
 
             // 4. Persistent VoLTE / VoWiFi / Cross-SIM in siminfo & ProvisioningManager
+            boolean qtiProv = "true".equals(getStr(kv, "qti_prov", "false"));
+            boolean qtiVt = "true".equals(getStr(kv, "qti_vt", "false"));
             String volteMode = getStr(kv, "volte_mode", "skip");
             boolean optInOk = false;
             if ("optin".equals(volteMode)) {
-                optInOk = setPersistentVolte(subId, true, true);
+                optInOk = setPersistentVolte(subId, true, true, qtiProv, qtiVt);
             } else if ("adv_only".equals(volteMode)) {
-                setPersistentVolte(subId, false, true);
+                setPersistentVolte(subId, false, true, qtiProv, qtiVt);
             } else if ("off".equals(volteMode)) {
-                setPersistentVolte(subId, false, false);
+                setPersistentVolte(subId, false, false, qtiProv, qtiVt);
+            } else if (qtiProv && !want && !qtiVt) {
+                setQtiVtProvisioning(subId, false);
             }
             System.out.println("OPTIN_OK:" + optInOk);
 
@@ -425,7 +429,25 @@ public final class ShellApplier {
         }
     }
 
-    private static boolean setPersistentVolte(int subId, boolean optIn, boolean advCalling) {
+    private static int resolveProvisioningKey(Class<?> pmClass, String fieldName, int fallback) {
+        try {
+            return pmClass.getField(fieldName).getInt(null);
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private static boolean setProvisioningInt(Object pm, Method setVal, int key, int value) {
+        try {
+            setVal.invoke(pm, key, value);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean setPersistentVolte(int subId, boolean optIn, boolean advCalling,
+                                              boolean qtiProv, boolean qtiVt) {
         if (!optIn && !advCalling) {
             setAdvancedCallingToggle(subId, false);
         }
@@ -433,19 +455,41 @@ public final class ShellApplier {
         try {
             Class<?> pmClass = Class.forName("android.telephony.ims.ProvisioningManager");
             Object pm = pmClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
-            int keyOptIn = 68; // ProvisioningManager.KEY_VOIMS_OPT_IN_STATUS
-            try {
-                keyOptIn = pmClass.getField("KEY_VOIMS_OPT_IN_STATUS").getInt(null);
-            } catch (Throwable ignored) {}
-            int targetVal = optIn ? 1 : 0;
-            Method setVal = pmClass.getMethod("setProvisioningIntValue", int.class, int.class);
-            setVal.invoke(pm, keyOptIn, targetVal);
-            wroteOptIn = optIn;
+            if (pm != null) {
+                Method setVal = pmClass.getMethod("setProvisioningIntValue", int.class, int.class);
+                int targetVal = optIn ? 1 : 0;
+                int keyOptIn = resolveProvisioningKey(pmClass, "KEY_VOIMS_OPT_IN_STATUS", 68);
+                if (setProvisioningInt(pm, setVal, keyOptIn, targetVal)) {
+                    wroteOptIn = optIn;
+                }
+                if (qtiProv) {
+                    int keyVolteProv = resolveProvisioningKey(pmClass, "KEY_VOLTE_PROVISIONING_STATUS", 10);
+                    int keyVtProv = resolveProvisioningKey(pmClass, "KEY_VT_PROVISIONING_STATUS", 11);
+                    int keyVolteUserOptIn = resolveProvisioningKey(pmClass, "KEY_VOLTE_USER_OPT_IN_STATUS", 30);
+                    if (setProvisioningInt(pm, setVal, keyVolteProv, targetVal)) {
+                        wroteOptIn = wroteOptIn || optIn;
+                    }
+                    setProvisioningInt(pm, setVal, keyVtProv, qtiVt ? 1 : 0);
+                    setProvisioningInt(pm, setVal, keyVolteUserOptIn, targetVal);
+                }
+            }
         } catch (Throwable ignored) {}
         if (optIn || advCalling) {
             setAdvancedCallingToggle(subId, advCalling);
         }
         return wroteOptIn;
+    }
+
+    private static void setQtiVtProvisioning(int subId, boolean enabled) {
+        try {
+            Class<?> pmClass = Class.forName("android.telephony.ims.ProvisioningManager");
+            Object pm = pmClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
+            if (pm != null) {
+                Method setVal = pmClass.getMethod("setProvisioningIntValue", int.class, int.class);
+                int keyVtProv = resolveProvisioningKey(pmClass, "KEY_VT_PROVISIONING_STATUS", 11);
+                setProvisioningInt(pm, setVal, keyVtProv, enabled ? 1 : 0);
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static void setAdvancedCallingToggle(int subId, boolean enabled) {

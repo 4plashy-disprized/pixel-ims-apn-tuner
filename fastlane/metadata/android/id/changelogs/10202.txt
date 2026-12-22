@@ -1,0 +1,2 @@
+• Memperbaiki registrasi VoLTE dan ViLTE seluler pada perangkat Qualcomm QTI saat VoWiFi aktif dengan menulis kunci provisioning modem QMI (10, 11, 30).
+• Mengonfigurasi orientasi video 3GPP CVO dan keyframe H.264 berkala untuk ViLTE pada Pixel 11+ (com.android.imsstack).

@@ -84,7 +84,7 @@ Google Pixel 端末は、Google の認定リストに含まれる通信事業者
 | :--- | :--- |
 | **Samsung S26 IMS User-Agent** | SIP `User-Agent` ヘッダーを認証済み **Samsung Galaxy S26** に設定します（`75` MNO / `57` MVNO の個別フォーマットと標準プロファイル）。未認定 Pixel を拒否するキャリアでの登録失敗を解消します。データベースにキャリア固有 `User-Agent` がある場合のみ自動選択されます。 |
 | **EVS 音声コーデック（HD+ Voice）** | **Pixel 6–10（`ShannonImsService`）** と **Pixel 11（`com.android.imsstack` / MediaTek M90）** で Samsung S26 `imsprofile.json` + `ts32profileupdate.json` から **3GPP EVS（最大 32 kHz `nb-swb`、`5.9–24.4 kbps`）**、`AMR-WB` / `AMR-NB` フォールバック、**SIP `UDP → TCP` MTU（`mss_size`、VoWiFi 時 `≤ 1200` バイト）**、**`RTP`/`RTCP`・保留通話保護**、**`SIP`/`IPsec`/暗号/`GRUU`**（Pixel 11）、**SIP タイマー（`T1`/`T2`/`T4`/`B`…`J`、`reg_expires`）** を構成します。EVS 対応 `417` 件（`302` MNO + `115` MVNO）で自動選択されます。 |
-| **ViLTE（4G/5G ビデオ通話）** | 標準「電話」アプリでのキャリア網ビデオ通話を有効化します。 |
+| **ViLTE（4G/5G ビデオ通話）** | 標準「電話」アプリでのキャリア網ビデオ通話を有効化します。Pixel 11+（`com.android.imsstack`）では 3GPP CVO 映像回転（`urn:3gpp:video-orientation`）と定期 H.264 キーフレームを設定します。 |
 | **ローミング時の VoWiFi** | 海外ローミング時の Wi-Fi 通話と優先モード選択を有効化します。 |
 | **IMS 通話設定（UT / XCAP）** | 着信転送・キャッチホン・発着信規制を 2G/3G へ落とさず 4G・5G・Wi-Fi（`XCAP`）経由で設定します（キャリア別 `XCAP`/`BSF` サーバー・ポート、VoLTE 三者通話 URI、IMS SMS を適用）。 |
 | **IMS 経由の USSD コード（3G フォールバック）** | USSD コードを 4G・5G・VoWiFi 経由で送信し（`USSD_OVER_IMS_PREFERRED`）、IMS 圏外時は 3G/2G へ自動フォールバックします。 |

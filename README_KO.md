@@ -84,7 +84,7 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 | :--- | :--- |
 | **Samsung S26 IMS User-Agent** | SIP `User-Agent` 헤더를 인증된 **Samsung Galaxy S26**으로 설정합니다(한국 3사 `TTA-VoLTE/3.0` 포함 `75`개 MNO 및 `57`개 MVNO 전용 문자열과 기본 프로필). 미인증 Pixel 차단을 우회할 때 사용합니다. 데이터베이스에 통신사 전용 `User-Agent`가 정의된 경우에만 자동 선택됩니다. |
 | **EVS 오디오 코덱 (HD+ Voice)** | **Pixel 6–10(`ShannonImsService`)** 및 **Pixel 11(`com.android.imsstack` / MediaTek M90)**에서 Samsung S26 `imsprofile.json` + `ts32profileupdate.json`으로 **3GPP EVS(최대 32 kHz `nb-swb`, `5.9–24.4 kbps`)**, `AMR-WB` / `AMR-NB` 폴백, **SIP `UDP → TCP` MTU(`mss_size`, VoWiFi 시 최대 `1200` 바이트)**, **`RTP`/`RTCP` 및 통화 보류 보호**, **`SIP`/`IPsec`/암호화/`GRUU`**(Pixel 11), **SIP 타이머(`T1`/`T2`/`T4`/`B`…`J`, `reg_expires`)**를 구성합니다. EVS 지원 `417`개 프로필(`302` MNO + `115` MVNO)에서 자동 선택됩니다. |
-| **ViLTE (4G/5G 영상 통화)** | 기본 전화 앱을 통한 통신사 영상 통화를 활성화합니다. |
+| **ViLTE (4G/5G 영상 통화)** | 기본 전화 앱을 통한 통신사 영상 통화를 활성화합니다. Pixel 11+(`com.android.imsstack`, 한국 450xx 제외)에서 3GPP CVO 영상 방향(`urn:3gpp:video-orientation`)과 주기적 H.264 키프레임을 설정합니다. |
 | **로밍 시 VoWiFi** | 해외 로밍 중 Wi-Fi 통화 사용과 로밍 모드 선택을 활성화합니다. |
 | **IMS 통화 부가 설정 (UT / XCAP)** | 착신전환, 통화중 대기 및 발착신 제한을 2G/3G 전환 없이 4G, 5G 및 Wi-Fi(`XCAP`)로 관리합니다(`XCAP`/`BSF` 서버·포트, 3자 VoLTE 회의 통화 URI 및 IMS SMS 적용). |
 | **IMS 기반 USSD 코드 (3G 폴백)** | USSD 코드를 4G, 5G 및 VoWiFi로 전송하며(`USSD_OVER_IMS_PREFERRED`), IMS 불가 시 3G/2G로 자동 전환합니다. |

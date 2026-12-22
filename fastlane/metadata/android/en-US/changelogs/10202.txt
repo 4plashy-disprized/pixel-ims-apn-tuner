@@ -1,0 +1,2 @@
+• Fix cellular VoLTE and ViLTE registration on Qualcomm QTI devices when VoWiFi is enabled by writing QMI modem provisioning keys (10, 11, 30).
+• Configure 3GPP CVO video orientation and periodic H.264 keyframes for ViLTE on Pixel 11+ (com.android.imsstack).

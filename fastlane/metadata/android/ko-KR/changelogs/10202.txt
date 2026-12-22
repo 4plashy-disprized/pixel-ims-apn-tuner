@@ -1,0 +1,2 @@
+• Qualcomm QTI 기기에서 VoWiFi 활성화 시 셀룰러 VoLTE 및 ViLTE가 등록되지 않던 문제를 QMI 모뎀 키(10, 11, 30) 동기 기록으로 수정했습니다.
+• Pixel 11+(com.android.imsstack)의 ViLTE에 3GPP CVO 영상 방향 및 주기적 H.264 키프레임을 설정했습니다.

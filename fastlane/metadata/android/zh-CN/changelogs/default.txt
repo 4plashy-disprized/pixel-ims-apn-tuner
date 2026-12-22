@@ -1,2 +1,2 @@
-• 为 Tensor Shannon IMS 添加 Samsung S26 无效 P-CSCF 重试与计时器策略，消除通配符 APN 网络下短暂 4G→3G 切换后触发的 30 分钟 VoLTE 锁定。
-• 新增 Android 18+（MANAGE_DEBUGGING 权限限制）下通过 ADB Shell 自动关闭无线调试的回退机制。
+• 修复 Qualcomm QTI 设备在启用 VoWiFi 时无法注册蜂窝 VoLTE 与 ViLTE 的问题（同步写入 QMI 调制解调器配置键 10、11、30）。
+• 为 Pixel 11+（com.android.imsstack）的 ViLTE 配置 3GPP CVO 视频方向与周期性 H.264 关键帧。

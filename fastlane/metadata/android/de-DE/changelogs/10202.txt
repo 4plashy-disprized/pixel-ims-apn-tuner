@@ -1,0 +1,2 @@
+• Mobilfunk-VoLTE- und ViLTE-Registrierung auf Qualcomm-QTI-Geräten bei aktiviertem VoWiFi durch Setzen der QMI-Modem-Schlüssel (10, 11, 30) behoben.
+• 3GPP-CVO-Videoausrichtung und periodische H.264-Keyframes für ViLTE auf Pixel 11+ (com.android.imsstack) konfiguriert.

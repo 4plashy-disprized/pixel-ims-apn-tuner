@@ -1,2 +1,2 @@
-• Samsung-S26-Wiederholungs- und Timer-Richtlinie für ungültige P-CSCF auf Tensor Shannon IMS hinzugefügt, um 30-minütige VoLTE-Sperren nach kurzen 4G-zu-3G-Wechseln in Wildcard-APN-Netzen zu verhindern.
-• ADB-Shell-Fallback zum automatischen Beenden des kabellosen Debuggings unter Android 18+ (MANAGE_DEBUGGING) ergänzt.
+• Mobilfunk-VoLTE- und ViLTE-Registrierung auf Qualcomm-QTI-Geräten bei aktiviertem VoWiFi durch Setzen der QMI-Modem-Schlüssel (10, 11, 30) behoben.
+• 3GPP-CVO-Videoausrichtung und periodische H.264-Keyframes für ViLTE auf Pixel 11+ (com.android.imsstack) konfiguriert.

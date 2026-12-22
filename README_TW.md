@@ -84,7 +84,7 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 | :--- | :--- |
 | **Samsung S26 IMS User-Agent** | 將 SIP `User-Agent` 標頭設為認證 **Samsung Galaxy S26**（含 `75` 家 MNO 與 `57` 家 MVNO 專屬格式及預設格式）。解決電信業者阻擋未認證 Pixel 註冊的問題。僅當資料庫定義了該業者專屬 `User-Agent` 時自動勾選。 |
 | **EVS 音訊編解碼器（HD+ Voice）** | 在 **Pixel 6–10（`ShannonImsService`）** 與 **Pixel 11（`com.android.imsstack` / 聯發科 M90）** 上依 Samsung S26 `imsprofile.json` + `ts32profileupdate.json` 設定 **3GPP EVS（最高 32 kHz `nb-swb`，`5.9–24.4 kbps`）**、`AMR-WB` / `AMR-NB` 回退、**SIP `UDP → TCP` MTU（`mss_size`，VoWiFi 下限制 `≤ 1200` 位元組）**、**`RTP`/`RTCP` 與通話保留防斷線**、**`SIP`/`IPsec`/加密演算法/`GRUU`**（Pixel 11）以及 **SIP 計時器（`T1`/`T2`/`T4`/`B`…`J`，`reg_expires`）**。對支援 EVS 的 `417` 個設定檔（`302` MNO + `115` MVNO）自動勾選。 |
-| **ViLTE（4G/5G 視訊通話）** | 開啟內建「電話」應用程式的電信原生視訊通話功能。 |
+| **ViLTE（4G/5G 視訊通話）** | 開啟內建「電話」應用程式的電信原生視訊通話功能。在 Pixel 11+（`com.android.imsstack`）上設定 3GPP CVO 視訊方向（`urn:3gpp:video-orientation`）與週期性 H.264 關鍵影格。 |
 | **漫遊 VoWiFi** | 允許在國外漫遊時使用 Wi-Fi 通話，並開放漫遊偏好模式設定。 |
 | **IMS 通話設定（UT / XCAP）** | 直接透過 4G、5G 與 Wi-Fi（`XCAP`）設定來電轉接、插播與通話限制，無需切換至 2G/3G（自動套用 `XCAP`/`BSF` 伺服器與連接埠、三方 VoLTE 會議通話 URI 及 IMS 簡訊）。 |
 | **IMS 通道 USSD 代碼（3G 回退）** | 透過 4G、5G 與 VoWiFi 發送 USSD 代碼（`USSD_OVER_IMS_PREFERRED`），無 IMS 時自動回退至 3G/2G。 |

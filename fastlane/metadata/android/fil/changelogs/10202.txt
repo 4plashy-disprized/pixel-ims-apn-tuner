@@ -1,0 +1,2 @@
+• Inayos ang cellular VoLTE at ViLTE registration sa mga Qualcomm QTI device kapag naka-enable ang VoWiFi sa pamamagitan ng pagsulat ng QMI modem keys (10, 11, 30).
+• Itinakda ang 3GPP CVO video orientation at periodic H.264 keyframes para sa ViLTE sa Pixel 11+ (com.android.imsstack).

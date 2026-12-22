@@ -61,6 +61,18 @@ public final class Config {
     public static final int SHANNON_STOCK_INVALID_PCSCF_BLOCK_MS = 1_800_000;
     public static final int SHANNON_S26_INVALID_PCSCF_RETRY      = 1;
 
+    // Pixel 11+ (`com.android.imsstack` + `libpixelimsmedia`) internal ViLTE CVO & keyframe keys:
+    // Android 17 `libpixelimsmedia` feeds landscape Camera2 frames directly into a MediaCodec
+    // input surface without CPU rotation and relies on 3GPP TS 26.114 CVO (`urn:3gpp:video-orientation`),
+    // while `ImsStack`'s base `carrier_config.xml` defaults these keys to `0`.
+    public static final String KEY_APIMS_CARRIER_CONFIG_BUNDLE = "apims.carrier_config_bundle";
+    public static final String KEY_PIXEL_IMSVT_CVO_VALUE       = "imsvt.video_cvo_value_int";
+    public static final String KEY_PIXEL_IMSVT_IFRAME_SEC      = "imsvt.video_iframe_interval_sec_int";
+    public static final String KEY_PIXEL_IMSVT_PERIODIC_SPSPPS = "imsvt.video_send_periodic_sps_pps_int";
+    public static final int PIXEL_IMSVT_CVO_EXTMAP_ID          = 4;
+    public static final int PIXEL_IMSVT_IFRAME_INTERVAL_SEC    = 1;
+    public static final int PIXEL_IMSVT_SEND_SPS_PPS_EVERY_SEC = 1;
+
     // Global option, schema-migration & boot-idempotency keys
     public static final String K_BOOT            = "opt_boot";          // Re-apply CarrierConfig after reboot
     public static final String K_AUTO_STOP_ADB   = "opt_auto_stop_adb"; // Auto-disable Wireless Debugging after work / idle
@@ -1233,6 +1245,15 @@ public final class Config {
             boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
             boolean crossSim, boolean allowApn, boolean ltePlus,
             Baseline base, int subId) {
+        return buildGoogleCertified(volte, vonr, sa, vowifi, wfcRoaming, vt,
+                ut, ussdIms, crossSim, allowApn, ltePlus, base, subId, null, null);
+    }
+
+    public static PersistableBundle buildGoogleCertified(
+            boolean volte, boolean vonr, boolean sa, boolean vowifi,
+            boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+            boolean crossSim, boolean allowApn, boolean ltePlus,
+            Baseline base, int subId, ImsStack stack, String plmn) {
         PersistableBundle b = new PersistableBundle();
         if (volte && !base.volte) {
             b.putPersistableBundle("ims.mmtel_requires_provisioning_bundle", new PersistableBundle());
@@ -1297,6 +1318,9 @@ public final class Config {
         }
         if (vt && !base.vt) {
             b.putBoolean("carrier_vt_available_bool", true);
+            if (stack == ImsStack.PIXEL_AOSP) {
+                applyPixelAospVilteConfig(b, plmn);
+            }
         }
         if (ut && !base.ut) {
             b.putBoolean("carrier_supports_ss_over_ut_bool", true);
@@ -1650,6 +1674,10 @@ public final class Config {
         if (volte || vowifi || vonr || vt) {
             b.putBoolean("carrier_vt_available_bool", vt);
         }
+        if (vt && stack == ImsStack.PIXEL_AOSP && !inGoogle) {
+            b.putBoolean("imsvt.video_qos_precondition_supported_bool", false);
+            applyPixelAospVilteConfig(b, plmn);
+        }
 
         if (ltePlus) {
             // Carrier Aggregation / LTE+ status bar display & bandwidth threshold bypass
@@ -1890,6 +1918,29 @@ public final class Config {
         if (ic.sessRefresher == 2) {
             b.putInt("imsvoice.session_refresher_type_int", 2);
         }
+    }
+
+    /**
+     * Returns true for South Korean PLMNs (`450xx`: SKT, KT, LG U+), the only profiles in
+     * Pixel 11 `ims-carrier-config` that intentionally set `imsvt.video_cvo_value_int = -1`.
+     */
+    public static boolean isKoreanCarrierPlmn(String plmn) {
+        return plmn != null && plmn.trim().startsWith("450");
+    }
+
+    private static void applyPixelAospVilteConfig(PersistableBundle b, String plmn) {
+        if (b == null || isKoreanCarrierPlmn(plmn)) return;
+        b.putInt(KEY_PIXEL_IMSVT_CVO_VALUE, PIXEL_IMSVT_CVO_EXTMAP_ID);
+        b.putInt(KEY_PIXEL_IMSVT_IFRAME_SEC, PIXEL_IMSVT_IFRAME_INTERVAL_SEC);
+        b.putInt(KEY_PIXEL_IMSVT_PERIODIC_SPSPPS, PIXEL_IMSVT_SEND_SPS_PPS_EVERY_SEC);
+        PersistableBundle apims = b.getPersistableBundle(KEY_APIMS_CARRIER_CONFIG_BUNDLE);
+        if (apims == null) {
+            apims = new PersistableBundle();
+        }
+        apims.putInt(KEY_PIXEL_IMSVT_CVO_VALUE, PIXEL_IMSVT_CVO_EXTMAP_ID);
+        apims.putInt(KEY_PIXEL_IMSVT_IFRAME_SEC, PIXEL_IMSVT_IFRAME_INTERVAL_SEC);
+        apims.putInt(KEY_PIXEL_IMSVT_PERIODIC_SPSPPS, PIXEL_IMSVT_SEND_SPS_PPS_EVERY_SEC);
+        b.putPersistableBundle(KEY_APIMS_CARRIER_CONFIG_BUNDLE, apims);
     }
 
     /**

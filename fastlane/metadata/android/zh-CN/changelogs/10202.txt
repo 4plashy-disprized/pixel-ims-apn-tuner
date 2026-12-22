@@ -1,0 +1,2 @@
+• 修复 Qualcomm QTI 设备在启用 VoWiFi 时无法注册蜂窝 VoLTE 与 ViLTE 的问题（同步写入 QMI 调制解调器配置键 10、11、30）。
+• 为 Pixel 11+（com.android.imsstack）的 ViLTE 配置 3GPP CVO 视频方向与周期性 H.264 关键帧。

@@ -1,0 +1,2 @@
+• 修復 Qualcomm QTI 裝置在啟用 VoWiFi 時無法註冊行動網路 VoLTE 與 ViLTE 的問題（同步寫入 QMI 數據機設定鍵 10、11、30）。
+• 為 Pixel 11+（com.android.imsstack）的 ViLTE 設定 3GPP CVO 視訊方向與週期性 H.264 關鍵影格。

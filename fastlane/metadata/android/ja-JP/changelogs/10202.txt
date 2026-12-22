@@ -1,0 +1,2 @@
+• Qualcomm QTI 端末で VoWiFi 有効時にセルラー VoLTE / ViLTE が登録されない問題を修正（QMI モデム キー 10, 11, 30 を同期書き込み）。
+• Pixel 11+（com.android.imsstack）の ViLTE 向けに 3GPP CVO 映像回転と定期 H.264 キーフレームを設定。

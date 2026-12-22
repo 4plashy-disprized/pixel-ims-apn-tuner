@@ -264,7 +264,7 @@ public final class Broker {
                 values = null;
             } else if (inGoogle) {
                 values = Config.buildGoogleCertified(volte, vonr, sa, vowifi, wfcRoaming, vt,
-                        ut, useUssdIms, crossSim, allowApn, ltePlus, bl, subId);
+                        ut, useUssdIms, crossSim, allowApn, ltePlus, bl, subId, stack, plmn);
             } else {
                 values = Config.build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, useUssdIms, crossSim,
                         allowApn, ltePlus, imsUserAgent, useEvs,
@@ -316,13 +316,15 @@ public final class Broker {
             boolean deferApnViaCertPrivs = want && apn && !canShellApn && !inGoogle && activeOverride;
 
             boolean samsungOneUi = (stack == Config.ImsStack.SAMSUNG_ONEUI);
+            boolean isQti = (stack == Config.ImsStack.QTI);
             boolean keepStockVolte = baseVolte || (samsungOneUi && prefs.getInt(Config.keyOrigMmtelVolte(subId), -1) == 1);
             boolean keepStockVowifi = baseVowifi || (samsungOneUi && prefs.getInt(Config.keyOrigMmtelVowifi(subId), -1) == 1);
             boolean wantIms = volte || vowifi || vonr;
+            boolean qtiVt = want ? (wantIms && vt) : bl.vt;
 
             String volteMode = "skip";
             String wfcMode = "skip";
-            boolean keepAdvForIms = (stack == Config.ImsStack.QTI) ? vonr : wantIms;
+            boolean keepAdvForIms = isQti ? vonr : wantIms;
             if (inGoogle) {
                 if (want) {
                     if (!bl.volte) volteMode = volte ? "optin" : (keepAdvForIms ? "adv_only" : "off");
@@ -390,6 +392,8 @@ public final class Broker {
                .append(" bundle=").append(ShellApplier.encodeBundle(values))
                .append(" scrub=").append(scrub != null ? ShellApplier.encodeBundle(scrub) : "none")
                .append(" volte_mode=").append(volteMode)
+               .append(" qti_prov=").append(isQti)
+               .append(" qti_vt=").append(qtiVt)
                .append(" wfc_mode=").append(wfcMode)
                .append(" wfc_roam=").append(wfcRoaming)
                .append(" qti_cell_pref=").append(initQtiCell)

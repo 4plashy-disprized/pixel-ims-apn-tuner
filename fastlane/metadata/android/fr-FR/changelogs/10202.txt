@@ -1,0 +1,2 @@
+• Corrige l'enregistrement cellulaire VoLTE et ViLTE sur les appareils Qualcomm QTI avec VoWiFi actif en écrivant les clés modem QMI (10, 11, 30).
+• Configure l'orientation vidéo 3GPP CVO et les images clés H.264 périodiques pour ViLTE sur Pixel 11+ (com.android.imsstack).

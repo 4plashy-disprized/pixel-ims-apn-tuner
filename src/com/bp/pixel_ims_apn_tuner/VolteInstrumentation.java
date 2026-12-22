@@ -599,7 +599,7 @@ public class VolteInstrumentation extends Instrumentation {
             } else if (inGoogle) {
                 values = Config.buildGoogleCertified(volte, vonr, sa, vowifi, wfcRoaming, vt,
                         ut, useUssdIms, crossSim, allowApn, ltePlus,
-                        bl, plmnArg.isEmpty() ? subId : 0);
+                        bl, plmnArg.isEmpty() ? subId : 0, stack, plmn);
             } else {
                 values = Config.build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, useUssdIms, crossSim,
                         allowApn, ltePlus, imsUserAgent, useEvs,
@@ -689,37 +689,39 @@ public class VolteInstrumentation extends Instrumentation {
 
             boolean wantIms = volte || vowifi || vonr;
             boolean optInOk = false;
-            final boolean qtiLegacyIwlan = (stack == Config.ImsStack.QTI) && !aospIwlan;
+            final boolean isQti = (stack == Config.ImsStack.QTI);
+            final boolean qtiVt = want ? (wantIms && vt) : bl.vt;
+            final boolean qtiLegacyIwlan = isQti && !aospIwlan;
             // Qualcomm QTI (`org.codeaurora.ims`) treats `volte_vt_enabled` as the master cellular
             // VoLTE radio switch regardless of `carrier_volte_available_bool`, whereas Shannon /
             // Pixel AOSP gate cellular VoLTE via `carrier_volte_available_bool` while needing
             // `advCalling=true` for VoWiFi.
-            final boolean keepAdvForIms = (stack == Config.ImsStack.QTI) ? vonr : wantIms;
+            final boolean keepAdvForIms = isQti ? vonr : wantIms;
             if (inGoogle) {
                 if (want) {
                     if (!bl.volte) {
                         if (volte) {
-                            optInOk = setPersistentVolte(subId, true, true);
+                            optInOk = setPersistentVolte(subId, true, true, false, false);
                         } else if (keepAdvForIms) {
-                            setPersistentVolte(subId, false, true);
+                            setPersistentVolte(subId, false, true, false, false);
                         } else {
-                            setPersistentVolte(subId, false, false);
+                            setPersistentVolte(subId, false, false, false, false);
                         }
                     }
                     if (!bl.vowifi && vowifi) {
                         setPersistentVowifi(prefs, subId, true, wfcRoaming, false, false);
                     }
                 } else {
-                    if (!bl.volte) setPersistentVolte(subId, false, false);
+                    if (!bl.volte) setPersistentVolte(subId, false, false, false, false);
                     if (!bl.vowifi) setPersistentVowifi(prefs, subId, false, false, false, false);
                 }
             } else if (want) {
                 if (volte) {
-                    optInOk = setPersistentVolte(subId, true, true);
+                    optInOk = setPersistentVolte(subId, true, true, isQti, qtiVt);
                 } else if (keepAdvForIms) {
-                    setPersistentVolte(subId, false, true);
+                    setPersistentVolte(subId, false, true, isQti, qtiVt);
                 } else if (wantIms || !keepStockVolte) {
-                    setPersistentVolte(subId, false, false);
+                    setPersistentVolte(subId, false, false, isQti, qtiVt);
                 }
                 if (vowifi) {
                     setPersistentVowifi(prefs, subId, true, wfcRoaming,
@@ -729,7 +731,9 @@ public class VolteInstrumentation extends Instrumentation {
                 }
             } else {
                 if (!keepStockVolte) {
-                    setPersistentVolte(subId, false, false);
+                    setPersistentVolte(subId, false, false, isQti, qtiVt);
+                } else if (isQti && !bl.vt) {
+                    setQtiVtProvisioning(subId, false);
                 }
                 if (!keepStockVowifi) {
                     setPersistentVowifi(prefs, subId, false, false, false, false);
@@ -894,12 +898,33 @@ public class VolteInstrumentation extends Instrumentation {
         } catch (Throwable ignored) {}
     }
 
-    private boolean setPersistentVolte(int subId, boolean optIn, boolean advCalling) {
+    private static int resolveProvisioningKey(Class<?> pmClass, String fieldName, int fallback) {
+        try {
+            return pmClass.getField(fieldName).getInt(null);
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private boolean setProvisioningInt(Object pm, Method setVal, int key, int value, String label) {
+        try {
+            Object rc = setVal.invoke(pm, key, value);
+            Log.i(TAG, "setProvisioningIntValue(" + label + "[" + key + "]=" + value + ") rc=" + rc);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "setProvisioningIntValue(" + label + "[" + key + "]=" + value
+                    + ") non-fatal failure: " + t.getMessage());
+            return false;
+        }
+    }
+
+    private boolean setPersistentVolte(int subId, boolean optIn, boolean advCalling,
+                                       boolean qtiProv, boolean qtiVt) {
         // When disabling both flags (Reset / VoLTE off), clear `volte_vt_enabled` FIRST while
         // `isVoImsOptInEnabled()` is still true; otherwise `ImsManager.setEnhanced4gLteModeSetting(false)`
         // sees `!editable_enhanced_4g_lte_bool && !isVoImsOptInEnabled()` and overwrites `false` with
-        // `enhanced_4g_lte_on_by_default_bool` (`true`). When enabling, set `KEY_VOIMS_OPT_IN_STATUS=1`
-        // FIRST so `setEnhanced4gLteModeSetting(true)` succeeds even before CarrierConfig settles.
+        // `enhanced_4g_lte_on_by_default_bool` (`true`). When enabling, set provisioning keys FIRST
+        // so `setEnhanced4gLteModeSetting(true)` succeeds even before CarrierConfig settles.
         if (!optIn && !advCalling) {
             setAdvancedCallingToggle(subId, false);
         }
@@ -907,15 +932,29 @@ public class VolteInstrumentation extends Instrumentation {
         try {
             Class<?> pmClass = Class.forName("android.telephony.ims.ProvisioningManager");
             Object pm = pmClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
-            int keyOptIn = 68; // ProvisioningManager.KEY_VOIMS_OPT_IN_STATUS
-            try {
-                keyOptIn = pmClass.getField("KEY_VOIMS_OPT_IN_STATUS").getInt(null);
-            } catch (Throwable ignored) {}
-            int targetVal = optIn ? 1 : 0;
-            Method setVal = pmClass.getMethod("setProvisioningIntValue", int.class, int.class);
-            int rc = (Integer) setVal.invoke(pm, keyOptIn, targetVal);
-            Log.i(TAG, "setProvisioningIntValue(KEY_VOIMS_OPT_IN_STATUS=" + targetVal + ") rc=" + rc);
-            wroteOptIn = optIn;
+            if (pm != null) {
+                Method setVal = pmClass.getMethod("setProvisioningIntValue", int.class, int.class);
+                int targetVal = optIn ? 1 : 0;
+                int keyOptIn = resolveProvisioningKey(pmClass, "KEY_VOIMS_OPT_IN_STATUS", 68);
+                if (setProvisioningInt(pm, setVal, keyOptIn, targetVal, "KEY_VOIMS_OPT_IN_STATUS")) {
+                    wroteOptIn = optIn;
+                }
+                if (qtiProv) {
+                    // Qualcomm `org.codeaurora.ims` (`ImsConfigImpl` / `ImsCallUtils`) ignores AOSP
+                    // key 68 and gates cellular VoLTE/ViLTE in modem NV via QMI keys 10, 11, and 30
+                    // (`VLT_SETTING_ENABLED`, `LVC_SETTING_ENABLED`, `VOLTE_USER_OPT_IN_STATUS`),
+                    // mirroring `VWF_SETTING_ENABLED` (key 28) so QNS qualifies `apnType=64 (IMS)`
+                    // on both `EUTRAN` and `IWLAN`.
+                    int keyVolteProv = resolveProvisioningKey(pmClass, "KEY_VOLTE_PROVISIONING_STATUS", 10);
+                    int keyVtProv = resolveProvisioningKey(pmClass, "KEY_VT_PROVISIONING_STATUS", 11);
+                    int keyVolteUserOptIn = resolveProvisioningKey(pmClass, "KEY_VOLTE_USER_OPT_IN_STATUS", 30);
+                    if (setProvisioningInt(pm, setVal, keyVolteProv, targetVal, "KEY_VOLTE_PROVISIONING_STATUS")) {
+                        wroteOptIn = wroteOptIn || optIn;
+                    }
+                    setProvisioningInt(pm, setVal, keyVtProv, qtiVt ? 1 : 0, "KEY_VT_PROVISIONING_STATUS");
+                    setProvisioningInt(pm, setVal, keyVolteUserOptIn, targetVal, "KEY_VOLTE_USER_OPT_IN_STATUS");
+                }
+            }
         } catch (Throwable t) {
             Log.w(TAG, "setPersistentVolte provisioning non-fatal failure: " + t.getMessage());
         }
@@ -923,6 +962,20 @@ public class VolteInstrumentation extends Instrumentation {
             setAdvancedCallingToggle(subId, advCalling);
         }
         return wroteOptIn;
+    }
+
+    private void setQtiVtProvisioning(int subId, boolean enabled) {
+        try {
+            Class<?> pmClass = Class.forName("android.telephony.ims.ProvisioningManager");
+            Object pm = pmClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
+            if (pm != null) {
+                Method setVal = pmClass.getMethod("setProvisioningIntValue", int.class, int.class);
+                int keyVtProv = resolveProvisioningKey(pmClass, "KEY_VT_PROVISIONING_STATUS", 11);
+                setProvisioningInt(pm, setVal, keyVtProv, enabled ? 1 : 0, "KEY_VT_PROVISIONING_STATUS");
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "setQtiVtProvisioning non-fatal failure: " + t.getMessage());
+        }
     }
 
     private void setAdvancedCallingToggle(int subId, boolean enabled) {
