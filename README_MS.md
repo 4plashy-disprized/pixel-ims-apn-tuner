@@ -8,6 +8,14 @@
 
 ---
 
+### Tangkap Layar
+
+<p align="center">
+  <img src="./screenshots/ms.png" alt="Pixel IMS &amp; APN Tuner — IMS: Berdaftar (VoWiFi)" width="320">
+</p>
+
+---
+
 ### Gambaran Masalah
 
 Telefon Google Pixel mendayakan VoLTE, Panggilan Wi-Fi (VoWiFi), dan 5G secara lalai hanya untuk pengendali dalam senarai perakuan Google. Apabila menggunakan kad SIM pengendali yang belum diperakui (contohnya di Malaysia, Brunei, atau rantau lain), kekangan berikut berlaku:

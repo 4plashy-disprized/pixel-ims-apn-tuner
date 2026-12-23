@@ -8,6 +8,14 @@
 
 ---
 
+### 스크린샷
+
+<p align="center">
+  <img src="./screenshots/ko.png" alt="Pixel IMS &amp; APN Tuner — IMS: 등록됨 (VoWiFi)" width="320">
+</p>
+
+---
+
 ### 문제 개요
 
 Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에 대해서만 기본적으로 VoLTE, Wi-Fi 통화(VoWiFi) 및 5G를 활성화합니다. 한국 통신사(SKT, KT, LG U+, 알뜰폰)나 기타 미인증 국가의 SIM 카드를 장착하면 다음 제한이 발생합니다:

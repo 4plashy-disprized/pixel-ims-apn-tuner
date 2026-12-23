@@ -8,6 +8,14 @@
 
 ---
 
+### Captures d'écran
+
+<p align="center">
+  <img src="./screenshots/fr.png" alt="Pixel IMS &amp; APN Tuner — IMS : Enregistré (VoWiFi)" width="320">
+</p>
+
+---
+
 ### Présentation du problème
 
 Les smartphones Google Pixel activent par défaut la VoLTE, les appels Wi-Fi (VoWiFi) et la 5G uniquement pour les opérateurs inscrits sur la liste de certification de Google. Avec une carte SIM d'un opérateur non certifié, ces limitations apparaissent :

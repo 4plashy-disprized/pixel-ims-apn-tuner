@@ -8,6 +8,14 @@
 
 ---
 
+### Screenshots
+
+<p align="center">
+  <img src="./screenshots/en.png" alt="Pixel IMS &amp; APN Tuner — IMS: Registered (VoWiFi)" width="320">
+</p>
+
+---
+
 ### Problem Overview
 
 Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers on the Google certification list. When you install a SIM card from an uncertified carrier, these issues occur:

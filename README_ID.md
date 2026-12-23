@@ -8,6 +8,14 @@
 
 ---
 
+### Tangkapan Layar
+
+<p align="center">
+  <img src="./screenshots/id.png" alt="Pixel IMS &amp; APN Tuner — IMS: Terdaftar (VoWiFi)" width="320">
+</p>
+
+---
+
 ### Gambaran Masalah
 
 Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi-Fi (VoWiFi), dan 5G untuk operator yang tercantum dalam daftar sertifikasi Google. Saat menggunakan kartu SIM operator yang belum tersertifikasi (seperti Telkomsel, Indosat, XL, Tri, Smartfren, by.U, atau operator negara lain), kendala berikut terjadi:

@@ -8,6 +8,14 @@
 
 ---
 
+### 應用程式截圖
+
+<p align="center">
+  <img src="./screenshots/zh-TW.png" alt="Pixel IMS &amp; APN Tuner — IMS：已註冊 (VoWiFi)" width="320">
+</p>
+
+---
+
 ### 問題概述
 
 Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者啟用 VoLTE、Wi-Fi 通話（VoWiFi）與 5G。使用未認證地區電信商（例如香港 CSL、1O1O、SmarTone、3HK、CMHK、Club SIM、SoSIM，以及澳門或海外未認證地區）的 SIM / eSIM 時，會發生以下限制：

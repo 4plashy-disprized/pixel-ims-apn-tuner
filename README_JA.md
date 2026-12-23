@@ -8,6 +8,14 @@
 
 ---
 
+### スクリーンショット
+
+<p align="center">
+  <img src="./screenshots/ja.png" alt="Pixel IMS &amp; APN Tuner — IMS：登録済み (VoWiFi)" width="320">
+</p>
+
+---
+
 ### 課題の概要
 
 Google Pixel 端末は、Google の認定リストに含まれる通信事業者の SIM に対してのみ標準で VoLTE・Wi-Fi 通話（VoWiFi）・5G を有効化します。未認定キャリアや海外キャリアの SIM カードを使用すると、以下の制約が発生します：

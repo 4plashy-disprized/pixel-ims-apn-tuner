@@ -8,6 +8,14 @@
 
 ---
 
+### Screenshots
+
+<p align="center">
+  <img src="./screenshots/de.png" alt="Pixel IMS &amp; APN Tuner — IMS: Registriert (VoWiFi)" width="320">
+</p>
+
+---
+
 ### Problemübersicht
 
 Google-Pixel-Geräte aktivieren VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur für Mobilfunkanbieter auf der Google-Zertifizierungsliste. Bei nicht zertifizierten Anbietern treten folgende Einschränkungen auf:

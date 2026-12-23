@@ -8,6 +8,14 @@
 
 ---
 
+### Mga Screenshot
+
+<p align="center">
+  <img src="./screenshots/fil.png" alt="Pixel IMS &amp; APN Tuner — IMS: Nakarehistro (VoWiFi)" width="320">
+</p>
+
+---
+
 ### Pangkalahatang-ideya ng Problema
 
 Sa mga Google Pixel device, naka-enable lang bilang default ang VoLTE, Wi-Fi Calling (VoWiFi), at 5G para sa mga carrier sa listahan ng sertipikasyon ng Google. Kapag gumamit ng SIM card mula sa hindi sertipikadong carrier (tulad ng Smart, Globe, DITO, GOMO, TNT, TM sa Pilipinas o iba pang rehiyon), lumilitaw ang mga limitasyong ito:

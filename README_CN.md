@@ -8,6 +8,14 @@
 
 ---
 
+### 应用截图
+
+<p align="center">
+  <img src="./screenshots/zh-CN.png" alt="Pixel IMS &amp; APN Tuner — IMS：已注册 (VoWiFi)" width="320">
+</p>
+
+---
+
 ### 问题概述
 
 Google Pixel 设备出厂默认仅为 Google 认证名录内的运营商启用 VoLTE、Wi-Fi 通话（VoWiFi）与 5G。使用未认证地区运营商（例如中国移动、中国联通、中国电信、中国广电，以及港澳或海外运营商）的 SIM 卡时，会出现以下限制：
