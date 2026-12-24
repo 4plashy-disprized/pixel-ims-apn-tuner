@@ -1,2 +1,2 @@
-• Исправлена сотовая регистрация VoLTE и ViLTE на устройствах Qualcomm QTI при включённом VoWiFi (запись модемных ключей QMI 10, 11, 30).
-• Настроены ориентация видео 3GPP CVO и периодические ключевые кадры H.264 для ViLTE на Pixel 11+ (com.android.imsstack).
+• Добавлена карточка «Проверка интернета (Captive Portal)» для настройки серверов generate_204 с глобальными пресетами (Google, Cloudflare, GrapheneOS) и пресетами КНР / OEM (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
+• Добавлены замер среднего отклика HTTP/HTTPS по серии запросов «Тест (204)», определение оверлеев NetworkStack и мгновенное применение и сброс в Settings.Global.

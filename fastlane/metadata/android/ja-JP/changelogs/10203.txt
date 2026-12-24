@@ -1,0 +1,2 @@
+• グローバル（Google、Cloudflare、GrapheneOS）および中国・OEM（Samsung、Xiaomi、Huawei、vivo、OPPO / OnePlus、V2EX）プリセットで generate_204 サーバーを設定できる「インターネット接続判定 (Captive Portal)」カードを追加。
+• 複数リクエストの平均応答を計測する「テスト (204)」、NetworkStack オーバーレイ検出、Settings.Global への即時適用・リセットに対応。

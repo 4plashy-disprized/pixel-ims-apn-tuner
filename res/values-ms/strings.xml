@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"Menghentikan Penyahpepijatan wayarles semasa keluar aplikasi dan selepas penggunaan latar belakang. Versi Android ini menghalang permulaan automatik. Aktifkan secara manual sebelum Gunakan atau selepas mula semula."</string>
     <string name="adb_standby">"Tunggu sedia — Penyahpepijatan wayarles dihentikan (bermula automatik semasa Gunakan)"</string>
     <string name="adb_standby_log">"Penyahpepijatan wayarles dihentikan untuk menjimatkan bateri"</string>
+    <string name="cp_collapsed">"Semakan Internet (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"Semakan Internet (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"Lalai"</string>
+    <string name="cp_status_custom">"Tersuai (%1$s)"</string>
+    <string name="cp_desc">"Menetapkan pelayan semakan sambungan HTTP/HTTPS global (generate_204). Sambung semula Wi-Fi atau data mudah alih selepas digunakan."</string>
+    <string name="cp_rro_note">"⚠️ Perisian tegar ini menentukan tindanan NetworkStack tetap (%1$s) yang mungkin mengatasi Settings.Global."</string>
+    <string name="cp_preset_label">"Pratetap pelayan"</string>
+    <string name="cp_preset_google">"Google (Global)"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare (Global)"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS (Global)"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"Uji (204)"</string>
+    <string name="cp_probing">"Menguji HTTP dan HTTPS 204…"</string>
+    <string name="cp_apply_ok">"Captive Portal ditetapkan kepada %1$s. Sambung semula rangkaian untuk menggunakan."</string>
+    <string name="cp_reset_ok">"Captive Portal dipulihkan kepada lalai sistem. Sambung semula rangkaian."</string>
 </resources>

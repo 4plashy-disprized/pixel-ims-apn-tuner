@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"於離開應用程式及背景套用後自動停止無線偵錯。此 Android 版本禁止自動啟動。請於套用前或重新啟動後手動開啟無線偵錯。"</string>
     <string name="adb_standby">"待機 — 無線偵錯已停止（點擊套用時自動啟動）"</string>
     <string name="adb_standby_log">"已停止無線偵錯以節省電量"</string>
+    <string name="cp_collapsed">"網路連線檢測 (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"網路連線檢測 (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"系統預設"</string>
+    <string name="cp_status_custom">"自訂 (%1$s)"</string>
+    <string name="cp_desc">"設定全域 HTTP/HTTPS 連線檢測伺服器（generate_204）。套用後請重新連線 Wi-Fi 或行動數據以生效。"</string>
+    <string name="cp_rro_note">"⚠️ 此韌體定義了固定 NetworkStack 覆蓋項（%1$s），可能優先於 Settings.Global。"</string>
+    <string name="cp_preset_label">"伺服器預設"</string>
+    <string name="cp_preset_google">"Google（全球）"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare（全球）"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS（全球）"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"小米 (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"華為 (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"測試 (204)"</string>
+    <string name="cp_probing">"正在測試 HTTP 與 HTTPS 204…"</string>
+    <string name="cp_apply_ok">"連線檢測已設為 %1$s。請重新連線網路以生效。"</string>
+    <string name="cp_reset_ok">"連線檢測已還原為系統預設。請重新連線網路以生效。"</string>
 </resources>

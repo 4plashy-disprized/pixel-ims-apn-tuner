@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"Hihinto ang Wireless debugging paglabas sa app at pagkatapos ng background apply. Pinipigilan ng bersyong ito ng Android ang kusang pagsisimula. Buksan ito nang mano-mano bago ang Ilapat o pagkatapos mag-restart."</string>
     <string name="adb_standby">"Standby — Nakahinto ang Wireless debugging (kusang magsisimula sa Ilapat)"</string>
     <string name="adb_standby_log">"Hininto ang Wireless debugging para makatipid ng baterya"</string>
+    <string name="cp_collapsed">"Pagsusuri ng Internet (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"Pagsusuri ng Internet (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"Default"</string>
+    <string name="cp_status_custom">"Custom (%1$s)"</string>
+    <string name="cp_desc">"Nagtatakda ng mga global na HTTP/HTTPS connectivity check server (generate_204). Ikonekta muli ang Wi-Fi o mobile data pagkatapos ilapat."</string>
+    <string name="cp_rro_note">"⚠️ May nakatakdang NetworkStack overlay (%1$s) ang firmware na ito na maaaring mangibabaw sa Settings.Global."</string>
+    <string name="cp_preset_label">"Preset ng server"</string>
+    <string name="cp_preset_google">"Google (Global)"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare (Global)"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS (Global)"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"Subukan (204)"</string>
+    <string name="cp_probing">"Sinusubukan ang HTTP at HTTPS 204…"</string>
+    <string name="cp_apply_ok">"Naitakda ang Captive Portal sa %1$s. Ikonekta muli ang network para mailapat."</string>
+    <string name="cp_reset_ok">"Naibalik ang Captive Portal sa default ng system. Ikonekta muli ang network."</string>
 </resources>

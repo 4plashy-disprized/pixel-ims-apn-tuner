@@ -1,0 +1,2 @@
+• Karte „Internetprüfung (Captive Portal)“ zur Konfiguration der generate_204-Server mit globalen Vorlagen (Google, Cloudflare, GrapheneOS) und China-/OEM-Vorlagen (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX) hinzugefügt.
+• Gemittelte HTTP/HTTPS-Latenzprüfung „Test (204)“ über mehrere Anfragen, NetworkStack-Overlay-Erkennung sowie direktes Anwenden und Zurücksetzen ergänzt.

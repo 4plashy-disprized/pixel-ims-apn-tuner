@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"Arrête le Débogage sans fil à la fermeture et après l\'application en arrière-plan. Cette version d\'Android empêche le démarrage automatique. Activez-le manuellement avant Appliquer ou après un redémarrage."</string>
     <string name="adb_standby">"En veille — Débogage sans fil arrêté (démarre automatiquement sur Appliquer)"</string>
     <string name="adb_standby_log">"Débogage sans fil arrêté pour économiser la batterie"</string>
+    <string name="cp_collapsed">"Test Internet (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"Test Internet (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"Par défaut"</string>
+    <string name="cp_status_custom">"Personnalisé (%1$s)"</string>
+    <string name="cp_desc">"Définit les serveurs globaux HTTP/HTTPS de vérification réseau (generate_204). Reconnectez le Wi-Fi ou les données mobiles après application."</string>
+    <string name="cp_rro_note">"⚠️ Ce firmware définit une surcouche NetworkStack fixe (%1$s) pouvant remplacer Settings.Global."</string>
+    <string name="cp_preset_label">"Serveur prédéfini"</string>
+    <string name="cp_preset_google">"Google (Global)"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare (Global)"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS (Global)"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"Tester (204)"</string>
+    <string name="cp_probing">"Test HTTP et HTTPS 204…"</string>
+    <string name="cp_apply_ok">"Captive Portal défini sur %1$s. Reconnectez le réseau pour appliquer."</string>
+    <string name="cp_reset_ok">"Captive Portal restauré par défaut. Reconnectez le réseau."</string>
 </resources>

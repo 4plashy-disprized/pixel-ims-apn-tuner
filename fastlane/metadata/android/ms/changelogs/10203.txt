@@ -1,0 +1,2 @@
+• Menambah kad Semakan Internet (Captive Portal) untuk menetapkan pelayan generate_204 dengan pratetap Global (Google, Cloudflare, GrapheneOS) dan China / OEM (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
+• Menambah ujian purata kependaman HTTP/HTTPS berbilang permintaan Uji (204), pengesanan tindanan NetworkStack, serta penggunaan dan tetapan semula segera.

@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"アプリ終了時およびバックグラウンド適用後にワイヤレス デバッグを停止します。この Android バージョンは自動起動を防止します。適用前または再起動後は手動でオンにしてください。"</string>
     <string name="adb_standby">"待機中 — ワイヤレス デバッグ停止中（適用時に自動開始）"</string>
     <string name="adb_standby_log">"省電力のためワイヤレス デバッグを停止しました"</string>
+    <string name="cp_collapsed">"インターネット接続判定 (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"インターネット接続判定 (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"システム標準"</string>
+    <string name="cp_status_custom">"カスタム (%1$s)"</string>
+    <string name="cp_desc">"端末全体の HTTP/HTTPS 接続確認サーバー（generate_204）を設定します。適用後は Wi-Fi またはモバイルデータを再接続してください。"</string>
+    <string name="cp_rro_note">"⚠️ このファームウェアには固定 NetworkStack オーバーレイ（%1$s）があり、Settings.Global より優先される場合があります。"</string>
+    <string name="cp_preset_label">"サーバープリセット"</string>
+    <string name="cp_preset_google">"Google（グローバル）"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare（グローバル）"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS（グローバル）"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"テスト (204)"</string>
+    <string name="cp_probing">"HTTP / HTTPS 204 をテスト中…"</string>
+    <string name="cp_apply_ok">"Captive Portal を %1$s に設定しました。ネットワークを再接続してください。"</string>
+    <string name="cp_reset_ok">"Captive Portal をシステム標準に戻しました。ネットワークを再接続してください。"</string>
 </resources>

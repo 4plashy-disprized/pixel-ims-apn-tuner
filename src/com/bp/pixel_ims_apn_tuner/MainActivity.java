@@ -57,6 +57,9 @@ public class MainActivity extends Activity {
 
     private static final String STATE_ADV_SUBS   = "state_adv_subs";
     private static final String STATE_STEPS_OPEN = "state_steps_open";
+    private static final String STATE_CP_OPEN    = "state_cp_open";
+    private static final String STATE_CP_DIRTY   = "state_cp_dirty";
+    private static final String STATE_CP_PRESET  = "state_cp_preset";
     private static final String STATE_DRAFT_CODE = "state_draft_code";
     private static final String STATE_LOG_TEXT   = "state_log_text";
     private static final String STATE_SCROLL_Y   = "state_scroll_y";
@@ -83,6 +86,7 @@ public class MainActivity extends Activity {
     private LinearLayout root;
     private LinearLayout adbBox;
     private LinearLayout simBox;
+    private LinearLayout cpBox;
     private TextView autoStopNoteView;
     private TextView logView;
     private Insets lastInsets = Insets.NONE;
@@ -91,6 +95,7 @@ public class MainActivity extends Activity {
     private static final long AUTO_STOP_IDLE_MS = 60_000L;
 
     private volatile boolean busy = false;
+    private volatile boolean cpBusy = false;
     private volatile boolean probing = false;
     private volatile boolean queryingIms = false;
     private boolean awaitingPermDialog = false;
@@ -99,6 +104,11 @@ public class MainActivity extends Activity {
     private String pendingPairCode = null;
     private String draftPairCode = "";
     private boolean stepsExpanded = false;
+    private boolean cpExpanded = false;
+    private boolean cpDraftDirty = false;
+    private String cpDraftPresetId = "";
+    private String cpProbeText = null;
+    private Boolean cpProbeOk = null;
     private int pendingRestoreScrollY = 0;
     private volatile boolean visible = false;
     private volatile boolean destroyed = false;
@@ -114,21 +124,21 @@ public class MainActivity extends Activity {
 
     private final Runnable idleSuspendRunnable = new Runnable() {
         @Override public void run() {
-            if (destroyed || !visible || busy || probing || queryingIms || !pollingSubs.isEmpty()) return;
+            if (destroyed || !visible || busy || cpBusy || probing || queryingIms || !pollingSubs.isEmpty()) return;
             if (!Boolean.TRUE.equals(adbOk) || adbStandby) return;
             if (!Adb.canWakeWirelessDebugging(MainActivity.this)) return;
             if (!Config.prefs(MainActivity.this).getBoolean(Config.K_AUTO_STOP_ADB, false)) return;
             final Context app = getApplicationContext();
             new Thread(new Runnable() {
                 @Override public void run() {
-                    if (destroyed || !visible || busy || probing || queryingIms || !pollingSubs.isEmpty()) return;
+                    if (destroyed || !visible || busy || cpBusy || probing || queryingIms || !pollingSubs.isEmpty()) return;
                     if (!Adb.canWakeWirelessDebugging(app)) return;
                     Adb.setKeepAlive(false);
                     final boolean suspended = Adb.suspendWirelessDebugging(app);
                     ui.post(new Runnable() {
                         @Override public void run() {
                             if (destroyed || !visible) return;
-                            if (busy || probing || queryingIms || !pollingSubs.isEmpty()) {
+                            if (busy || cpBusy || probing || queryingIms || !pollingSubs.isEmpty()) {
                                 Adb.setKeepAlive(true);
                                 return;
                             }
@@ -185,6 +195,9 @@ public class MainActivity extends Activity {
                 for (int id : adv) expandedAdvanced.add(id);
             }
             stepsExpanded = b.getBoolean(STATE_STEPS_OPEN, false);
+            cpExpanded = b.getBoolean(STATE_CP_OPEN, false);
+            cpDraftDirty = b.getBoolean(STATE_CP_DIRTY, false);
+            cpDraftPresetId = b.getString(STATE_CP_PRESET, "");
             draftPairCode = b.getString(STATE_DRAFT_CODE, "");
             restoredLog = b.getString(STATE_LOG_TEXT, null);
             pendingRestoreScrollY = b.getInt(STATE_SCROLL_Y, 0);
@@ -262,6 +275,10 @@ public class MainActivity extends Activity {
         simBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(simBox);
 
+        cpBox = new LinearLayout(this);
+        cpBox.setOrientation(LinearLayout.VERTICAL);
+        root.addView(cpBox);
+
         root.addView(optionsCard());
 
         LinearLayout logCard = card();
@@ -305,7 +322,7 @@ public class MainActivity extends Activity {
 
     private void scheduleIdleSuspendIfNeeded() {
         ui.removeCallbacks(idleSuspendRunnable);
-        if (destroyed || !visible || busy || probing || queryingIms || !pollingSubs.isEmpty()) return;
+        if (destroyed || !visible || busy || cpBusy || probing || queryingIms || !pollingSubs.isEmpty()) return;
         if (!Boolean.TRUE.equals(adbOk) || adbStandby) return;
         if (!Adb.canWakeWirelessDebugging(this)) return;
         if (Config.prefs(this).getBoolean(Config.K_AUTO_STOP_ADB, false)) {
@@ -390,6 +407,11 @@ public class MainActivity extends Activity {
             out.putIntArray(STATE_ADV_SUBS, adv);
         }
         out.putBoolean(STATE_STEPS_OPEN, stepsExpanded);
+        out.putBoolean(STATE_CP_OPEN, cpExpanded);
+        out.putBoolean(STATE_CP_DIRTY, cpDraftDirty);
+        if (cpDraftPresetId != null && !cpDraftPresetId.isEmpty()) {
+            out.putString(STATE_CP_PRESET, cpDraftPresetId);
+        }
         if (draftPairCode != null && !draftPairCode.isEmpty()) {
             out.putString(STATE_DRAFT_CODE, draftPairCode);
         }
@@ -420,7 +442,7 @@ public class MainActivity extends Activity {
                         // Wait for any in-flight ADB work (Apply/Reset/probe/query) to finish
                         // before turning off Wireless Debugging so a trailing call cannot re-wake it.
                         long deadline = android.os.SystemClock.elapsedRealtime() + 45_000L;
-                        while ((busy || probing || queryingIms) && !isActiveInForeground()
+                        while ((busy || cpBusy || probing || queryingIms) && !isActiveInForeground()
                                 && android.os.SystemClock.elapsedRealtime() < deadline) {
                             try { Thread.sleep(200L); } catch (InterruptedException e) { return; }
                         }
@@ -816,6 +838,7 @@ public class MainActivity extends Activity {
         refreshAutoStopNote();
         adbBox.removeAllViews();
         adbBox.addView(adbCard());
+        renderCaptivePortalBox();
 
         simBox.removeAllViews();
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
@@ -1210,6 +1233,288 @@ public class MainActivity extends Activity {
             }
         });
         return c;
+    }
+
+    // ---------------- Captive Portal ----------------
+
+    private boolean canWriteCaptivePortal() {
+        return Adb.canWriteSecureSettings(this) || isAdbUsable();
+    }
+
+    private void renderCaptivePortalBox() {
+        if (cpBox == null) return;
+        cpBox.removeAllViews();
+        cpBox.addView(captivePortalCard());
+    }
+
+    private String formatCaptivePortalActiveStatus(CaptivePortalHelper.State st) {
+        if (!st.hasOverride()) {
+            return getString(R.string.cp_status_default);
+        }
+        if (st.matchedPreset != null) {
+            return getString(st.matchedPreset.nameRes);
+        }
+        String host = CaptivePortalHelper.extractHost(
+                !st.httpsUrl.isEmpty() ? st.httpsUrl : st.httpUrl);
+        return getString(R.string.cp_status_custom, host);
+    }
+
+    private CaptivePortalHelper.Preset resolveSelectedCaptivePortalPreset(CaptivePortalHelper.State st) {
+        if (cpDraftDirty) {
+            CaptivePortalHelper.Preset byId = CaptivePortalHelper.findPresetById(cpDraftPresetId);
+            if (byId != null) return byId;
+        }
+        return st.defaultOrMatchedPreset();
+    }
+
+    private View captivePortalCard() {
+        final CaptivePortalHelper.State st = CaptivePortalHelper.readState(this);
+        final CaptivePortalHelper.Preset selectedPreset = resolveSelectedCaptivePortalPreset(st);
+        final boolean canWrite = canWriteCaptivePortal();
+
+        final String activeStatus = formatCaptivePortalActiveStatus(st);
+        final String collapsedTitle = getString(R.string.cp_collapsed, activeStatus);
+        final String expandedTitle  = getString(R.string.cp_expanded, activeStatus);
+
+        LinearLayout c = card();
+        final TextView header = text(cpExpanded ? expandedTitle : collapsedTitle,
+                13, true, st.hasOverride() ? accentOk() : muted());
+        header.setPadding(0, dp(2), 0, dp(2));
+        c.addView(header);
+
+        final LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setVisibility(cpExpanded ? View.VISIBLE : View.GONE);
+        body.setPadding(0, dp(6), 0, 0);
+
+        TextView desc = text(getString(R.string.cp_desc), 12, false, muted());
+        desc.setPadding(0, 0, 0, dp(4));
+        body.addView(desc);
+
+        if (st.overlay.overridesSettingsGlobal()) {
+            TextView rroNote = text(
+                    getString(R.string.cp_rro_note, st.overlay.activeOverlayHost()),
+                    11, false, accentWarn());
+            rroNote.setPadding(0, 0, 0, dp(6));
+            body.addView(rroNote);
+        }
+
+        // Preset selector row
+        LinearLayout presetRow = new LinearLayout(this);
+        presetRow.setOrientation(LinearLayout.HORIZONTAL);
+        presetRow.setGravity(Gravity.CENTER_VERTICAL);
+        presetRow.setPadding(0, dp(2), 0, dp(2));
+
+        TextView presetLabel = text(getString(R.string.cp_preset_label), 13, true, null);
+        LinearLayout.LayoutParams lpPresetLbl = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lpPresetLbl.setMarginEnd(dp(8));
+        presetRow.addView(presetLabel, lpPresetLbl);
+
+        String pickerLabel = selectedPreset != null
+                ? getString(selectedPreset.nameRes)
+                : activeStatus;
+        final Button presetBtn = pillButton(pickerLabel + "  \u25BE", false, true);
+        presetBtn.setSingleLine(true);
+        presetBtn.setEllipsize(TextUtils.TruncateAt.END);
+        presetBtn.setMaxWidth(dp(236));
+        presetBtn.setEnabled(!cpBusy);
+        presetRow.addView(presetBtn);
+        body.addView(presetRow);
+
+        final TextView probeView = text(cpProbeText != null ? cpProbeText : "",
+                12, cpProbeOk != null,
+                cpProbeOk == null ? muted() : (cpProbeOk.booleanValue() ? accentOk() : accentWarn()));
+        probeView.setPadding(dp(2), dp(6), dp(2), dp(2));
+        probeView.setVisibility(cpProbeText != null ? View.VISIBLE : View.GONE);
+        body.addView(probeView);
+
+        presetBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                final CaptivePortalHelper.Preset[] presets = CaptivePortalHelper.PRESETS;
+                CharSequence[] names = new CharSequence[presets.length];
+                int checked = -1;
+                for (int i = 0; i < presets.length; i++) {
+                    names[i] = getString(presets[i].nameRes);
+                    if (selectedPreset != null && selectedPreset.id.equals(presets[i].id)) {
+                        checked = i;
+                    }
+                }
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(R.string.cp_preset_label)
+                        .setSingleChoiceItems(names, checked, new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface d, int which) {
+                                d.dismiss();
+                                if (which < 0 || which >= presets.length) return;
+                                CaptivePortalHelper.Preset chosen = presets[which];
+                                cpDraftPresetId = chosen.id;
+                                cpDraftDirty = true;
+                                cpProbeText = null;
+                                cpProbeOk = null;
+                                renderCaptivePortalBox();
+                            }
+                        })
+                        .show();
+            }
+        });
+
+        final Button applyBtn = rowActionButton(getString(R.string.btn_apply), true);
+        final Button testBtn  = rowActionButton(getString(R.string.cp_btn_test), false);
+        final Button resetBtn = rowActionButton(getString(R.string.btn_reset), false);
+
+        applyBtn.setEnabled(!cpBusy && canWrite && selectedPreset != null);
+        testBtn.setEnabled(!cpBusy);
+        resetBtn.setEnabled(!cpBusy && ((st.hasOverride() && canWrite) || cpDraftDirty));
+
+        applyBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (selectedPreset != null) {
+                    applyCaptivePortal(selectedPreset);
+                }
+            }
+        });
+        testBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String testHttp = selectedPreset != null
+                        ? selectedPreset.httpUrl : st.effectiveProbeHttpUrl();
+                String testHttps = selectedPreset != null
+                        ? selectedPreset.httpsUrl : st.effectiveProbeHttpsUrl();
+                probeCaptivePortal(testHttp, testHttps);
+            }
+        });
+        resetBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (st.hasOverride() && canWriteCaptivePortal()) {
+                    resetCaptivePortal();
+                } else {
+                    cpDraftDirty = false;
+                    cpDraftPresetId = "";
+                    cpProbeText = null;
+                    cpProbeOk = null;
+                    renderCaptivePortalBox();
+                }
+            }
+        });
+
+        float btnTextPx = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, 13f, getResources().getDisplayMetrics());
+        BalancedActionRow actions = new BalancedActionRow(
+                this, dp(8), dp(42), dp(10), btnTextPx);
+        actions.setPadding(0, dp(8), 0, 0);
+        actions.addView(applyBtn);
+        actions.addView(testBtn);
+        actions.addView(resetBtn);
+        body.addView(actions, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        c.addView(body);
+
+        header.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean show = body.getVisibility() != View.VISIBLE;
+                cpExpanded = show;
+                body.setVisibility(show ? View.VISIBLE : View.GONE);
+                header.setText(show ? expandedTitle : collapsedTitle);
+            }
+        });
+        return c;
+    }
+
+    private void probeCaptivePortal(final String httpRaw, final String httpsRaw) {
+        if (cpBusy) return;
+        cpBusy = true;
+        cpProbeText = getString(R.string.cp_probing);
+        cpProbeOk = null;
+        renderCaptivePortalBox();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final CaptivePortalHelper.ProbeResult res =
+                        CaptivePortalHelper.probeUrls(httpRaw, httpsRaw);
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        cpBusy = false;
+                        if (destroyed) return;
+                        boolean ok = res.isOk();
+                        cpProbeOk = Boolean.valueOf(ok);
+                        cpProbeText = (ok ? "\u2713  " : "\u26A0  ") + res.summary();
+                        log(cpProbeText);
+                        renderCaptivePortalBox();
+                        scheduleIdleSuspendIfNeeded();
+                    }
+                });
+            }
+        }, "cp-probe").start();
+    }
+
+    private void applyCaptivePortal(final CaptivePortalHelper.Preset preset) {
+        if (cpBusy || preset == null) return;
+        cancelIdleSuspend();
+        cpBusy = true;
+        if (!Adb.canWriteSecureSettings(this)) {
+            adbStandby = false;
+            Adb.setKeepAlive(true);
+        }
+        renderCaptivePortalBox();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final CaptivePortalHelper.OpResult res =
+                        CaptivePortalHelper.applyPreset(MainActivity.this, preset);
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        cpBusy = false;
+                        if (destroyed) return;
+                        if (res.usedAdb && res.ok) {
+                            adbOk = true;
+                            adbStandby = false;
+                        }
+                        if (res.ok) {
+                            cpDraftDirty = false;
+                            cpDraftPresetId = "";
+                            cpProbeText = null;
+                            cpProbeOk = null;
+                        }
+                        log(getString(res.ok ? R.string.result_ok : R.string.result_fail, res.message));
+                        render();
+                        scheduleIdleSuspendIfNeeded();
+                    }
+                });
+            }
+        }, "cp-apply").start();
+    }
+
+    private void resetCaptivePortal() {
+        if (cpBusy) return;
+        cancelIdleSuspend();
+        cpBusy = true;
+        if (!Adb.canWriteSecureSettings(this)) {
+            adbStandby = false;
+            Adb.setKeepAlive(true);
+        }
+        renderCaptivePortalBox();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final CaptivePortalHelper.OpResult res =
+                        CaptivePortalHelper.resetToDefault(MainActivity.this);
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        cpBusy = false;
+                        if (destroyed) return;
+                        if (res.usedAdb && res.ok) {
+                            adbOk = true;
+                            adbStandby = false;
+                        }
+                        if (res.ok) {
+                            cpDraftDirty = false;
+                            cpDraftPresetId = "";
+                            cpProbeText = null;
+                            cpProbeOk = null;
+                        }
+                        log(getString(res.ok ? R.string.result_ok : R.string.result_fail, res.message));
+                        render();
+                        scheduleIdleSuspendIfNeeded();
+                    }
+                });
+            }
+        }, "cp-reset").start();
     }
 
     private void refreshAutoStopNote() {

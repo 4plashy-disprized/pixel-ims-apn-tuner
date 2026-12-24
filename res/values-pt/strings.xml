@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"Encerra a Depuração por Wi-Fi ao sair e após a aplicação em segundo plano. Esta versão do Android impede o início automático. Ative-a manualmente antes de Aplicar ou após reiniciar."</string>
     <string name="adb_standby">"Em espera — Depuração por Wi-Fi encerrada (inicia automaticamente em Aplicar)"</string>
     <string name="adb_standby_log">"Depuração por Wi-Fi encerrada para poupar bateria"</string>
+    <string name="cp_collapsed">"Verificação de Internet (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"Verificação de Internet (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"Padrão"</string>
+    <string name="cp_status_custom">"Personalizado (%1$s)"</string>
+    <string name="cp_desc">"Define os servidores globais HTTP/HTTPS de verificação de rede (generate_204). Reconecte o Wi-Fi ou os dados móveis após aplicar."</string>
+    <string name="cp_rro_note">"⚠️ Este firmware define uma sobreposição fixa do NetworkStack (%1$s) que pode substituir Settings.Global."</string>
+    <string name="cp_preset_label">"Servidor predefinido"</string>
+    <string name="cp_preset_google">"Google (Global)"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare (Global)"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS (Global)"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"Testar (204)"</string>
+    <string name="cp_probing">"Testando HTTP e HTTPS 204…"</string>
+    <string name="cp_apply_ok">"Captive Portal definido como %1$s. Reconecte a rede para aplicar."</string>
+    <string name="cp_reset_ok">"Captive Portal restaurado ao padrão do sistema. Reconecte a rede."</string>
 </resources>

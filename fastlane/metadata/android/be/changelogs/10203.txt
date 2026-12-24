@@ -1,0 +1,2 @@
+• Дададзена картка «Праверка інтэрнэту (Captive Portal)» для налады сервераў generate_204 з глабальнымі прэсетамі (Google, Cloudflare, GrapheneOS) і прэсетамі КНР / OEM (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
+• Дададзены замер сярэдняга водгуку HTTP/HTTPS па серыі запытаў «Тэст (204)», вызначэнне аверлеяў NetworkStack і імгненнае прымяненне і скід у Settings.Global.

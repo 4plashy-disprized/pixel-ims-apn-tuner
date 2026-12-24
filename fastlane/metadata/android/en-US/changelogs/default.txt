@@ -1,2 +1,2 @@
-• Fix cellular VoLTE and ViLTE registration on Qualcomm QTI devices when VoWiFi is enabled by writing QMI modem provisioning keys (10, 11, 30).
-• Configure 3GPP CVO video orientation and periodic H.264 keyframes for ViLTE on Pixel 11+ (com.android.imsstack).
+• Add Internet Check (Captive Portal) card to configure generate_204 servers with Global presets (Google, Cloudflare, GrapheneOS) and Mainland China / OEM presets (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
+• Add multi-request averaged Test (204) HTTP/HTTPS latency check, NetworkStack overlay detection, and instant Settings.Global apply and reset.

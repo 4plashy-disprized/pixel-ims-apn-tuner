@@ -1,2 +1,2 @@
-• Corrige o registro celular de VoLTE e ViLTE em dispositivos Qualcomm QTI com VoWiFi ativo ao gravar as chaves QMI do modem (10, 11, 30).
-• Configura a orientação de vídeo 3GPP CVO e quadros-chave H.264 periódicos para ViLTE no Pixel 11+ (com.android.imsstack).
+• Adiciona o cartão «Verificação de Internet (Captive Portal)» para configurar servidores generate_204 com predefinições globais (Google, Cloudflare, GrapheneOS) e China / OEM (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
+• Adiciona medição de latência média HTTP/HTTPS «Testar (204)» em múltiplas requisições, detecção de sobreposição NetworkStack e aplicação/redefinição instantâneas.

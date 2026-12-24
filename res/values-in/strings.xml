@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"Menghentikan Proses debug nirkabel saat keluar aplikasi dan setelah penerapan latar belakang. Versi Android ini mencegah mulai otomatis. Aktifkan secara manual sebelum Terapkan atau setelah mulai ulang."</string>
     <string name="adb_standby">"Siaga — Proses debug nirkabel dihentikan (mulai otomatis saat Terapkan)"</string>
     <string name="adb_standby_log">"Proses debug nirkabel dihentikan untuk menghemat baterai"</string>
+    <string name="cp_collapsed">"Pemeriksaan Internet (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"Pemeriksaan Internet (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"Bawaan"</string>
+    <string name="cp_status_custom">"Kustom (%1$s)"</string>
+    <string name="cp_desc">"Mengatur server pemeriksaan koneksi HTTP/HTTPS global (generate_204). Sambungkan ulang Wi-Fi atau data seluler setelah menerapkan."</string>
+    <string name="cp_rro_note">"⚠️ Firmware ini memiliki overlay NetworkStack tetap (%1$s) yang dapat menimpa Settings.Global."</string>
+    <string name="cp_preset_label">"Preset server"</string>
+    <string name="cp_preset_google">"Google (Global)"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare (Global)"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS (Global)"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"Uji (204)"</string>
+    <string name="cp_probing">"Menguji HTTP dan HTTPS 204…"</string>
+    <string name="cp_apply_ok">"Captive Portal diatur ke %1$s. Sambungkan ulang jaringan untuk menerapkan."</string>
+    <string name="cp_reset_ok">"Captive Portal dipulihkan ke bawaan sistem. Sambungkan ulang jaringan."</string>
 </resources>

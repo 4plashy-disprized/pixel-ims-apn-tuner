@@ -1,2 +1,2 @@
-• Memperbaiki registrasi VoLTE dan ViLTE seluler pada perangkat Qualcomm QTI saat VoWiFi aktif dengan menulis kunci provisioning modem QMI (10, 11, 30).
-• Mengonfigurasi orientasi video 3GPP CVO dan keyframe H.264 berkala untuk ViLTE pada Pixel 11+ (com.android.imsstack).
+• Menambahkan kartu Pemeriksaan Internet (Captive Portal) untuk mengatur server generate_204 dengan preset Global (Google, Cloudflare, GrapheneOS) dan Tiongkok / OEM (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
+• Menambahkan uji latensi rata-rata HTTP/HTTPS multi-permintaan Uji (204), deteksi overlay NetworkStack, serta penerapan dan reset instan di Settings.Global.

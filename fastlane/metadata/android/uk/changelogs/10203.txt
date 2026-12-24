@@ -1,0 +1,2 @@
+• Додано картку «Перевірка інтернету (Captive Portal)» для налаштування серверів generate_204 із глобальними пресетами (Google, Cloudflare, GrapheneOS) та пресетами КНР / OEM (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
+• Додано вимірювання середньої затримки HTTP/HTTPS за серією запитів «Тест (204)», визначення оверлеїв NetworkStack і миттєве застосування та скидання в Settings.Global.

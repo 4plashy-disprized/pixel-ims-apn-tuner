@@ -108,6 +108,7 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 - **「모든 SIM에 적용」** *(SIM 2개 활성 시)* — 활성화된 모든 SIM 카드에 순차적으로 구성을 적용합니다.
 - **「시작 후 자동 적용」** *(**옵션** 내)* — Android 16 QPR2+ 및 Android 17+에서 권장합니다. 기본 **VoLTE와 APN은 영구 유지**되지만, 전원을 끄면 초기화되는 `CarrierConfig` 기능(**VoWiFi, 5G / VoNR, S26 User-Agent, Cross-SIM**)을 재시작, 앱 업데이트 또는 SIM / eSIM 전환 후 Wi-Fi 연결 시 무선 디버깅 자동 시작과 함께 백그라운드에서 복원합니다(다른 SIM 장착 시 이전 슬롯 오버라이드도 자동 정리).
 - **「유휴 시 무선 디버깅 끄기」** *(**옵션** 내, 기본 꺼짐)* — 앱 종료 시, 60초 유휴 후, 백그라운드 적용 후 `adb_wifi_enabled = 0`으로 중지하여 배터리를 절약하고 상단 알림을 닫습니다. **「이 네트워크에서 항상 허용」**이 필요합니다. Android 12–17에서는 **「적용」**을 탭하면 자동으로 시작됩니다(**「대기 — 무선 디버깅 중지됨 (적용 시 자동 시작)」**). Android 18+에서는 Android가 자동 시작을 방지합니다(`MANAGE_DEBUGGING`). 앱은 종료 및 백그라운드 적용 후 계속해서 ADB 셸을 통해 무선 디버깅을 중지합니다. 다음 적용 전이나 재시작 후에는 무선 디버깅을 직접 켜세요.
+- **「인터넷 연결 확인 (Captive Portal)」** *(접이식 카드)* — `Settings.Global`의 전역 `captive_portal_http_url` 및 `captive_portal_https_url`(`generate_204`) 서버를 구성합니다. 글로벌 프리셋(**Google**, **Cloudflare**, **GrapheneOS**), 중국·OEM 프리셋(**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), 다중 요청 평균 지연 측정 **「테스트 (204)」** 및 `NetworkStack` 오버레이 감지를 지원하며 재시작 후에도 유지됩니다.
 
 ---
 

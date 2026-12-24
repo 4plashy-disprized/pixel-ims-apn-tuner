@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"Спыняе Адладку па Wi-Fi пры выхадзе з акна і пасля фонавага прымянення. Гэта версія Android забараняе аўтаматычны запуск. Уключайце Адладку па Wi-Fi ўручную перад прымяненнем або пасля перазагрузкі."</string>
     <string name="adb_standby">"Чаканне — Адладка па Wi-Fi спынена (уключаецца пры прымяненні)"</string>
     <string name="adb_standby_log">"Адладка па Wi-Fi спынена для эканоміі зараду"</string>
+    <string name="cp_collapsed">"Праверка інтэрнэту (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"Праверка інтэрнэту (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"Па змаўчанні"</string>
+    <string name="cp_status_custom">"Уласны (%1$s)"</string>
+    <string name="cp_desc">"Задае глабальныя серверы праверкі доступу ў інтэрнэт (generate_204). Пасля прымянення перападключыце Wi-Fi або мабільныя даныя."</string>
+    <string name="cp_rro_note">"⚠️ У гэтай прашыўцы зададзены сістэмны аверлей NetworkStack (%1$s), які можа перакрываць Settings.Global."</string>
+    <string name="cp_preset_label">"Прэсет сервера"</string>
+    <string name="cp_preset_google">"Google (глабальны)"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare (глабальны)"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS (глабальны)"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"Тэст (204)"</string>
+    <string name="cp_probing">"Праверка HTTP і HTTPS 204…"</string>
+    <string name="cp_apply_ok">"Captive Portal зменены на %1$s. Перападключыце сетку для прымянення."</string>
+    <string name="cp_reset_ok">"Captive Portal вернуты да сістэмнага значэння. Перападключыце сетку."</string>
 </resources>

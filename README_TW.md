@@ -108,6 +108,7 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 - **「套用到所有 SIM 卡」** *(雙卡啟用時顯示)* —— 依序為所有啟用的 SIM 卡套用設定。
 - **「啟動後自動套用」** *(位於 **選項** 中)* —— 建議於 Android 16 QPR2+ 與 Android 17+ 開啟。基礎 **VoLTE 與 APN 永久有效**；關機重設的 `CarrierConfig` 功能（**VoWiFi、5G / VoNR、S26 User-Agent、Cross-SIM**）會在重開機、應用程式更新或更換 SIM / eSIM 並連上受信 Wi-Fi 後自動啟動無線偵錯並在背景還原（換入其他 SIM 卡時自動清除舊卡槽覆寫）。
 - **「閒置時自動停用無線偵錯」** *(位於 **選項** 中，預設停用)* —— 於離開應用程式、閒置 60 秒及背景套用完成後自動將 `adb_wifi_enabled` 設為 `0`，節省電量並關閉常駐通知。需勾選 **「一律允許透過這個網路進行偵錯」**。於 Android 12–17 點擊 **「套用」** 時會自動啟動（**「待機 — 無線偵錯已停止（點擊套用時自動啟動）」**）。於 Android 18+，Android 禁止自動啟動（`MANAGE_DEBUGGING`）。應用程式仍會在離開及背景套用後透過 ADB shell 停止無線偵錯。請於下次套用前或重新啟動後手動開啟無線偵錯。
+- **「網路連線檢測 (Captive Portal)」** *(可展開卡片)* —— 設定 `Settings.Global` 全域 `captive_portal_http_url` 與 `captive_portal_https_url`（`generate_204`）檢測伺服器，內建全球預設（**Google**、**Cloudflare**、**GrapheneOS**）與中國大陸 / OEM 預設（**Samsung** `connectivity.samsung.com.cn`、**小米**、**華為**、**vivo**、**OPPO / OnePlus**、**V2EX**），支援多次請求平均延遲測試 **「測試 (204)」** 及 `NetworkStack` 系統覆蓋項偵測，重新啟動後持續生效。
 - **右上角「語言」按鈕** —— 在 15 種介面語言之間切換。
 
 ---

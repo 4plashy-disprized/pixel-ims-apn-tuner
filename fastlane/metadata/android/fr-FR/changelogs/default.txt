@@ -1,2 +1,2 @@
-• Corrige l'enregistrement cellulaire VoLTE et ViLTE sur les appareils Qualcomm QTI avec VoWiFi actif en écrivant les clés modem QMI (10, 11, 30).
-• Configure l'orientation vidéo 3GPP CVO et les images clés H.264 périodiques pour ViLTE sur Pixel 11+ (com.android.imsstack).
+• Ajoute la carte « Test Internet (Captive Portal) » pour configurer les serveurs generate_204 avec des profils globaux (Google, Cloudflare, GrapheneOS) et Chine / OEM (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
+• Ajoute la mesure de latence moyenne HTTP/HTTPS « Tester (204) » sur plusieurs requêtes, la détection des surcouches NetworkStack et l'application/réinitialisation instantanées.

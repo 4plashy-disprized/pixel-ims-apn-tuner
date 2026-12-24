@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"Stops Wireless debugging on app exit and after background apply. This Android version prevents automatic startup. Enable Wireless debugging manually before Apply or after a restart."</string>
     <string name="adb_standby">"Standby — Wireless debugging stopped (starts automatically on Apply)"</string>
     <string name="adb_standby_log">"Wireless debugging stopped to save battery"</string>
+    <string name="cp_collapsed">"Internet Check (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"Internet Check (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"Default"</string>
+    <string name="cp_status_custom">"Custom (%1$s)"</string>
+    <string name="cp_desc">"Sets global HTTP/HTTPS connectivity check servers (generate_204). Reconnect Wi-Fi or mobile data after applying."</string>
+    <string name="cp_rro_note">"⚠️ This firmware defines a fixed NetworkStack overlay (%1$s) that may override Settings.Global."</string>
+    <string name="cp_preset_label">"Server preset"</string>
+    <string name="cp_preset_google">"Google (Global)"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare (Global)"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS (Global)"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"Test (204)"</string>
+    <string name="cp_probing">"Testing HTTP and HTTPS 204..."</string>
+    <string name="cp_apply_ok">"Captive Portal set to %1$s. Reconnect network to apply."</string>
+    <string name="cp_reset_ok">"Captive Portal restored to system default. Reconnect network to apply."</string>
 </resources>

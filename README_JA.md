@@ -108,6 +108,7 @@ Google Pixel 端末は、Google の認定リストに含まれる通信事業者
 - **「すべての SIM に適用」** *(2 枚有効時)* — 有効なすべての SIM に順番に設定を適用します。
 - **「起動後に自動適用」** *(**オプション** 内)* — Android 16 QPR2 以降・Android 17+ で推奨。基本の **VoLTE と APN は永続保存**されますが、電源オフでリセットされる `CarrierConfig` 機能（**VoWiFi・5G / VoNR・S26 User-Agent・Cross-SIM**）を、再起動・アプリ更新・SIM / eSIM 切り替え後に Wi-Fi 接続を検知してワイヤレス デバッグの自動起動とともにバックグラウンドで復元します（SIM 変更時は前のスロット上書きを自動消去）。
 - **「待機時にワイヤレス デバッグを自動停止」** *(**オプション** 内、標準オフ)* — アプリ終了時・60 秒無操作時・バックグラウンド適用完了後に `adb_wifi_enabled = 0` を設定し、省電力化と常駐通知の消去を行います。**「このネットワークで常に許可する」** が必要です。Android 12–17 では **「適用」** をタップすると自動で再開します（**「待機中 — ワイヤレス デバッグ停止中（適用時に自動開始）」**）。Android 18+ では Android が自動起動を防止します（`MANAGE_DEBUGGING`）。アプリは終了時およびバックグラウンド適用後に引き続き ADB シェルを通じてワイヤレス デバッグを停止します。次回の適用前または再起動後は手動でオンにしてください。
+- **「インターネット接続判定 (Captive Portal)」** *(折りたたみカード)* — `Settings.Global` の `captive_portal_http_url` と `captive_portal_https_url`（`generate_204`）を設定します。グローバルプリセット（**Google**、**Cloudflare**、**GrapheneOS**）、中国・OEM プリセット（**Samsung** `connectivity.samsung.com.cn`、**Xiaomi**、**Huawei**、**vivo**、**OPPO / OnePlus**、**V2EX**）、複数リクエストの平均応答計測 **「テスト (204)」**、および `NetworkStack` オーバーレイ検出に対応し、再起動後も維持されます。
 
 ---
 

@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"Detiene la Depuración inalámbrica al salir y tras la aplicación en segundo plano. Esta versión de Android impide el inicio automático. Actívela manualmente antes de Aplicar o tras reiniciar."</string>
     <string name="adb_standby">"En espera — Depuración inalámbrica detenida (se inicia sola al pulsar Aplicar)"</string>
     <string name="adb_standby_log">"Depuración inalámbrica detenida para ahorrar batería"</string>
+    <string name="cp_collapsed">"Comprobación de Internet (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"Comprobación de Internet (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"Predeterminado"</string>
+    <string name="cp_status_custom">"Personalizado (%1$s)"</string>
+    <string name="cp_desc">"Configura los servidores globales HTTP/HTTPS de comprobación de red (generate_204). Reconecta el Wi-Fi o los datos móviles tras aplicar."</string>
+    <string name="cp_rro_note">"⚠️ Este firmware define una superposición fija de NetworkStack (%1$s) que puede prevalecer sobre Settings.Global."</string>
+    <string name="cp_preset_label">"Servidor predefinido"</string>
+    <string name="cp_preset_google">"Google (Global)"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare (Global)"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS (Global)"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"Probar (204)"</string>
+    <string name="cp_probing">"Probando HTTP y HTTPS 204…"</string>
+    <string name="cp_apply_ok">"Captive Portal cambiado a %1$s. Reconecta la red para aplicar."</string>
+    <string name="cp_reset_ok">"Captive Portal restaurado al valor del sistema. Reconecta la red."</string>
 </resources>

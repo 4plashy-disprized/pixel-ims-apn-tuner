@@ -1,0 +1,2 @@
+• Add Internet Check (Captive Portal) card to configure generate_204 servers with Global presets (Google, Cloudflare, GrapheneOS) and Mainland China / OEM presets (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
+• Add multi-request averaged Test (204) HTTP/HTTPS latency check, NetworkStack overlay detection, and instant Settings.Global apply and reset.

@@ -108,4 +108,24 @@
     <string name="opt_auto_stop_adb_manual_wake_note">"Останавливает Отладку по Wi-Fi при выходе из окна и после фонового применения. Эта версия Android запрещает автоматический запуск. Включайте Отладку по Wi-Fi вручную перед применением или после перезагрузки."</string>
     <string name="adb_standby">"Ожидание — Отладка по Wi-Fi остановлена (включается при применении)"</string>
     <string name="adb_standby_log">"Отладка по Wi-Fi остановлена для экономии заряда"</string>
+    <string name="cp_collapsed">"Проверка интернета (Captive Portal) · %1$s  ▸"</string>
+    <string name="cp_expanded">"Проверка интернета (Captive Portal) · %1$s  ▾"</string>
+    <string name="cp_status_default">"По умолчанию"</string>
+    <string name="cp_status_custom">"Свой (%1$s)"</string>
+    <string name="cp_desc">"Задаёт глобальные серверы проверки доступа в интернет (generate_204). После применения переподключите Wi-Fi или мобильные данные."</string>
+    <string name="cp_rro_note">"⚠️ В этой прошивке задан системный оверлей NetworkStack (%1$s), который может перекрывать Settings.Global."</string>
+    <string name="cp_preset_label">"Пресет сервера"</string>
+    <string name="cp_preset_google">"Google (глобальный)"</string>
+    <string name="cp_preset_cloudflare">"Cloudflare (глобальный)"</string>
+    <string name="cp_preset_grapheneos">"GrapheneOS (глобальный)"</string>
+    <string name="cp_preset_samsung">"Samsung (samsung.com.cn)"</string>
+    <string name="cp_preset_xiaomi">"Xiaomi (MIUI / HyperOS)"</string>
+    <string name="cp_preset_huawei">"Huawei (HarmonyOS)"</string>
+    <string name="cp_preset_vivo">"vivo (OriginOS)"</string>
+    <string name="cp_preset_oppo">"OPPO / OnePlus (ColorOS)"</string>
+    <string name="cp_preset_v2ex">"V2EX"</string>
+    <string name="cp_btn_test">"Тест (204)"</string>
+    <string name="cp_probing">"Проверка HTTP и HTTPS 204…"</string>
+    <string name="cp_apply_ok">"Captive Portal изменён на %1$s. Переподключите сеть для применения."</string>
+    <string name="cp_reset_ok">"Captive Portal сброшен к системному значению. Переподключите сеть."</string>
 </resources>

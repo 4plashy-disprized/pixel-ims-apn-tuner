@@ -1,0 +1,2 @@
+• 新增「網路連線檢測 (Captive Portal)」卡片，支援以全球預設（Google、Cloudflare、GrapheneOS）與中國大陸 / OEM 預設（Samsung、小米、華為、vivo、OPPO / OnePlus、V2EX）設定 generate_204 檢測伺服器。
+• 新增多次請求平均延遲測試「測試 (204)」、NetworkStack 系統覆蓋項偵測，以及 Settings.Global 即時套用與還原預設。
