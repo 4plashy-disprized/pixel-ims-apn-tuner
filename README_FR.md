@@ -98,6 +98,10 @@ Les smartphones Google Pixel activent par défaut la VoLTE, les appels Wi-Fi (Vo
 | **Codes USSD via IMS (repli 3G)** | Envoie les codes USSD en 4G, 5G et VoWiFi (`USSD_OVER_IMS_PREFERRED`) avec repli automatique en 3G/2G si l'IMS est indisponible. |
 | **Appels de secours via seconde SIM (Cross-SIM)** | En double SIM, achemine les appels et SMS d'une SIM sans réseau via les données mobiles de la seconde SIM. |
 | **Agrégation de porteuses et icône LTE+ / 4G+** | Supprime le seuil caché de largeur de bande du Pixel pour afficher `LTE+` / `4G+` lors de l'agrégation de fréquences et active le nœud `LTE_CA_ENABLEMENT` (`12300`) sur Tensor (Pixel 6–10). |
+| **Icône 4G / 4G+ (au lieu de LTE)** | Affiche `4G` / `4G+` au lieu de `LTE` dans la barre d'état (`show_4g_for_lte_data_icon_bool = true`). |
+| **Icône 5G+ (NR Advanced en Sub-6)** | Configure AOSP `NetworkTypeController` (`5g_icon_configuration_string`, bandes Sub-6 `NgranBands`, seuil NR `>= 40 MHz`, support 5G SA, contournement `PCO` et maintien en `RRC_IDLE`) pour afficher `5G+` sur les bandes larges Sub-6 (`n41`/`n77`/`n78`/`n79`) et en agrégation 5G NR-CA. |
+| **Mode Appels Wi-Fi** | Définit directement la préférence `ImsMmTelManager` (**Par défaut**, **Préférer le Wi-Fi**, **Préférer le réseau mobile** ou **Wi-Fi uniquement**). |
+| **Nom affiché de l'opérateur** | Définit un nom d'opérateur personnalisé (`carrier_name_string`) dans la barre d'état et l'écran verrouillé (utile pour MVNO et eSIM de voyage). |
 | **Déverrouiller l'édition manuelle des APN** | Déverrouille l'ajout et la modification manuels des APN dans les paramètres Android. |
 
 #### Boutons d'action et carte « Options »
@@ -109,6 +113,8 @@ Les smartphones Google Pixel activent par défaut la VoLTE, les appels Wi-Fi (Vo
 - **« Appliquer automatiquement au démarrage »** *(dans **Options**)* — Recommandé sur Android 16 QPR2+ et Android 17+. La **VoLTE de base et les APN** restent permanents ; cette option attend le Wi-Fi après un redémarrage, une mise à jour de l'application ou un changement de SIM / eSIM, démarre automatiquement le Débogage sans fil et restaure en arrière-plan les fonctions `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**), tout en nettoyant la surcharge de l'emplacement lors d'un changement de SIM.
 - **« Désactiver le Débogage sans fil si inactif »** *(dans **Options**, désactivé par défaut)* — Définit `adb_wifi_enabled = 0` à la sortie de l'application, après 60 s d'inactivité et après l'application en arrière-plan afin d'économiser la batterie et de masquer la notification permanente. Nécessite **« Toujours autoriser sur ce réseau »**. Sur Android 12–17, le débogage démarre automatiquement lorsque vous appuyez sur **« Appliquer »** (**« En veille — Débogage sans fil arrêté (démarre sur Appliquer) »**). Sur Android 18+, Android empêche le démarrage automatique (`MANAGE_DEBUGGING`). L'application arrête toujours le débogage par le shell ADB à la sortie et après l'application en arrière-plan. Activez le Débogage sans fil manuellement avant la prochaine application ou après un redémarrage.
 - **« Test Internet (Captive Portal) »** *(carte dépliable)* — Configure les serveurs globaux `captive_portal_http_url` et `captive_portal_https_url` (`generate_204`) dans `Settings.Global` avec des profils globaux (**Google**, **Cloudflare**, **GrapheneOS**), des profils Chine / OEM (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), une mesure de latence moyenne **« Tester (204) »** sur plusieurs requêtes et la détection des surcouches `NetworkStack`. Persiste après redémarrage.
+- **« Diagnostic »** *(bouton dans la carte **« Journal »**)* — Génère localement un rapport de dépannage avec vérifications automatiques (outils IMS concurrents, paquets système désactivés, écarts UI vs `CarrierConfig` actif, état `siminfo` / MMTel, chaîne d'accès 5G NR / EN-DC et bandes actives, sessions PDN actives, liste des APN et événements IMS/IWLAN/radio nettoyés) à prévisualiser, copier, partager en `.txt` ou ouvrir dans le formulaire GitHub Issues du navigateur (conforme au RGPD : aucun envoi automatique ; numéros, IMSI, ICCID, IMEI/EID, domaines personnels, IP et ID de cellule masqués localement).
+- **« Vérifier les mises à jour »** *(bouton en bas de page)* — Interroge GitHub Releases via HTTPS uniquement sur appui (aucun trafic réseau en arrière-plan) et ouvre la page de téléchargement lorsqu'une nouvelle version est disponible.
 
 ---
 
@@ -146,7 +152,7 @@ Appuyez sur **« Paramètres SIM »** → **Appels Wi-Fi**, activez l'interrupte
 <details>
 <summary><b>5. L'application affecte-t-elle Google Wallet, les banques ou les mises à jour OTA ?</b></summary>
 
-**Non.** Aucun Root ni déverrouillage du bootloader, aucune modification de `/system` et aucune connexion internet externe (boucle locale `127.0.0.1` uniquement). Google Wallet, les applications bancaires et les mises à jour OTA fonctionnent normalement.
+**Non.** Aucun Root ni déverrouillage du bootloader, aucune modification de `/system` et aucune connexion internet externe en arrière-plan (ADB utilise la boucle locale `127.0.0.1` ; les requêtes externes n'ont lieu qu'en appuyant sur **« Tester (204) »** ou **« Vérifier les mises à jour »**). Google Wallet, les applications bancaires et les mises à jour OTA fonctionnent normalement.
 </details>
 
 <details>

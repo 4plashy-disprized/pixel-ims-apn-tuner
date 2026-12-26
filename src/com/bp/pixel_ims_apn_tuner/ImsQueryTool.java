@@ -47,10 +47,16 @@ public final class ImsQueryTool {
     public static final class RegState {
         public final boolean registered;
         public final String tech;
+        public final String unregReason;
 
         public RegState(boolean registered, String tech) {
+            this(registered, tech, "");
+        }
+
+        public RegState(boolean registered, String tech, String unregReason) {
             this.registered = registered;
             this.tech = tech != null ? tech : "";
+            this.unregReason = unregReason != null ? unregReason : "";
         }
     }
 
@@ -70,6 +76,12 @@ public final class ImsQueryTool {
             "carrier_ussd_method_int",
             "carrier_cross_sim_ims_available_bool",
             "hide_lte_plus_data_icon_bool",
+            "5g_icon_configuration_string",
+            "additional_nr_advanced_bands_int_array",
+            "nr_advanced_sa_icon_supported_bool",
+            "show_4g_for_lte_data_icon_bool",
+            "carrier_name_override_bool",
+            "carrier_name_string",
             "ims.ims_user_agent_string",
             "vendor.ims.carrier_config_use_aosp_ims_config_bool",
             "imsvoice.audio_codec_capability_payload_types_bundle"
@@ -90,6 +102,9 @@ public final class ImsQueryTool {
         public final boolean ussi;
         public final boolean crossSim;
         public final boolean ltePlus;
+        public final boolean nrPlus;
+        public final boolean show4g;
+        public final boolean vanityName;
         public final boolean s26Ua;
         public final boolean evs;
         public final boolean staleOverride;
@@ -99,7 +114,8 @@ public final class ImsQueryTool {
                           boolean vt, boolean wfcRoaming, boolean ut, boolean ussi,
                           boolean crossSim, boolean ltePlus, boolean s26Ua, boolean evs) {
             this(imsRegistered, imsRegTech, hasConfig,
-                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim, ltePlus, s26Ua, evs, false);
+                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim,
+                    ltePlus, false, false, false, s26Ua, evs, false);
         }
 
         public SlotStatus(boolean imsRegistered, String imsRegTech, boolean hasConfig,
@@ -107,6 +123,27 @@ public final class ImsQueryTool {
                           boolean vt, boolean wfcRoaming, boolean ut, boolean ussi,
                           boolean crossSim, boolean ltePlus, boolean s26Ua, boolean evs,
                           boolean staleOverride) {
+            this(imsRegistered, imsRegTech, hasConfig,
+                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim,
+                    ltePlus, false, false, false, s26Ua, evs, staleOverride);
+        }
+
+        public SlotStatus(boolean imsRegistered, String imsRegTech, boolean hasConfig,
+                          boolean volte, boolean vowifi, boolean vonr, boolean sa,
+                          boolean vt, boolean wfcRoaming, boolean ut, boolean ussi,
+                          boolean crossSim, boolean ltePlus, boolean nrPlus, boolean s26Ua, boolean evs,
+                          boolean staleOverride) {
+            this(imsRegistered, imsRegTech, hasConfig,
+                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim,
+                    ltePlus, nrPlus, false, false, s26Ua, evs, staleOverride);
+        }
+
+        public SlotStatus(boolean imsRegistered, String imsRegTech, boolean hasConfig,
+                          boolean volte, boolean vowifi, boolean vonr, boolean sa,
+                          boolean vt, boolean wfcRoaming, boolean ut, boolean ussi,
+                          boolean crossSim, boolean ltePlus, boolean nrPlus,
+                          boolean show4g, boolean vanityName,
+                          boolean s26Ua, boolean evs, boolean staleOverride) {
             this.imsRegistered = imsRegistered;
             this.imsRegTech = imsRegTech != null ? imsRegTech : "";
             this.hasConfig = hasConfig;
@@ -120,6 +157,9 @@ public final class ImsQueryTool {
             this.ussi = ussi;
             this.crossSim = crossSim;
             this.ltePlus = ltePlus;
+            this.nrPlus = nrPlus;
+            this.show4g = show4g;
+            this.vanityName = vanityName;
             this.s26Ua = s26Ua;
             this.evs = evs;
             this.staleOverride = staleOverride;
@@ -131,7 +171,7 @@ public final class ImsQueryTool {
 
         public static SlotStatus fromImsOnly(boolean imsRegistered, String imsRegTech) {
             return new SlotStatus(imsRegistered, imsRegTech, false,
-                    false, false, false, false, false, false, false, false, false, false, false, false);
+                    false, false, false, false, false, false, false, false, false, false, false, false, false, false);
         }
 
         public static SlotStatus parse(boolean imsRegistered, String cfgSpec) {
@@ -143,7 +183,9 @@ public final class ImsQueryTool {
                 return fromImsOnly(imsRegistered, imsRegTech);
             }
             boolean volte = false, vowifi = false, vonr = false, sa = false;
-            boolean vt = false, wfcRoaming = false, ut = false, ussi = false, crossSim = false, ltePlus = false, s26Ua = false, evs = false;
+            boolean vt = false, wfcRoaming = false, ut = false, ussi = false, crossSim = false;
+            boolean ltePlus = false, nrPlus = false, show4g = false, vanity = false;
+            boolean s26Ua = false, evs = false;
             boolean stale = false;
             for (String item : cfgSpec.split(",")) {
                 int eq = item.indexOf('=');
@@ -161,13 +203,17 @@ public final class ImsQueryTool {
                     case "ussi":      ussi = v; break;
                     case "cross_sim": crossSim = v; break;
                     case "lte_plus":  ltePlus = v; break;
+                    case "nr_plus":   nrPlus = v; break;
+                    case "show_4g":   show4g = v; break;
+                    case "vanity":    vanity = v; break;
                     case "s26_ua":    s26Ua = v; break;
                     case "evs":       evs = v; break;
                     case "stale":     stale = v; break;
                 }
             }
             return new SlotStatus(imsRegistered, imsRegTech, true,
-                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim, ltePlus, s26Ua, evs, stale);
+                    volte, vowifi, vonr, sa, vt, wfcRoaming, ut, ussi, crossSim,
+                    ltePlus, nrPlus, show4g, vanity, s26Ua, evs, stale);
         }
 
         /** Formats compact summary of features currently active in effective CarrierConfig. */
@@ -182,7 +228,10 @@ public final class ImsQueryTool {
             if (ut) tags.add("UT");
             if (ussi) tags.add("USSI");
             if (crossSim) tags.add("Cross-SIM");
-            if (ltePlus) tags.add("LTE+");
+            if (ltePlus) tags.add(show4g ? "4G+" : "LTE+");
+            else if (show4g) tags.add("4G");
+            if (nrPlus) tags.add("5G+");
+            if (vanityName) tags.add("SPN");
             if (s26Ua) tags.add("S26 UA");
             if (evs) tags.add("EVS");
             if (tags.isEmpty()) return noneLabel;
@@ -196,9 +245,7 @@ public final class ImsQueryTool {
     }
 
     public static void main(String[] args) {
-        try {
-            HiddenApiBypass.addHiddenApiExemptions("L");
-        } catch (Throwable ignored) {}
+        Config.ensureHiddenApiExemptions();
 
         try {
             if (args != null && args.length > 0) {
@@ -306,7 +353,7 @@ public final class ImsQueryTool {
         return null;
     }
 
-    private static String encodeEffectiveConfig(int subId, PersistableBundle b) {
+    static String encodeEffectiveConfig(int subId, PersistableBundle b) {
         int tunerVer = b.getInt(Config.CONFIG_VERSION_KEY, 0);
         int tunerSub = b.getInt(Config.CONFIG_SUB_ID_KEY, 0);
         boolean stale = tunerVer > 0 && tunerSub > 0 && subId > 0 && tunerSub != subId;
@@ -331,6 +378,11 @@ public final class ImsQueryTool {
                 && b.getBoolean("carrier_cross_sim_ims_available_bool", false)
                 && queryCrossSimSettingEnabled(subId);
         boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
+        boolean nrPlus = nr5g && Config.hasSub6NrAdvanced(b);
+        boolean show4g = b.getBoolean("show_4g_for_lte_data_icon_bool", false);
+        String cname = b.getString("carrier_name_string", "");
+        boolean vanity = b.getBoolean("carrier_name_override_bool", false)
+                && cname != null && !cname.trim().isEmpty();
         String ua = b.getString("ims.ims_user_agent_string", "");
         boolean s26Ua = aospCodec && ua != null && (ua.contains("Samsung") || ua.contains("SM-S9"));
         boolean stockOrGoogleCert = (tunerVer == 0 || b.getBoolean(Config.CONFIG_IN_GOOGLE_KEY, false))
@@ -348,6 +400,9 @@ public final class ImsQueryTool {
                 + ",ussi=" + (ussi ? 1 : 0)
                 + ",cross_sim=" + (crossSim ? 1 : 0)
                 + ",lte_plus=" + (ltePlus ? 1 : 0)
+                + ",nr_plus=" + (nrPlus ? 1 : 0)
+                + ",show_4g=" + (show4g ? 1 : 0)
+                + ",vanity=" + (vanity ? 1 : 0)
                 + ",s26_ua=" + (s26Ua ? 1 : 0)
                 + ",evs=" + (evs ? 1 : 0)
                 + ",stale=" + (stale ? 1 : 0);
@@ -495,7 +550,15 @@ public final class ImsQueryTool {
 
         @Override
         public void onUnregistered(ImsReasonInfo info) {
-            observed.set(new RegState(false, ""));
+            String reason = "";
+            if (info != null) {
+                try {
+                    String extra = info.getExtraMessage();
+                    reason = "code=" + info.getCode() + ",extra=" + info.getExtraCode()
+                            + (extra != null && !extra.trim().isEmpty() ? " (" + extra.trim() + ")" : "");
+                } catch (Throwable ignored) {}
+            }
+            observed.set(new RegState(false, "", reason));
             latch.countDown();
         }
     }

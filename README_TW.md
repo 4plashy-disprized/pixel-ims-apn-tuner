@@ -98,6 +98,10 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 | **IMS 通道 USSD 代碼（3G 回退）** | 透過 4G、5G 與 VoWiFi 發送 USSD 代碼（`USSD_OVER_IMS_PREFERRED`），無 IMS 時自動回退至 3G/2G。 |
 | **副卡數據備援通話（Cross-SIM）** | 雙卡裝置上，當主卡無訊號時借用副卡的行動數據收發語音通話與簡訊。 |
 | **LTE+ / 4G+ 載波聚合與圖示** | 移除 Pixel 隱藏頻寬門檻以如實顯示 `LTE+` / `4G+` 圖示，並在 Tensor 機型（Pixel 6–10）上啟用 Samsung Shannon RIL 的 `LTE_CA_ENABLEMENT`（`12300`）節點。 |
+| **顯示 4G / 4G+ 圖示（取代 LTE）** | 將狀態列 `LTE` 改為 `4G` / `4G+`（`show_4g_for_lte_data_icon_bool = true`）。 |
+| **5G+ 圖示（Sub-6 NR Advanced）** | 設定 AOSP `NetworkTypeController`（`5g_icon_configuration_string`、全球 Sub-6 `NgranBands`、純 NR 頻寬門檻 `>= 40 MHz`、5G SA 圖示支援、解除 `PCO` 限制及 `RRC_IDLE` 狀態保持），於寬頻 Sub-6 TDD（`n41`/`n77`/`n78`/`n79`）與 5G NR 載波聚合下顯示 `5G+`。 |
+| **Wi-Fi 通話偏好模式** | 直接設定 `ImsMmTelManager` 偏好（**預設**、**Wi-Fi 優先**、**行動網路優先**或**僅限 Wi-Fi**）。 |
+| **自訂電信業者名稱** | 自訂狀態列與鎖定畫面的電信業者名稱（`carrier_name_string`，適合 MVNO 與漫遊 eSIM）。 |
 | **解鎖設定中的手動 APN 編輯** | 解除電信業者對手動新增與編輯 APN 的鎖定。 |
 
 #### 操作按鈕與底部「選項」
@@ -110,6 +114,8 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 - **「閒置時自動停用無線偵錯」** *(位於 **選項** 中，預設停用)* —— 於離開應用程式、閒置 60 秒及背景套用完成後自動將 `adb_wifi_enabled` 設為 `0`，節省電量並關閉常駐通知。需勾選 **「一律允許透過這個網路進行偵錯」**。於 Android 12–17 點擊 **「套用」** 時會自動啟動（**「待機 — 無線偵錯已停止（點擊套用時自動啟動）」**）。於 Android 18+，Android 禁止自動啟動（`MANAGE_DEBUGGING`）。應用程式仍會在離開及背景套用後透過 ADB shell 停止無線偵錯。請於下次套用前或重新啟動後手動開啟無線偵錯。
 - **「網路連線檢測 (Captive Portal)」** *(可展開卡片)* —— 設定 `Settings.Global` 全域 `captive_portal_http_url` 與 `captive_portal_https_url`（`generate_204`）檢測伺服器，內建全球預設（**Google**、**Cloudflare**、**GrapheneOS**）與中國大陸 / OEM 預設（**Samsung** `connectivity.samsung.com.cn`、**小米**、**華為**、**vivo**、**OPPO / OnePlus**、**V2EX**），支援多次請求平均延遲測試 **「測試 (204)」** 及 `NetworkStack` 系統覆蓋項偵測，重新啟動後持續生效。
 - **右上角「語言」按鈕** —— 在 15 種介面語言之間切換。
+- **「診斷」** *(位於 **日誌** 卡片中)* —— 於本機產生除錯報告並執行自動健檢（衝突的 IMS 工具、遭停用的系統套件、介面開關與實際生效 `CarrierConfig` 比對、`siminfo` / MMTel 狀態、5G NR / EN-DC 准入鏈路與目前頻段、作用中 PDN 連線、APN 清單及 IMS/IWLAN/基頻事件摘要），支援預覽、複製、匯出 `.txt` 或於瀏覽器開啟 GitHub Issue 表單（符合 GDPR：無任何自動上傳，門號、IMSI、ICCID、IMEI/EID、私人網域、IP 與基地台 ID 均於本機去識別化）。
+- **底部「檢查更新」按鈕** —— 僅於手動點擊時透過 HTTPS 查詢 GitHub Releases（無任何背景連線），有新版本時可開啟下載頁面。
 
 ---
 
@@ -147,7 +153,7 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 <details>
 <summary><b>5. 會影響 Google 錢包（NFC 感應支付）、網銀 App 與 OTA 更新嗎？</b></summary>
 
-**不會。** 不解鎖 Bootloader、不 Root、不修改 `/system` 磁區，且無任何外部連線（僅透過本機 `127.0.0.1` 迴路運作）。Google 錢包、銀行 App 與官方 OTA 更新皆正常運作。
+**不會。** 不解鎖 Bootloader、不 Root、不修改 `/system` 磁區，且無任何背景外部連線（ADB 僅透過本機 `127.0.0.1` 迴路運作；外部請求僅在手動點擊 **「測試 (204)」** 或 **「檢查更新」** 時發起）。Google 錢包、銀行 App 與官方 OTA 更新皆正常運作。
 </details>
 
 <details>

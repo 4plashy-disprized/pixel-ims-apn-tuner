@@ -1,0 +1,2 @@
+• Tambahkan ekspor Diagnostik sesuai GDPR, pemeriksa pembaruan sesuai permintaan, dan penundaan penerapan otomatis saat panggilan aktif.
+• Tambahkan ikon 5G+ dan 4G / 4G+, pemilih mode Panggilan Wi-Fi, nama operator kustom dengan pemulihan saat reset, serta default UT / XCAP berbasis data.

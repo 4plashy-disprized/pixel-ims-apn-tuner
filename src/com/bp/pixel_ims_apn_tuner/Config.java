@@ -1,12 +1,366 @@
 package com.bp.pixel_ims_apn_tuner;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.os.PersistableBundle;
+import android.telecom.TelecomManager;
 import android.telephony.CarrierConfigManager;
+import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
+import android.telephony.TelephonyManager;
+
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** CarrierConfig bundle builder, per-SIM preferences, and stock profile baseline snapshot. */
 public final class Config {
+
+    private static final AtomicBoolean HIDDEN_API_EXEMPTED = new AtomicBoolean(false);
+
+    /**
+     * Requests hidden-API access at most once per JVM process. Android 17+ logs warnings on
+     * repeated {@code VMRuntime.setHiddenApiExemptions()} calls and future Android 18 builds may
+     * reject repeat invocations inside the same process.
+     */
+    public static void ensureHiddenApiExemptions() {
+        if (!HIDDEN_API_EXEMPTED.compareAndSet(false, true)) return;
+        try {
+            HiddenApiBypass.addHiddenApiExemptions("L");
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Returns true when any voice/emergency/VoIP call is ringing, dialing, or off-hook across the
+     * device or any active SIM subscription, so background auto-reapply never interrupts a call.
+     */
+    public static boolean isAnyCallActive(Context c) {
+        if (c == null) return false;
+        try {
+            AudioManager am = c.getSystemService(AudioManager.class);
+            if (am != null) {
+                int mode = am.getMode();
+                if (mode == AudioManager.MODE_IN_CALL
+                        || mode == AudioManager.MODE_IN_COMMUNICATION
+                        || mode == AudioManager.MODE_RINGTONE) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
+            TelecomManager tm = c.getSystemService(TelecomManager.class);
+            if (tm != null && tm.isInCall()) {
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        try {
+            if (c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
+                    == PackageManager.PERMISSION_GRANTED) {
+                TelephonyManager baseTm = c.getSystemService(TelephonyManager.class);
+                SubscriptionManager sm = c.getSystemService(SubscriptionManager.class);
+                List<SubscriptionInfo> subs = sm != null ? sm.getActiveSubscriptionInfoList() : null;
+                if (baseTm != null && subs != null) {
+                    for (SubscriptionInfo si : subs) {
+                        if (si == null) continue;
+                        TelephonyManager subTm = baseTm.createForSubscriptionId(si.getSubscriptionId());
+                        if (subTm != null && subTm.getCallState() != TelephonyManager.CALL_STATE_IDLE) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    public static final int WFC_MODE_DEFAULT   = -1;
+    public static final int WFC_MODE_WIFI_ONLY = 0; // ImsMmTelManager.WIFI_MODE_WIFI_ONLY
+    public static final int WFC_MODE_CELL_PREF = 1; // ImsMmTelManager.WIFI_MODE_CELLULAR_PREFERRED
+    public static final int WFC_MODE_WIFI_PREF = 2; // ImsMmTelManager.WIFI_MODE_WIFI_PREFERRED
+    public static final int VANITY_NAME_MAX_LEN = 32;
+
+    public static String sanitizeVanityName(String raw) {
+        if (raw == null) return "";
+        String s = raw.replace('\r', ' ').replace('\n', ' ').trim();
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch >= 0x20 && ch != 0x7F) sb.append(ch);
+        }
+        String clean = sb.toString().trim();
+        if (clean.length() > VANITY_NAME_MAX_LEN) {
+            clean = clean.substring(0, VANITY_NAME_MAX_LEN).trim();
+        }
+        return clean;
+    }
+
+    /** Optional per-SIM presentation & Wi-Fi Calling mode preferences. */
+    public static final class ExtraOpts {
+        public static final ExtraOpts NONE = new ExtraOpts(WFC_MODE_DEFAULT, "", false);
+        public final int wfcMode;
+        public final String vanityName;
+        public final boolean show4g;
+
+        public ExtraOpts(int wfcMode, String vanityName, boolean show4g) {
+            this.wfcMode = (wfcMode >= 0 && wfcMode <= 2) ? wfcMode : WFC_MODE_DEFAULT;
+            this.vanityName = sanitizeVanityName(vanityName);
+            this.show4g = show4g;
+        }
+    }
+
+    /**
+     * Resolves the stock operator name for {@code subId} via {@code ITelephony.getSubscriptionCarrierName}
+     * or {@code TelephonyManager.getSimCarrierIdName}/{@code getSimOperatorName}, independent of
+     * {@code siminfo.display_name}.
+     */
+    public static String resolveStockCarrierLabel(Context c, int subId) {
+        if (subId <= 0) return "";
+        try {
+            Class<?> sm = Class.forName("android.os.ServiceManager");
+            android.os.IBinder b = (android.os.IBinder) sm.getMethod("getService", String.class).invoke(null, "phone");
+            if (b != null) {
+                Object phone = Class.forName("com.android.internal.telephony.ITelephony$Stub")
+                        .getMethod("asInterface", android.os.IBinder.class).invoke(null, b);
+                Object v = phone.getClass().getMethod("getSubscriptionCarrierName", int.class).invoke(phone, subId);
+                if (v instanceof CharSequence) {
+                    String s = sanitizeVanityName(v.toString());
+                    if (!s.isEmpty()) return s;
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (c != null) {
+            try {
+                TelephonyManager tm = c.getSystemService(TelephonyManager.class);
+                if (tm != null) {
+                    TelephonyManager subTm = tm.createForSubscriptionId(subId);
+                    if (subTm != null) {
+                        CharSequence cidName = subTm.getSimCarrierIdName();
+                        if (cidName != null) {
+                            String s = sanitizeVanityName(cidName.toString());
+                            if (!s.isEmpty()) return s;
+                        }
+                        String opName = sanitizeVanityName(subTm.getSimOperatorName());
+                        if (!opName.isEmpty()) return opName;
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        return "";
+    }
+
+    /**
+     * Restores {@code siminfo.display_name} via {@code ISub.setDisplayNameUsingSrc(..., NAME_SOURCE_CARRIER=3)}
+     * when a previous {@code carrier_name_string} override left a stale {@code NAME_SOURCE_CARRIER}
+     * entry in {@code SubscriptionManagerService} (which AOSP does not overwrite with lower-priority
+     * {@code NAME_SOURCE_SIM_SPN=1} or {@code NAME_SOURCE_CARRIER_ID=0} once cleared). Never touches
+     * user-set SIM nicknames ({@code NAME_SOURCE_USER_INPUT=2}, which have higher priority in AOSP).
+     */
+    public static boolean restoreCarrierDisplayName(String targetName, int subId) {
+        String clean = sanitizeVanityName(targetName);
+        if (subId <= 0 || clean.isEmpty()) return false;
+        try {
+            Class<?> sm = Class.forName("android.os.ServiceManager");
+            android.os.IBinder b = (android.os.IBinder) sm.getMethod("getService", String.class).invoke(null, "isub");
+            if (b == null) return false;
+            Object isub = Class.forName("com.android.internal.telephony.ISub$Stub")
+                    .getMethod("asInterface", android.os.IBinder.class).invoke(null, b);
+            int nameSourceCarrier = 3; // SubscriptionManager.NAME_SOURCE_CARRIER
+            try {
+                nameSourceCarrier = SubscriptionManager.class.getDeclaredField("NAME_SOURCE_CARRIER").getInt(null);
+            } catch (Throwable ignored) {}
+            Object rc = isub.getClass()
+                    .getMethod("setDisplayNameUsingSrc", String.class, int.class, int.class)
+                    .invoke(isub, clean, subId, nameSourceCarrier);
+            return (rc instanceof Integer) && ((Integer) rc).intValue() > 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static ExtraOpts readExtraOpts(SharedPreferences p, int subId, Baseline base, boolean inGoogle) {
+        if (p == null) return ExtraOpts.NONE;
+        boolean baseShow4g = base != null && base.show4g;
+        int wfcMode = p.getInt(keyWfcMode(subId), WFC_MODE_DEFAULT);
+        String vanity = sanitizeVanityName(p.getString(keyVanityName(subId), ""));
+        boolean show4g = (inGoogle && baseShow4g) || p.getBoolean(keyShow4g(subId), baseShow4g);
+        return new ExtraOpts(wfcMode, vanity, show4g);
+    }
+
+    /**
+     * Single source of truth for per-SIM data-driven defaults, system-profile locks, and parent-gated
+     * effective values shared across {@link MainActivity}, {@link Broker}, {@link VolteInstrumentation},
+     * and {@link DiagnosticsCollector}:
+     * <ul>
+     *   <li><b>Google-certified ({@code inGoogle}):</b> locks stock-enabled features, disables S26 UA &amp; APN.</li>
+     *   <li><b>{@code CARRIER_DB} ({@code inDb}):</b> derives VoLTE/VoWiFi from {@code ratMode}, S26 UA from
+     *       {@code hasCustomUa}, EVS from {@code evsEnabled}, UT from {@code utEnabled}, USSI from
+     *       {@code ussi}, APN=true.</li>
+     *   <li><b>Unknown carrier ({@code !inDb && !inGoogle}):</b> GSMA TS.32 fallback ({@code VoLTE=true},
+     *       {@code VoWiFi=base.vowifi}, {@code UT=base.ut}, {@code APN=false} opt-in).</li>
+     *   <li><b>Parent gates:</b> {@code WFC Roaming}, {@code WFC Mode}, and {@code Cross-SIM} require
+     *       {@code VoWiFi}; {@code 5G+ (NR Advanced)} requires {@code 5G (NSA/SA)} or {@code VoNR}.</li>
+     * </ul>
+     */
+    public static final class SimDefaults {
+        public final boolean nr5g;
+        public final ImsStack stack;
+        public final boolean aospCodec;
+        public final boolean aospIwlan;
+        public final boolean googleCs;
+        public final boolean inDb;
+        public final boolean inGoogle;
+
+        public final boolean disableApn;
+        public final boolean disableS26Ua;
+        public final boolean lockVolte;
+        public final boolean lockVowifi;
+        public final boolean lockVonr;
+        public final boolean lockSa;
+        public final boolean lockEvs;
+        public final boolean lockVt;
+        public final boolean lockWfcRoaming;
+        public final boolean lockUt;
+        public final boolean lockUssdIms;
+        public final boolean lockCrossSim;
+        public final boolean lockLtePlus;
+        public final boolean lockShow4g;
+        public final boolean lockNrPlus;
+        public final boolean lockAllowApn;
+
+        public final boolean defVolte;
+        public final boolean defVowifi;
+        public final boolean defVonr;
+        public final boolean defSa;
+        public final boolean defApn;
+        public final boolean defS26Ua;
+        public final boolean defEvs;
+        public final boolean defVt;
+        public final boolean defWfcRoaming;
+        public final boolean defUt;
+        public final boolean defUssdIms;
+        public final boolean defCrossSim;
+        public final boolean defLtePlus;
+        public final boolean defShow4g;
+        public final boolean defNrPlus;
+        public final boolean defAllowApn;
+
+        public final boolean valVolte;
+        public final boolean valVowifi;
+        public final boolean valVonr;
+        public final boolean valSa;
+        public final boolean valApn;
+        public final boolean valS26Ua;
+        public final boolean valEvs;
+        public final boolean valVt;
+        public final boolean valWfcRoaming;
+        public final boolean valUt;
+        public final boolean valUssdIms;
+        public final boolean valCrossSim;
+        public final boolean valLtePlus;
+        public final boolean valShow4g;
+        public final boolean valNrPlus;
+        public final boolean valAllowApn;
+        public final int rawWfcMode;
+        public final String vanityName;
+
+        // Effective parent-gated values
+        public final boolean effWfcRoaming;
+        public final boolean effCrossSim;
+        public final boolean effNrPlus;
+        public final ExtraOpts effExtra;
+
+        SimDefaults(Context ctx, SharedPreferences p, int subId,
+                    CarrierDb.Entry dbEntry, Baseline rawBase) {
+            Baseline b = rawBase != null ? rawBase
+                    : new Baseline(false, false, false, false, false, false,
+                            false, false, false, false, false, false, false, true,
+                            "", false, false, 0, false);
+            this.nr5g = supports5gNr(ctx);
+            this.stack = detectImsStack(ctx);
+            this.aospCodec = stack.supportsAospCodecAndSipConfig();
+            this.aospIwlan = hasAospIwlan(ctx);
+            this.googleCs = hasGoogleCarrierSettings(ctx);
+            this.inDb = dbEntry != null;
+            this.inGoogle = isGoogleCertifiedSim(ctx, dbEntry, b);
+
+            this.disableApn     = inGoogle;
+            this.disableS26Ua   = inGoogle || !aospCodec;
+            this.lockVolte      = inGoogle && b.volte;
+            this.lockVowifi     = inGoogle && b.vowifi;
+            this.lockVonr       = nr5g && inGoogle && b.vonr;
+            this.lockSa         = nr5g && inGoogle && b.sa;
+            this.lockEvs        = aospCodec && inGoogle && b.evs;
+            this.lockVt         = inGoogle && b.vt;
+            this.lockWfcRoaming = inGoogle && b.vowifi && b.wfcRoaming;
+            this.lockUt         = inGoogle && b.ut;
+            this.lockUssdIms    = inGoogle && b.ussdIms;
+            this.lockCrossSim   = false;
+            this.lockLtePlus    = inGoogle && b.ltePlus;
+            this.lockShow4g     = inGoogle && b.show4g;
+            this.lockNrPlus     = nr5g && inGoogle && (b.sa || b.vonr) && b.nrPlus;
+            this.lockAllowApn   = inGoogle && b.allowApn;
+
+            this.defApn        = inDb;
+            this.defVolte      = inDb ? !"WIFI_ONLY".equals(dbEntry.ratMode) : (inGoogle ? b.volte : true);
+            this.defVowifi     = inDb
+                    ? ("LTE_WIFI".equals(dbEntry.ratMode) || "WIFI_ONLY".equals(dbEntry.ratMode))
+                    : b.vowifi;
+            this.defVonr       = nr5g && b.vonr;
+            this.defSa         = nr5g && b.sa;
+            this.defS26Ua      = aospCodec && !inGoogle && inDb && dbEntry.hasCustomUa;
+            this.defEvs        = aospCodec && (inDb ? dbEntry.evsEnabled : b.evs);
+            this.defVt         = b.vt;
+            this.defWfcRoaming = defVowifi && (!inGoogle || b.wfcRoaming);
+            this.defUt         = inGoogle ? b.ut : (inDb ? (dbEntry.utEnabled || b.ut) : b.ut);
+            this.defUssdIms    = inDb ? dbEntry.ussi : b.ussdIms;
+            this.defCrossSim   = false;
+            this.defLtePlus    = inGoogle ? b.ltePlus : true;
+            this.defShow4g     = b.show4g;
+            this.defNrPlus     = nr5g && (defSa || defVonr) && (!inGoogle || b.nrPlus);
+            this.defAllowApn   = inGoogle ? b.allowApn : true;
+
+            this.valVolte      = lockVolte  ? true  : (p != null ? p.getBoolean(keyVolte(subId), defVolte) : defVolte);
+            this.valVowifi     = lockVowifi ? true  : (p != null ? p.getBoolean(keyVowifi(subId), defVowifi) : defVowifi);
+            this.valVonr       = nr5g && (lockVonr ? true : (p != null ? p.getBoolean(keyVonr(subId), defVonr) : defVonr));
+            this.valSa         = nr5g && (lockSa   ? true : (p != null ? p.getBoolean(keySa(subId), defSa) : defSa));
+            this.valApn        = disableApn ? false : (p != null ? p.getBoolean(keyApn(subId), defApn) : defApn);
+            this.valS26Ua      = disableS26Ua ? false : (p != null ? p.getBoolean(keyS26Ua(subId), defS26Ua) : defS26Ua);
+            this.valEvs        = !aospCodec ? false : (lockEvs ? true : (p != null ? p.getBoolean(keyEvs(subId), defEvs) : defEvs));
+            this.valVt         = lockVt ? true : (p != null ? p.getBoolean(keyVt(subId), defVt) : defVt);
+            boolean activeWfcDefault = valVowifi && (!inGoogle || b.wfcRoaming);
+            this.valWfcRoaming = lockWfcRoaming ? true
+                    : (p != null ? p.getBoolean(keyWfcRoaming(subId), activeWfcDefault) : activeWfcDefault);
+            this.valUt         = lockUt ? true : (p != null ? p.getBoolean(keyUt(subId), defUt) : defUt);
+            this.valUssdIms    = lockUssdIms ? true : (p != null ? p.getBoolean(keyUssdIms(subId), defUssdIms) : defUssdIms);
+            this.valCrossSim   = lockCrossSim ? true : (p != null ? p.getBoolean(keyCrossSim(subId), defCrossSim) : defCrossSim);
+            this.valLtePlus    = lockLtePlus ? true : (p != null ? p.getBoolean(keyLtePlus(subId), defLtePlus) : defLtePlus);
+            this.valShow4g     = lockShow4g ? true : (p != null ? p.getBoolean(keyShow4g(subId), defShow4g) : defShow4g);
+            boolean any5g      = valSa || valVonr;
+            boolean activeNrPlusDefault = nr5g && any5g && (!inGoogle || b.nrPlus);
+            this.valNrPlus     = nr5g && (lockNrPlus ? true
+                    : (p != null ? p.getBoolean(keyNrPlus(subId), activeNrPlusDefault) : activeNrPlusDefault));
+            this.valAllowApn   = lockAllowApn ? true : (p != null ? p.getBoolean(keyAllowApn(subId), defAllowApn) : defAllowApn);
+            this.rawWfcMode    = p != null ? p.getInt(keyWfcMode(subId), WFC_MODE_DEFAULT) : WFC_MODE_DEFAULT;
+            this.vanityName    = p != null ? sanitizeVanityName(p.getString(keyVanityName(subId), "")) : "";
+
+            this.effWfcRoaming = valVowifi && valWfcRoaming;
+            this.effCrossSim   = valVowifi && valCrossSim;
+            this.effNrPlus     = nr5g && any5g && valNrPlus;
+            this.effExtra      = new ExtraOpts(
+                    valVowifi ? rawWfcMode : WFC_MODE_DEFAULT,
+                    vanityName,
+                    valShow4g);
+        }
+    }
+
+    public static SimDefaults resolveSimDefaults(Context ctx, SharedPreferences p, int subId,
+                                                 CarrierDb.Entry dbEntry, Baseline base) {
+        return new SimDefaults(ctx, p, subId, dbEntry, base);
+    }
 
     public static final String PREFS = "volte";
     public static final String SHANNON_IMS_PKG             = "com.shannon.imsservice";
@@ -73,6 +427,24 @@ public final class Config {
     public static final int PIXEL_IMSVT_IFRAME_INTERVAL_SEC    = 1;
     public static final int PIXEL_IMSVT_SEND_SPS_PPS_EVERY_SEC = 1;
 
+    // 5G+ (NR Advanced) Sub-6 & NR-CA configuration for AOSP NetworkTypeController:
+    // 40 MHz pure NR bandwidth threshold separates wideband TDD (n41/n77/n78/n79) & NR-CA (>= 40 MHz)
+    // from single-carrier FDD 5G (5-30 MHz), matching Google CarrierSettings (tmobile_us / dish_us).
+    public static final int NR_ADVANCED_SUB6_THRESHOLD_KHZ = 40_000;
+    public static final String NR_ICON_CFG_5G_PLUS =
+            "connected_mmwave:5G_Plus,connected:5G,connected_rrc_idle:5G,"
+                    + "not_restricted_rrc_idle:5G,not_restricted_rrc_con:5G";
+    private static final int[] NR_ADVANCED_GLOBAL_BANDS = new int[] {
+            1, 2, 3, 5, 7, 8, 12, 14, 18, 20, 25, 26, 28, 29, 30,
+            34, 38, 39, 40, 41, 46, 48, 50, 51, 53, 65, 66, 70, 71,
+            74, 75, 76, 77, 78, 79, 257, 258, 260, 261
+    };
+    // Android 12/12L (API 31–32) lacked `nr_advanced_threshold_bandwidth_khz_int`, so restrict
+    // band-only matching there to wideband Sub-6 TDD / C-band + FR2 mmWave to avoid false 5G+ on n28/n8.
+    private static final int[] NR_ADVANCED_WIDEBAND_TDD_BANDS = new int[] {
+            38, 40, 41, 48, 77, 78, 79, 257, 258, 260, 261
+    };
+
     // Global option, schema-migration & boot-idempotency keys
     public static final String K_BOOT            = "opt_boot";          // Re-apply CarrierConfig after reboot
     public static final String K_AUTO_STOP_ADB   = "opt_auto_stop_adb"; // Auto-disable Wireless Debugging after work / idle
@@ -84,7 +456,7 @@ public final class Config {
     public static final String K_APPLY_IN_FLIGHT = "apply_in_flight";   // Monotonic deadline while apply/reset runs
     public static final String K_PREFS_SCHEMA    = "prefs_schema_ver";  // SharedPreferences migration level
     public static final String K_LAST_DB_COUNT   = "last_db_count";     // Last seen CARRIER_DB profile count
-    public static final int PREFS_SCHEMA_VERSION = 7;
+    public static final int PREFS_SCHEMA_VERSION = 11;
 
     public static final String TRIGGER_BOOT   = "boot";
     public static final String TRIGGER_SWAP   = "swap";
@@ -105,9 +477,13 @@ public final class Config {
     public static String keyCrossSim(int subId)   { return "opt_cross_sim_" + subId; }
     public static String keyAllowApn(int subId)   { return "opt_allow_apn_" + subId; }
     public static String keyLtePlus(int subId)    { return "opt_lte_plus_" + subId; }
+    public static String keyNrPlus(int subId)     { return "opt_nr_plus_" + subId; }
     public static String keyS26Ua(int subId)      { return "opt_s26_ua_" + subId; }
     public static String keyEvs(int subId)        { return "opt_evs_" + subId; }
     public static String keyUssdIms(int subId)    { return "opt_ussd_ims_" + subId; }
+    public static String keyWfcMode(int subId)    { return "opt_wfc_mode_" + subId; }
+    public static String keyVanityName(int subId) { return "opt_vanity_name_" + subId; }
+    public static String keyShow4g(int subId)     { return "opt_show_4g_" + subId; }
 
     // Per-SIM cached stock Google CarrierConfig snapshot (captured when our override is absent)
     public static String keyBaseSaved(int subId)      { return "base_saved_" + subId; }
@@ -123,6 +499,8 @@ public final class Config {
     public static String keyBaseCrossSim(int subId)   { return "base_cross_sim_" + subId; }
     public static String keyBaseEvs(int subId)        { return "base_evs_" + subId; }
     public static String keyBaseLtePlus(int subId)    { return "base_lte_plus_" + subId; }
+    public static String keyBaseNrPlus(int subId)     { return "base_nr_plus_" + subId; }
+    public static String keyBaseShow4g(int subId)     { return "base_show_4g_" + subId; }
     public static String keyBaseAllowApn(int subId)   { return "base_allow_apn_" + subId; }
     public static String keyBaseCertRules(int subId)  { return "base_cert_rules_" + subId; }
 
@@ -135,6 +513,8 @@ public final class Config {
     public static String keyOrigGsmaImsApn(int subId) { return "orig_gsma_ims_apn_" + subId; }
     public static String keyOrigMmtelVolte(int subId)  { return "orig_mmtel_volte_" + subId; }
     public static String keyOrigMmtelVowifi(int subId) { return "orig_mmtel_vowifi_" + subId; }
+    public static String keyOrigWfcMode(int subId)     { return "orig_wfc_mode_" + subId; }
+    public static String keyOrigDisplayName(int subId) { return "orig_display_name_" + subId; }
     public static String keyQtiWfcCellPref(int subId) { return "qti_wfc_cell_pref_" + subId; }
 
     // Per-slot monotonic elapsedRealtime timestamp of the last resetIms() call
@@ -664,7 +1044,7 @@ public final class Config {
                     hasV1010Markers = true;
                 }
                 for (String prefix : new String[] {
-                        "volte_on_", "base_saved_", "opt_s26_ua_", "opt_vt_", "opt_apn_" }) {
+                        "volte_on_", "base_saved_", "opt_s26_ua_", "opt_vt_", "opt_apn_", "opt_nr_plus_" }) {
                     if (k.startsWith(prefix)) {
                         try {
                             knownSubs.add(Integer.valueOf(Integer.parseInt(k.substring(prefix.length()))));
@@ -686,7 +1066,7 @@ public final class Config {
                 }
             }
 
-            // 2. CARRIER_DB expansion across update: unlock auto-saved false APN/EVS/USSI on unedited SIMs
+            // 2. CARRIER_DB expansion across update: unlock auto-saved false APN/EVS/UT/USSI on unedited SIMs
             if (prevDbCount != curDbCount && !knownSubs.isEmpty()) {
                 for (Integer subObj : knownSubs) {
                     int subId = subObj.intValue();
@@ -694,6 +1074,7 @@ public final class Config {
                     if (!userEdited && Boolean.FALSE.equals(all.get(keyApn(subId)))) {
                         ed.remove(keyApn(subId));
                         ed.remove(keyEvs(subId));
+                        ed.remove(keyUt(subId));
                         ed.remove(keyUssdIms(subId));
                     }
                 }
@@ -760,6 +1141,45 @@ public final class Config {
                 }
             }
 
+            // 7. Schema v8 (5G+ Sub-6 NR Advanced option): scrub 5G+ flags on 4G-only modems.
+            if (curSchema < 8 && !knownSubs.isEmpty()) {
+                if (!supports5gNr(c)) {
+                    for (Integer subObj : knownSubs) {
+                        int subId = subObj.intValue();
+                        ed.remove(keyNrPlus(subId))
+                          .remove(keyBaseNrPlus(subId));
+                    }
+                }
+            }
+
+            // 8. Schema v10–v11 (strict data-driven parent gates & per-carrier UT): clear auto-saved
+            // `opt_nr_plus` when 5G/VoNR is off, clear auto-saved `opt_wfc_roaming`/`opt_cross_sim`
+            // when VoWiFi is off, clear auto-saved `opt_ut` on unedited SIMs whose CARRIER_DB entry
+            // lacks UT/XCAP (or unknown SIMs), and scrub retired signal keys.
+            if (curSchema < 11 && !knownSubs.isEmpty()) {
+                for (Integer subObj : knownSubs) {
+                    int subId = subObj.intValue();
+                    ed.remove("opt_uninflate_sig_" + subId)
+                      .remove("base_inflate_sig_" + subId);
+                    boolean saOn = Boolean.TRUE.equals(all.get(keySa(subId)));
+                    boolean vonrOn = Boolean.TRUE.equals(all.get(keyVonr(subId)));
+                    if (!saOn && !vonrOn) {
+                        ed.remove(keyNrPlus(subId));
+                    }
+                    if (!Boolean.TRUE.equals(all.get(keyVowifi(subId)))) {
+                        ed.remove(keyWfcRoaming(subId))
+                          .remove(keyCrossSim(subId));
+                    }
+                    if (!Boolean.TRUE.equals(all.get(keyEdited(subId)))) {
+                        CarrierDb.Entry mEntry = CarrierDb.lookup(
+                                c, subId, CarrierDb.resolvePlmn(c, subId, "", ""));
+                        if (mEntry == null || !mEntry.utEnabled) {
+                            ed.remove(keyUt(subId));
+                        }
+                    }
+                }
+            }
+
             ed.putInt(K_PREFS_SCHEMA, PREFS_SCHEMA_VERSION)
               .putInt(K_LAST_DB_COUNT, curDbCount)
               .apply();
@@ -806,9 +1226,13 @@ public final class Config {
                 .remove(keyCrossSim(subId))
                 .remove(keyAllowApn(subId))
                 .remove(keyLtePlus(subId))
+                .remove(keyNrPlus(subId))
                 .remove(keyS26Ua(subId))
                 .remove(keyEvs(subId))
                 .remove(keyUssdIms(subId))
+                .remove(keyWfcMode(subId))
+                .remove(keyVanityName(subId))
+                .remove(keyShow4g(subId))
                 .remove(keyBaseSaved(subId))
                 .remove(keyBaseVersion(subId))
                 .remove(keyBaseVolte(subId))
@@ -822,6 +1246,8 @@ public final class Config {
                 .remove(keyBaseCrossSim(subId))
                 .remove(keyBaseEvs(subId))
                 .remove(keyBaseLtePlus(subId))
+                .remove(keyBaseNrPlus(subId))
+                .remove(keyBaseShow4g(subId))
                 .remove(keyBaseAllowApn(subId))
                 .remove(keyBaseCertRules(subId))
                 .remove(keyOrigNetUser(subId))
@@ -832,6 +1258,8 @@ public final class Config {
                 .remove(keyOrigGsmaImsApn(subId))
                 .remove(keyOrigMmtelVolte(subId))
                 .remove(keyOrigMmtelVowifi(subId))
+                .remove(keyOrigWfcMode(subId))
+                .remove(keyOrigDisplayName(subId))
                 .remove(keyQtiWfcCellPref(subId))
                 .apply();
     }
@@ -849,6 +1277,8 @@ public final class Config {
         public final boolean crossSim;
         public final boolean evs;
         public final boolean ltePlus;
+        public final boolean nrPlus;
+        public final boolean show4g;
         public final boolean allowApn;
         public final String version;
         public final boolean hasOverride;
@@ -865,7 +1295,7 @@ public final class Config {
                         boolean vt, boolean ussdIms, String version, boolean hasOverride,
                         boolean foreignOverride, int overrideSubId) {
             this(volte, vowifi, false, vonr, sa, vt, false, ussdIms, false,
-                    volte || vowifi || vonr, false, true,
+                    volte || vowifi || vonr, false, false, true,
                     version, hasOverride, foreignOverride, overrideSubId, false);
         }
 
@@ -876,13 +1306,35 @@ public final class Config {
                         String version, boolean hasOverride,
                         boolean foreignOverride, int overrideSubId) {
             this(volte, vowifi, wfcRoaming, vonr, sa, vt, ut, ussdIms, crossSim,
-                    evs, ltePlus, allowApn, version, hasOverride, foreignOverride, overrideSubId, false);
+                    evs, ltePlus, false, allowApn, version, hasOverride, foreignOverride, overrideSubId, false);
         }
 
         public Baseline(boolean volte, boolean vowifi, boolean wfcRoaming,
                         boolean vonr, boolean sa, boolean vt,
                         boolean ut, boolean ussdIms, boolean crossSim,
                         boolean evs, boolean ltePlus, boolean allowApn,
+                        String version, boolean hasOverride,
+                        boolean foreignOverride, int overrideSubId, boolean configApplied) {
+            this(volte, vowifi, wfcRoaming, vonr, sa, vt, ut, ussdIms, crossSim,
+                    evs, ltePlus, false, allowApn, version, hasOverride, foreignOverride, overrideSubId, configApplied);
+        }
+
+        public Baseline(boolean volte, boolean vowifi, boolean wfcRoaming,
+                        boolean vonr, boolean sa, boolean vt,
+                        boolean ut, boolean ussdIms, boolean crossSim,
+                        boolean evs, boolean ltePlus, boolean nrPlus, boolean allowApn,
+                        String version, boolean hasOverride,
+                        boolean foreignOverride, int overrideSubId, boolean configApplied) {
+            this(volte, vowifi, wfcRoaming, vonr, sa, vt, ut, ussdIms, crossSim,
+                    evs, ltePlus, nrPlus, false, allowApn,
+                    version, hasOverride, foreignOverride, overrideSubId, configApplied);
+        }
+
+        public Baseline(boolean volte, boolean vowifi, boolean wfcRoaming,
+                        boolean vonr, boolean sa, boolean vt,
+                        boolean ut, boolean ussdIms, boolean crossSim,
+                        boolean evs, boolean ltePlus, boolean nrPlus,
+                        boolean show4g, boolean allowApn,
                         String version, boolean hasOverride,
                         boolean foreignOverride, int overrideSubId, boolean configApplied) {
             this.volte = volte;
@@ -896,6 +1348,8 @@ public final class Config {
             this.crossSim = crossSim;
             this.evs = evs;
             this.ltePlus = ltePlus;
+            this.nrPlus = nrPlus;
+            this.show4g = show4g;
             this.allowApn = allowApn;
             this.version = version == null ? "" : version;
             this.hasOverride = hasOverride;
@@ -962,6 +1416,10 @@ public final class Config {
                             "carrier_ussd_method_int",
                             "carrier_cross_sim_ims_available_bool",
                             "hide_lte_plus_data_icon_bool",
+                            "5g_icon_configuration_string",
+                            "additional_nr_advanced_bands_int_array",
+                            "nr_advanced_sa_icon_supported_bool",
+                            "show_4g_for_lte_data_icon_bool",
                             "allow_adding_apns_bool",
                             "carrier_certificate_string_array",
                             "imsvoice.audio_codec_capability_payload_types_bundle")
@@ -1008,6 +1466,8 @@ public final class Config {
                     boolean crossSim = vowifi && b.getBoolean("carrier_cross_sim_ims_available_bool", false);
                     boolean evs = aospCodec && (volte || vowifi || vonr) && hasEvsPayload(b);
                     boolean ltePlus = !b.getBoolean("hide_lte_plus_data_icon_bool", true);
+                    boolean nrPlus = nr5g && googleCs && hasSub6NrAdvanced(b);
+                    boolean show4g = b.getBoolean("show_4g_for_lte_data_icon_bool", false);
                     boolean allowApn = b.getBoolean("allow_adding_apns_bool", true);
                     String[] stockCerts = b.getStringArray("carrier_certificate_string_array");
                     StringBuilder certSb = new StringBuilder();
@@ -1033,11 +1493,13 @@ public final class Config {
                             .putBoolean(keyBaseCrossSim(subId), crossSim)
                             .putBoolean(keyBaseEvs(subId), evs)
                             .putBoolean(keyBaseLtePlus(subId), ltePlus)
+                            .putBoolean(keyBaseNrPlus(subId), nrPlus)
+                            .putBoolean(keyBaseShow4g(subId), show4g)
                             .putBoolean(keyBaseAllowApn(subId), allowApn)
                             .putString(keyBaseCertRules(subId), certSb.toString())
                             .apply();
                     return new Baseline(volte, vowifi, wfcRoaming, vonr, sa, vt,
-                            ut, ussdIms, crossSim, evs, ltePlus, allowApn,
+                            ut, ussdIms, crossSim, evs, ltePlus, nrPlus, show4g, allowApn,
                             ver, false, false, 0, configApplied);
                 }
                 if (hasValidBaseSnapshot(p, subId)) {
@@ -1078,12 +1540,59 @@ public final class Config {
                 vowifi && p.getBoolean(keyBaseCrossSim(subId), false),
                 aospCodec && p.getBoolean(keyBaseEvs(subId), volte || vowifi || vonr),
                 p.getBoolean(keyBaseLtePlus(subId), false),
+                nr5g && p.getBoolean(keyBaseNrPlus(subId), false),
+                p.getBoolean(keyBaseShow4g(subId), false),
                 p.getBoolean(keyBaseAllowApn(subId), true),
                 p.getString(keyBaseVersion(subId), fallbackVer),
                 hasOverride,
                 foreignOverride,
                 overrideSubId,
                 configApplied);
+    }
+
+    /**
+     * Returns true when `5g_icon_configuration_string` maps `connected_mmwave` (AOSP's internal
+     * state name for `OVERRIDE_NETWORK_TYPE_NR_ADVANCED`) to `5G_Plus`, AND Sub-6 NR Advanced is
+     * enabled via either `additional_nr_advanced_bands_int_array` or `nr_advanced_sa_icon_supported_bool`.
+     */
+    public static boolean hasSub6NrAdvanced(PersistableBundle b) {
+        if (b == null) return false;
+        if (!hasNrAdvancedIconToken(b.getString("5g_icon_configuration_string", ""))) {
+            return false;
+        }
+        int[] bands = b.getIntArray("additional_nr_advanced_bands_int_array");
+        return (bands != null && bands.length > 0)
+                || b.getBoolean("nr_advanced_sa_icon_supported_bool", false);
+    }
+
+    public static boolean hasNrAdvancedIconToken(String iconCfg) {
+        if (iconCfg == null || iconCfg.isEmpty()) return false;
+        for (String item : iconCfg.split(",")) {
+            int colon = item.indexOf(':');
+            if (colon <= 0) continue;
+            String state = item.substring(0, colon).trim();
+            String icon = item.substring(colon + 1).trim();
+            if ("connected_mmwave".equalsIgnoreCase(state)
+                    && "5g_plus".equalsIgnoreCase(icon)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void applyNrAdvancedConfig(PersistableBundle b) {
+        int[] bands = android.os.Build.VERSION.SDK_INT >= 33
+                ? NR_ADVANCED_GLOBAL_BANDS.clone()
+                : NR_ADVANCED_WIDEBAND_TDD_BANDS.clone();
+        b.putString("5g_icon_configuration_string", NR_ICON_CFG_5G_PLUS);
+        b.putInt("nr_advanced_threshold_bandwidth_khz_int", NR_ADVANCED_SUB6_THRESHOLD_KHZ);
+        b.putBoolean("include_lte_for_nr_advanced_threshold_bandwidth_bool", false);
+        b.putBoolean("nr_advanced_requires_single_cc_above_bandwidth_threshold", false);
+        b.putIntArray("additional_nr_advanced_bands_int_array", bands);
+        b.putBoolean("nr_advanced_sa_icon_supported_bool", true);
+        b.putInt("nr_advanced_capable_pco_id_int", 0);
+        b.putBoolean("enable_nr_advanced_for_roaming_bool", true);
+        b.putBoolean("ratchet_nr_advanced_bandwidth_if_rrc_idle_bool", true);
     }
 
     private static boolean hasNrSa(int[] arr) {
@@ -1220,17 +1729,42 @@ public final class Config {
                                          boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
                                          boolean crossSim, boolean allowApn, boolean ltePlus,
                                          Baseline base) {
+        return hasGoogleDelta(volte, vonr, sa, vowifi, wfcRoaming, vt,
+                ut, ussdIms, crossSim, allowApn, ltePlus, false, base);
+    }
+
+    public static boolean hasGoogleDelta(boolean volte, boolean vonr, boolean sa, boolean vowifi,
+                                         boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+                                         boolean crossSim, boolean allowApn,
+                                         boolean ltePlus, boolean nrPlus,
+                                         Baseline base) {
+        return hasGoogleDelta(volte, vonr, sa, vowifi, wfcRoaming, vt,
+                ut, ussdIms, crossSim, allowApn, ltePlus, nrPlus, ExtraOpts.NONE, base);
+    }
+
+    public static boolean hasGoogleDelta(boolean volte, boolean vonr, boolean sa, boolean vowifi,
+                                         boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+                                         boolean crossSim, boolean allowApn,
+                                         boolean ltePlus, boolean nrPlus, ExtraOpts extra,
+                                         Baseline base) {
         if (base == null) return true;
+        ExtraOpts ex = extra != null ? extra : ExtraOpts.NONE;
+        boolean anyWfc = vowifi || base.vowifi;
+        boolean any5g = sa || base.sa || vonr || base.vonr;
         return (volte && !base.volte)
                 || (vowifi && !base.vowifi)
-                || ((vowifi || base.vowifi) && wfcRoaming && !base.wfcRoaming)
+                || (anyWfc && wfcRoaming && !base.wfcRoaming)
+                || (anyWfc && ex.wfcMode >= 0)
                 || (vonr && !base.vonr)
                 || (sa && !base.sa)
                 || (vt && !base.vt)
                 || (ut && !base.ut)
                 || (ussdIms && !base.ussdIms)
-                || ((vowifi || base.vowifi) && crossSim)
+                || (anyWfc && crossSim)
                 || (ltePlus && !base.ltePlus)
+                || (any5g && nrPlus && !base.nrPlus)
+                || (ex.show4g && !base.show4g)
+                || !ex.vanityName.isEmpty()
                 || (allowApn && !base.allowApn);
     }
 
@@ -1246,7 +1780,7 @@ public final class Config {
             boolean crossSim, boolean allowApn, boolean ltePlus,
             Baseline base, int subId) {
         return buildGoogleCertified(volte, vonr, sa, vowifi, wfcRoaming, vt,
-                ut, ussdIms, crossSim, allowApn, ltePlus, base, subId, null, null);
+                ut, ussdIms, crossSim, allowApn, ltePlus, false, base, subId, null, null);
     }
 
     public static PersistableBundle buildGoogleCertified(
@@ -1254,6 +1788,26 @@ public final class Config {
             boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
             boolean crossSim, boolean allowApn, boolean ltePlus,
             Baseline base, int subId, ImsStack stack, String plmn) {
+        return buildGoogleCertified(volte, vonr, sa, vowifi, wfcRoaming, vt,
+                ut, ussdIms, crossSim, allowApn, ltePlus, false, base, subId, stack, plmn);
+    }
+
+    public static PersistableBundle buildGoogleCertified(
+            boolean volte, boolean vonr, boolean sa, boolean vowifi,
+            boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+            boolean crossSim, boolean allowApn, boolean ltePlus, boolean nrPlus,
+            Baseline base, int subId, ImsStack stack, String plmn) {
+        return buildGoogleCertified(volte, vonr, sa, vowifi, wfcRoaming, vt,
+                ut, ussdIms, crossSim, allowApn, ltePlus, nrPlus, ExtraOpts.NONE,
+                base, subId, stack, plmn);
+    }
+
+    public static PersistableBundle buildGoogleCertified(
+            boolean volte, boolean vonr, boolean sa, boolean vowifi,
+            boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+            boolean crossSim, boolean allowApn, boolean ltePlus, boolean nrPlus,
+            ExtraOpts extra, Baseline base, int subId, ImsStack stack, String plmn) {
+        ExtraOpts ex = extra != null ? extra : ExtraOpts.NONE;
         PersistableBundle b = new PersistableBundle();
         if (volte && !base.volte) {
             b.putPersistableBundle("ims.mmtel_requires_provisioning_bundle", new PersistableBundle());
@@ -1269,15 +1823,16 @@ public final class Config {
             b.putBoolean("carrier_volte_provisioned_bool", true);
         }
         if (vowifi && !base.vowifi) {
+            int defMode = ex.wfcMode >= 0 ? ex.wfcMode : 2;
             b.putPersistableBundle("ims.mmtel_requires_provisioning_bundle", new PersistableBundle());
             b.putBoolean("imsserviceentitlement.ims_provisioning_bool", false);
             b.putBoolean("carrier_wfc_ims_available_bool", true);
             b.putBoolean("carrier_wfc_ims_roaming_available_bool", wfcRoaming);
             b.putBoolean("carrier_default_wfc_ims_enabled_bool", true);
             b.putBoolean("carrier_default_wfc_ims_roaming_enabled_bool", wfcRoaming);
-            b.putInt("carrier_default_wfc_ims_mode_int", 2);
+            b.putInt("carrier_default_wfc_ims_mode_int", defMode);
             if (wfcRoaming) {
-                b.putInt("carrier_default_wfc_ims_roaming_mode_int", 2);
+                b.putInt("carrier_default_wfc_ims_roaming_mode_int", defMode);
             }
             b.putInt("wfc_spn_format_idx_int", 6);
             b.putBoolean("carrier_wfc_ims_provisioned_bool", true);
@@ -1296,10 +1851,23 @@ public final class Config {
                 b.putInt("imsvoice.mo_call_request_timeout_millis_int",
                         DEFAULT_MO_CALL_REQUEST_TIMEOUT_MS);
             }
-        } else if (base.vowifi && wfcRoaming && !base.wfcRoaming) {
-            b.putBoolean("carrier_wfc_ims_roaming_available_bool", true);
-            b.putBoolean("carrier_default_wfc_ims_roaming_enabled_bool", true);
-            b.putBoolean("editable_wfc_roaming_mode_bool", true);
+        } else {
+            if (base.vowifi && wfcRoaming && !base.wfcRoaming) {
+                b.putBoolean("carrier_wfc_ims_roaming_available_bool", true);
+                b.putBoolean("carrier_default_wfc_ims_roaming_enabled_bool", true);
+                b.putBoolean("editable_wfc_roaming_mode_bool", true);
+            }
+            if ((vowifi || base.vowifi) && ex.wfcMode >= 0) {
+                b.putInt("carrier_default_wfc_ims_mode_int", ex.wfcMode);
+                b.putBoolean("editable_wfc_mode_bool", true);
+                if (ex.wfcMode == WFC_MODE_WIFI_ONLY) {
+                    b.putBoolean("carrier_wfc_supports_wifi_only_bool", true);
+                }
+                if (wfcRoaming || base.wfcRoaming) {
+                    b.putInt("carrier_default_wfc_ims_roaming_mode_int", ex.wfcMode);
+                    b.putBoolean("editable_wfc_roaming_mode_bool", true);
+                }
+            }
         }
         if (vonr && !base.vonr) {
             b.putBoolean("vonr_enabled_bool", true);
@@ -1340,6 +1908,17 @@ public final class Config {
         if (ltePlus && !base.ltePlus) {
             b.putBoolean("hide_lte_plus_data_icon_bool", false);
             b.putInt("lte_plus_threshold_bandwidth_khz_int", 0);
+        }
+        if ((sa || base.sa || vonr || base.vonr) && nrPlus && !base.nrPlus) {
+            applyNrAdvancedConfig(b);
+        }
+        if (ex.show4g && !base.show4g) {
+            b.putBoolean("show_4g_for_lte_data_icon_bool", true);
+        }
+        if (!ex.vanityName.isEmpty()) {
+            b.putBoolean("carrier_name_override_bool", true);
+            b.putString("carrier_name_string", ex.vanityName);
+            b.putBoolean("wfc_carrier_name_override_by_pnn_bool", false);
         }
         if (allowApn && !base.allowApn) {
             b.putBoolean("allow_adding_apns_bool", true);
@@ -1402,10 +1981,42 @@ public final class Config {
                                           boolean supports5gNr, boolean googleCarrierSettings,
                                           CarrierDb.Entry entry, String plmn,
                                           boolean baseVolte, boolean baseVowifi, int subId) {
+        return build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, ussdIms, crossSim,
+                allowApn, ltePlus, supports5gNr, imsUserAgent, evs,
+                stack, aospIwlan, supports5gNr, googleCarrierSettings,
+                entry, plmn, baseVolte, baseVowifi, subId);
+    }
+
+    public static PersistableBundle build(boolean volte, boolean vonr, boolean sa, boolean vowifi,
+                                          boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+                                          boolean crossSim, boolean allowApn,
+                                          boolean ltePlus, boolean nrPlus,
+                                          String imsUserAgent, boolean evs,
+                                          ImsStack stack, boolean aospIwlan,
+                                          boolean supports5gNr, boolean googleCarrierSettings,
+                                          CarrierDb.Entry entry, String plmn,
+                                          boolean baseVolte, boolean baseVowifi, int subId) {
+        return build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, ussdIms, crossSim,
+                allowApn, ltePlus, nrPlus, ExtraOpts.NONE, imsUserAgent, evs,
+                stack, aospIwlan, supports5gNr, googleCarrierSettings,
+                entry, plmn, baseVolte, baseVowifi, subId);
+    }
+
+    public static PersistableBundle build(boolean volte, boolean vonr, boolean sa, boolean vowifi,
+                                          boolean wfcRoaming, boolean vt, boolean ut, boolean ussdIms,
+                                          boolean crossSim, boolean allowApn,
+                                          boolean ltePlus, boolean nrPlus, ExtraOpts extra,
+                                          String imsUserAgent, boolean evs,
+                                          ImsStack stack, boolean aospIwlan,
+                                          boolean supports5gNr, boolean googleCarrierSettings,
+                                          CarrierDb.Entry entry, String plmn,
+                                          boolean baseVolte, boolean baseVowifi, int subId) {
+        ExtraOpts ex = extra != null ? extra : ExtraOpts.NONE;
         if (stack == null) stack = ImsStack.GENERIC_AOSP;
         if (!supports5gNr) {
             vonr = false;
             sa = false;
+            nrPlus = false;
         }
         final boolean shannonIms = (stack == ImsStack.SHANNON);
         final boolean aospCodec = stack.supportsAospCodecAndSipConfig();
@@ -1685,6 +2296,18 @@ public final class Config {
             b.putInt("lte_plus_threshold_bandwidth_khz_int", 0);
         }
 
+        if ((sa || vonr) && nrPlus && !inGoogle) {
+            applyNrAdvancedConfig(b);
+        }
+        if (ex.show4g) {
+            b.putBoolean("show_4g_for_lte_data_icon_bool", true);
+        }
+        if (!ex.vanityName.isEmpty()) {
+            b.putBoolean("carrier_name_override_bool", true);
+            b.putString("carrier_name_string", ex.vanityName);
+            b.putBoolean("wfc_carrier_name_override_by_pnn_bool", false);
+        }
+
         if (allowApn) {
             b.putBoolean("allow_adding_apns_bool", true);
             b.putBoolean("hide_ims_apn_bool", false);
@@ -1714,18 +2337,23 @@ public final class Config {
             b.putBoolean("carrier_wfc_ims_roaming_available_bool", wfcRoaming);
             b.putBoolean("carrier_default_wfc_ims_enabled_bool", true);
             b.putBoolean("carrier_default_wfc_ims_roaming_enabled_bool", wfcRoaming);
-            if (!inGoogle || !baseVowifi) {
+            if (!inGoogle || !baseVowifi || ex.wfcMode >= 0) {
                 // On Qualcomm legacy modem IWLAN (`QTI` without `com.google.android.iwlan`),
                 // default to 1 = CELLULAR_PREFERRED so missing carrier ePDG MBNs (`WiFi_Error07`)
                 // never drop active 4G VoLTE on Wi-Fi while still allowing automatic indoor/no-cell
                 // VoWiFi fallback when the modem MBN supports it. On all other stacks (Pixel, MTK,
-                // AP-assisted QTI), keep 2 = WIFI_PREFERRED.
-                int defWfcMode = (stack == ImsStack.QTI && !aospIwlan) ? 1 : 2;
+                // AP-assisted QTI), keep 2 = WIFI_PREFERRED unless the user explicitly selected a mode.
+                int defWfcMode = ex.wfcMode >= 0
+                        ? ex.wfcMode
+                        : ((stack == ImsStack.QTI && !aospIwlan) ? 1 : 2);
                 b.putInt("carrier_default_wfc_ims_mode_int", defWfcMode);
                 if (wfcRoaming) {
-                    b.putInt("carrier_default_wfc_ims_roaming_mode_int", 2);
+                    b.putInt("carrier_default_wfc_ims_roaming_mode_int",
+                            ex.wfcMode >= 0 ? ex.wfcMode : 2);
                 }
-                b.putInt("wfc_spn_format_idx_int", 6);
+                if (!inGoogle || !baseVowifi) {
+                    b.putInt("wfc_spn_format_idx_int", 6);
+                }
             }
             b.putBoolean("carrier_wfc_ims_provisioned_bool", true);
             b.putBoolean("carrier_wfc_supports_wifi_only_bool", true);

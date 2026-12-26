@@ -98,6 +98,10 @@ Google Pixel 设备出厂默认仅为 Google 认证名录内的运营商启用 V
 | **IMS 通道 USSD 代码（3G 回退）** | 通过 4G、5G 和 VoWiFi 发送 USSD 代码（`USSD_OVER_IMS_PREFERRED`），无 IMS 时自动回退至 3G/2G。 |
 | **副卡数据备份通话（Cross-SIM）** | 双卡设备上，当主卡无信号时借用副卡的移动数据收发语音通话与短信。 |
 | **LTE+ / 4G+ 载波聚合与图标** | 移除 Pixel 隐藏带宽门限以如实显示 `LTE+` / `4G+` 图标，并在 Tensor 机型（Pixel 6–10）上启用 Samsung Shannon RIL 的 `LTE_CA_ENABLEMENT`（`12300`）节点。 |
+| **显示 4G / 4G+ 图标（替代 LTE）** | 将状态栏 `LTE` 替换为 `4G` / `4G+`（`show_4g_for_lte_data_icon_bool = true`）。 |
+| **5G+ 图标（Sub-6 NR Advanced）** | 配置 AOSP `NetworkTypeController`（`5g_icon_configuration_string`、全球 Sub-6 `NgranBands`、纯 NR 带宽门限 `>= 40 MHz`、5G SA 图标支持、解除 `PCO` 限制及 `RRC_IDLE` 状态保持），在宽频 Sub-6 TDD（`n41`/`n77`/`n78`/`n79`）与 5G NR 载波聚合（5GA）下显示 `5G+`。 |
+| **WLAN 通话偏好模式** | 直接设置 `ImsMmTelManager` 偏好（**默认**、**优先使用 WLAN**、**优先使用移动网络**或**仅使用 WLAN**）。 |
+| **自定义运营商名称** | 自定义状态栏与锁屏显示的运营商文字（`carrier_name_string`，适合广电/虚拟运营商及漫游 eSIM）。 |
 | **解锁设置中的手动 APN 编辑** | 解除运营商配置对手动添加和编辑 APN 的锁定。 |
 
 #### 操作按钮与底部「选项」
@@ -110,6 +114,8 @@ Google Pixel 设备出厂默认仅为 Google 认证名录内的运营商启用 V
 - **“空闲时自动停用无线调试”** *(位于 **选项** 中，默认停用)* —— 在退出应用、空闲 60 秒及后台应用完成后自动将 `adb_wifi_enabled` 设为 `0`，节省电量并关闭常驻通知。需勾选 **“始终允许在此网络上进行调试”**。在 Android 12–17 上点击 **“应用”** 时会自动启动（**“待机 — 无线调试已停止（点击应用时自动启动）”**）。在 Android 18+ 上，Android 禁止自动启动（`MANAGE_DEBUGGING`）。应用仍会在退出及后台应用后通过 ADB shell 停止无线调试。请在下次应用前或重启后手动开启无线调试。
 - **“联网检测 (Captive Portal)”** *(可展开卡片)* —— 配置 `Settings.Global` 全局 `captive_portal_http_url` 与 `captive_portal_https_url`（`generate_204`）探测地址，内置全球节点预设（**Google**、**Cloudflare**、**GrapheneOS**）与中国大陆 / OEM 预设（**Samsung** `connectivity.samsung.com.cn`、**小米**、**华为**、**vivo**、**OPPO / 一加**、**V2EX**），支持多次请求平均延迟检测 **“测试 (204)”** 及 `NetworkStack` 系统覆盖项识别，重启后持久保留。
 - **右上角“语言”按钮** —— 在 15 种界面语言之间切换。
+- **“诊断”** *(位于 **日志** 卡片中)* —— 在本地生成排障报告并执行自动体检（冲突的 IMS 工具、被精简禁用的系统组件、界面开关与实际生效 `CarrierConfig` 对比、`siminfo` / MMTel 状态、5G NR / EN-DC 准入链路与当前频段、活动 PDN 会话、APN 列表及 IMS/IWLAN/基带事件摘要），支持预览、复制、导出 `.txt` 或在浏览器打开 GitHub Issue 表单（符合 GDPR：无任何自动上传，手机号、IMSI、ICCID、IMEI/EID、私人域名、IP 与基站 ID 均在本机脱敏）。
+- **底部“检查更新”按钮** —— 仅在手动点击时通过 HTTPS 查询 GitHub Releases（无任何后台联网），发现新版本时可一键打开下载页面。
 
 ---
 
@@ -147,7 +153,7 @@ Google Pixel 设备出厂默认仅为 Google 认证名录内的运营商启用 V
 <details>
 <summary><b>5. 会影响银行 App、微信/支付宝、Google Wallet 或 OTA 更新吗？</b></summary>
 
-**不会。** 无需解锁 Bootloader、无需 Root、不修改 `/system` 分区，且无任何外部联网（仅使用本机 `127.0.0.1` 回环通信）。银行 App、移动支付、Google Wallet 和官方 OTA 更新均正常使用。
+**不会。** 无需解锁 Bootloader、无需 Root、不修改 `/system` 分区，且无任何后台外部联网（ADB 仅使用本机 `127.0.0.1` 回环通信；外部请求仅在手动点击 **“测试 (204)”** 或 **“检查更新”** 时发起）。银行 App、移动支付、Google Wallet 和官方 OTA 更新均正常使用。
 </details>
 
 <details>

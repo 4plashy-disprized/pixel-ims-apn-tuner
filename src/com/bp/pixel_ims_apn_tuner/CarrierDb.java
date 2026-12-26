@@ -436,6 +436,7 @@ public final class CarrierDb {
         public final boolean evsEnabled;
         public final EvsSpec evsSpec;
         public final int sipMtu;
+        public final boolean utEnabled;
         public final UtSpec utSpec;
         public final String confUri;
         public final boolean ect;
@@ -486,6 +487,28 @@ public final class CarrierDb {
               boolean oipFrom, int ringSec, int ringbackSec,
               int sessExp, int minSe, AmrSpec amrSpec,
               ImsSpec imsSpec, IwlanSpec iwlanSpec, boolean pixelOk, List<ApnSpec> apns) {
+            this(numeric, mnoName, mvnoType, mvnoMatchData,
+                    imsName, imsApn, imsIp, ratMode,
+                    inetName, inetApn, inetUser, inetPass,
+                    inetAuth, inetIp, imsUserAgent, hasCustomUa,
+                    evsEnabled, evsSpec, sipMtu,
+                    hasExplicitUtSupport(utSpec, apns), utSpec, confUri, ect, smsIms,
+                    ussi, qosPrecondLte, qosPrecondWifi,
+                    oipFrom, ringSec, ringbackSec,
+                    sessExp, minSe, amrSpec,
+                    imsSpec, iwlanSpec, pixelOk, apns);
+        }
+
+        Entry(String numeric, String mnoName, String mvnoType, String mvnoMatchData,
+              String imsName, String imsApn, String imsIp, String ratMode,
+              String inetName, String inetApn, String inetUser, String inetPass,
+              int inetAuth, String inetIp, String imsUserAgent, boolean hasCustomUa,
+              boolean evsEnabled, EvsSpec evsSpec, int sipMtu,
+              boolean utEnabled, UtSpec utSpec, String confUri, boolean ect, boolean smsIms,
+              boolean ussi, boolean qosPrecondLte, boolean qosPrecondWifi,
+              boolean oipFrom, int ringSec, int ringbackSec,
+              int sessExp, int minSe, AmrSpec amrSpec,
+              ImsSpec imsSpec, IwlanSpec iwlanSpec, boolean pixelOk, List<ApnSpec> apns) {
             this.numeric = numeric;
             this.mcc = numeric.length() >= 3 ? numeric.substring(0, 3) : "";
             this.mnc = numeric.length() > 3 ? numeric.substring(3) : "";
@@ -508,6 +531,7 @@ public final class CarrierDb {
             this.evsEnabled = evsEnabled;
             this.evsSpec = evsSpec != null ? evsSpec : DEFAULT_EVS_SPEC;
             this.sipMtu = (sipMtu >= 576 && sipMtu <= 1500) ? sipMtu : DEFAULT_SIP_MTU;
+            this.utEnabled = utEnabled;
             this.utSpec = utSpec != null ? utSpec : DEFAULT_UT_SPEC;
             this.confUri = confUri == null ? "" : confUri.trim();
             this.ect = ect;
@@ -534,6 +558,7 @@ public final class CarrierDb {
         public String capabilityTag() {
             StringBuilder sb = new StringBuilder(ratMode);
             if (evsEnabled) sb.append(", EVS");
+            if (utEnabled) sb.append(", UT");
             if (ussi) sb.append(", USSI");
             if (supportsWifiCalling() && iwlanSpec != null) sb.append(", ePDG");
             if (hasCustomUa) sb.append(", UA");
@@ -729,6 +754,9 @@ public final class CarrierDb {
         UtSpec utSpec = obj.has("ut_cfg")
                 ? parseUtSpec(obj.optJSONObject("ut_cfg"))
                 : (parent != null ? parent.utSpec : DEFAULT_UT_SPEC);
+        boolean utEnabled = obj.has("ut")
+                ? obj.optBoolean("ut", false)
+                : hasExplicitUtSupport(utSpec, specs);
         String confUri = obj.has("conf_uri")
                 ? obj.optString("conf_uri", "").trim()
                 : (parent != null ? parent.confUri : "");
@@ -778,8 +806,36 @@ public final class CarrierDb {
                 imsName, imsApn, imsIp, ratMode,
                 inetName, inetApn, inetUser, inetPass, inetAuth, inetIp,
                 imsUa, hasCustomUa, evsEnabled, evsSpec, sipMtu,
-                utSpec, confUri, ect, smsIms, ussi, qosPrecondLte, qosPrecondWifi, oipFrom,
+                utEnabled, utSpec, confUri, ect, smsIms, ussi, qosPrecondLte, qosPrecondWifi, oipFrom,
                 ringSec, ringbackSec, sessExp, minSe, amrSpec, imsCfgSpec, iwlanSpec, pixelOk, specs);
+    }
+
+    /**
+     * Infers UT / XCAP availability from verified carrier data when an explicit boolean `"ut"`
+     * flag is absent: true only when the profile provisions an `xcap` APN (`xcap` / `hos`) or
+     * carries positive XCAP/BSF/PS-domain parameters in `ut_cfg` (excluding bare `roam: false`
+     * or `gba: false` entries on CS-only networks).
+     */
+    public static boolean hasExplicitUtSupport(UtSpec utSpec, List<ApnSpec> apns) {
+        if (apns != null) {
+            for (ApnSpec s : apns) {
+                if (s == null) continue;
+                if (s.hasType("xcap")
+                        || "xcap".equalsIgnoreCase(s.apn)
+                        || "hos".equalsIgnoreCase(s.apn)) {
+                    return true;
+                }
+            }
+        }
+        return utSpec != null && (
+                !utSpec.fqdn.isEmpty()
+                || !utSpec.bsfFqdn.isEmpty()
+                || utSpec.reqReg
+                || utSpec.cwNet
+                || utSpec.tls
+                || utSpec.port != 80
+                || utSpec.bsfPort != 80
+                || Boolean.TRUE.equals(utSpec.gba));
     }
 
     private static ImsSpec parseImsSpec(JSONObject ic) {

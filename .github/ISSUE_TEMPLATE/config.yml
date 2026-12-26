@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "Troubleshooting FAQ"
+    url: "https://github.com/4plashy-disprized/pixel-ims-apn-tuner#troubleshooting-faq"
+    about: "Check common solutions for Wireless Debugging pairing, VoWiFi, 4G / 5G NR, and Captive Portal before opening an issue."

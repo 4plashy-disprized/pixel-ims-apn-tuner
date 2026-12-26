@@ -1,0 +1,73 @@
+name: "VoLTE / VoWiFi / 4G / 5G / APN Diagnostics Report"
+description: "Report VoLTE, VoWiFi, 4G / LTE+, 5G NR / 5G+, Backup Calling, APN, or Captive Portal issues using the sanitized on-device Diagnostics report."
+title: "[Carrier / Issue]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Privacy & GDPR Notice
+        - **Public visibility:** GitHub Issues are **publicly accessible** on `github.com` and indexed by search engines. Do **not** include personal data (phone numbers / `MSISDN`, `IMSI`, `ICCID`, `IMEI` / `EID`, personal domain names, Wi-Fi `SSID` / `BSSID`, IP addresses, tower `CellID` / `PCI`, or unredacted screenshots of SIM settings).
+        - **Data minimization & erasure (GDPR Art. 5, 13, 17):** The app's **Diagnostics** button (**Log → Diagnostics**) builds a sanitized technical report **100% locally on your device** without automatic uploads. Technical details you paste below are processed solely to diagnose carrier/device compatibility; you may edit or delete your issue comments/attachments on GitHub at any time, or request issue deletion by maintainers.
+
+  - type: dropdown
+    id: feature_area
+    attributes:
+      label: "Affected feature"
+      multiple: true
+      options:
+        - "VoLTE (4G Calling)"
+        - "VoWiFi (Wi-Fi Calling)"
+        - "4G / LTE+ (Carrier Aggregation)"
+        - "5G NR (NSA / SA) or 5G+ icon"
+        - "VoNR (5G Voice)"
+        - "Backup Calling (Cross-SIM)"
+        - "ViLTE (Video Calling)"
+        - "USSD over IMS / Call Forwarding (UT / XCAP)"
+        - "Mobile Internet / APN provisioning"
+        - "Captive Portal (204 connectivity check)"
+        - "Wireless Debugging / Local ADB pairing or auto-apply"
+        - "New carrier profile request (CARRIER_DB)"
+    validations:
+      required: true
+
+  - type: input
+    id: carrier_plmn
+    attributes:
+      label: "Carrier, Country & PLMN (MCC/MNC)"
+      description: "Example: A1 Belarus (25701), China Unicom (46001), Telekom DE (26201), Roamless eSIM"
+      placeholder: "Carrier Name, Country (MCCMNC)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: "What happens & steps tried"
+      description: "Describe expected vs. actual behavior (e.g. after tapping Apply, toggling Airplane Mode, or checking Android SIM Settings → Wi-Fi Calling / Preferred network type)."
+      placeholder: |
+        1. Tapped Apply in Pixel IMS & APN Tuner...
+        2. Checked SIM Settings...
+        3. Expected: ... / Actual: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics_report
+    attributes:
+      label: "Sanitized Diagnostics Report"
+      description: "In the app, tap **Diagnostics** (inside the **Log** card) → **Copy** (or **Report issue on GitHub**), review the text, and paste it below (or attach the `.txt` file)."
+      placeholder: "=== Pixel IMS & APN Tuner — Diagnostics Report ===\n..."
+      render: text
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: gdpr_consent
+    attributes:
+      label: "Privacy & GDPR Confirmation"
+      options:
+        - label: "I have reviewed my submission (including any attachments) and confirmed that it contains **no personal data** (no phone numbers, IMSI, ICCID, IMEI/EID, personal domains, Wi-Fi names, IP addresses, or unredacted screenshots)."
+          required: true
+        - label: "I understand that GitHub Issues are public and explicitly consent to publishing the sanitized technical diagnostics above for troubleshooting and open-source carrier compatibility (GDPR Art. 6(1)(a))."
+          required: true

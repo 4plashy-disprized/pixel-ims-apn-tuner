@@ -1,0 +1,2 @@
+• Tambah eksport Diagnostik patuh GDPR, penyemak kemas kini atas permintaan, dan penangguhan semasa panggilan aktif.
+• Tambah ikon 5G+ dan 4G / 4G+, pemilih mod Panggilan Wi-Fi, nama pengendali tersuai dengan pemulihan semasa set semula, serta lalai UT / XCAP berasaskan data.

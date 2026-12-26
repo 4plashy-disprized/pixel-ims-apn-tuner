@@ -775,6 +775,37 @@ def resolve_operator_ut_cfg(mccmnc: str, gs_entry: dict, default_gs: dict, px_st
     return cfg
 
 
+def resolve_operator_ut_enabled(gs_entry: dict, ut_cfg: dict, apns_list: list) -> bool:
+    """
+    Determine whether an operator supports Supplementary Services over UT / XCAP (`opt_ut`):
+    - Samsung `globalsettings.json` defaults `ss_domain_setting` to `"CS"`.
+    - Explicit `"CS"` / `"CS_ALWAYS"` forces CS-only (`False`).
+    - Explicit `"PS"` / `"UT"` in `ss_domain_setting` enables UT (`True`).
+    - Otherwise falls back to presence of an `xcap`/`hos` APN or positive XCAP/BSF fields in `ut_cfg`.
+    """
+    ss_dom = str((gs_entry or {}).get("ss_domain_setting") or "").strip().upper()
+    if ss_dom in ("CS", "CS_ALWAYS"):
+        return False
+    if "PS" in ss_dom or "UT" in ss_dom:
+        return True
+    for a in apns_list or []:
+        t = str(a.get("type") or "").lower()
+        apn_name = str(a.get("apn") or "").strip().lower()
+        if "xcap" in t or apn_name in ("xcap", "hos"):
+            return True
+    uc = ut_cfg or {}
+    return bool(
+        uc.get("fqdn")
+        or uc.get("bsf_fqdn")
+        or uc.get("req_reg")
+        or uc.get("cw_net")
+        or uc.get("tls")
+        or uc.get("port", 80) != 80
+        or uc.get("bsf_port", 80) != 80
+        or uc.get("gba") is True
+    )
+
+
 def parse_mode_list(raw: str, max_mode: int) -> list:
     if not raw:
         return []
@@ -1978,6 +2009,7 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
         sip_mtu = resolve_operator_sip_mtu(exact_ims_p, ims_p, default_prof, ims_mtu)
         gs_entry = gs_by_mno.get(base_mno, {})
         ut_cfg = resolve_operator_ut_cfg(mccmnc, gs_entry, default_gs, px_eff)
+        s_ut = resolve_operator_ut_enabled(gs_entry, ut_cfg, apns_list_json)
         evs_pt = (evs_cfg or {}).get("payload", 112)
         voice_extras = resolve_operator_voice_extras(
             mccmnc, exact_ims_p, ims_p, default_prof, gs_entry, evs_pt
@@ -1992,6 +2024,8 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
             if "evs" in ovr:
                 s_evs = bool(ovr["evs"])
                 evs_cfg = ovr.get("evs_cfg", evs_cfg if s_evs else None)
+            if "ut" in ovr:
+                s_ut = bool(ovr["ut"])
             if "sip_mtu" in ovr:
                 sip_mtu = int(ovr["sip_mtu"])
             if "qos_lte" in ovr:
@@ -2226,6 +2260,7 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 mv_px_for_iwlan = {} if mv_pixel_ok else get_pixel_status(mccmnc, mt, md)
                 mv_gs = gs_by_mno.get(ded_mno, {})
                 mv_ut = resolve_operator_ut_cfg(mccmnc, mv_gs, default_gs, mv_px_for_iwlan)
+                mv_rec["ut"] = resolve_operator_ut_enabled(mv_gs, mv_ut, mv_apns_built)
                 if mv_ut:
                     mv_rec["ut_cfg"] = mv_ut
                 mv_ve = resolve_operator_voice_extras(
@@ -2252,6 +2287,14 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                 )
                 if mv_iwlan:
                     mv_rec["iwlan_cfg"] = mv_iwlan
+            else:
+                host_apn_sel = str(gs_entry.get("apn_selection") or "xcap").strip().lower()
+                mv_has_xcap = any(
+                    "xcap" in str(a.get("type") or "").lower()
+                    or str(a.get("apn") or "").strip().lower() in ("xcap", "hos")
+                    for a in mv_apns_built
+                )
+                mv_rec["ut"] = bool(s_ut and (mv_has_xcap or host_apn_sel != "xcap"))
 
             mv_rec["apns"] = mv_apns_built
             mvnos_json.append(mv_rec)
@@ -2293,6 +2336,7 @@ def build_carrier_db(samsung_dir: str, pixel_dir: str, target_mccs, pure_samsung
                     record["sip_mtu"] = sip_mtu
                 if ims_ua:
                     record["ims_ua"] = ims_ua
+                record["ut"] = s_ut
                 if ut_cfg:
                     record["ut_cfg"] = ut_cfg
                 if ims_cfg:
@@ -2324,6 +2368,9 @@ def write_carrier_db(db_dict: dict, output_path: str):
         1 for v in db_dict.values() for mv in v.get("mvnos", []) if not mv.get("pixel_ok")
     )
     evs_count = sum(1 for v in db_dict.values() if v.get("evs"))
+    ut_on_count = sum(1 for v in db_dict.values() if v.get("ut")) + sum(
+        1 for v in db_dict.values() for mv in v.get("mvnos", []) if mv.get("ut")
+    )
     ut_count = sum(1 for v in db_dict.values() if "ut_cfg" in v)
     conf_count = sum(1 for v in db_dict.values() if "conf_uri" in v)
     mtu_count = sum(1 for v in db_dict.values() if "sip_mtu" in v)
@@ -2337,7 +2384,7 @@ def write_carrier_db(db_dict: dict, output_path: str):
     print(
         f"Updated {output_path} ({base_count} MNOs + {mvno_count} MVNOs = {base_count + mvno_count} total "
         f"[Pixel uncertified subset: {pixel_base} MNOs + {pixel_mvno} MVNOs = {pixel_base + pixel_mvno}]; "
-        f"{evs_count} EVS, {ut_count} UT/BSF, {conf_count} Conf-URI, "
+        f"{evs_count} EVS, {ut_on_count} UT-enabled [{ut_count} custom UT/BSF], {conf_count} Conf-URI, "
         f"{mtu_count} custom SIP MTUs, {ua_count} custom IMS User-Agents, "
         f"{ims_cfg_count} SIP/IPsec/RTCP/Timer profiles, {iwlan_count} Iwlan/ePDG profiles)"
     )

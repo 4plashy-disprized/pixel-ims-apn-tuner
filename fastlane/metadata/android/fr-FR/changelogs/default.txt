@@ -1,2 +1,2 @@
-• Ajoute la carte « Test Internet (Captive Portal) » pour configurer les serveurs generate_204 avec des profils globaux (Google, Cloudflare, GrapheneOS) et Chine / OEM (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
-• Ajoute la mesure de latence moyenne HTTP/HTTPS « Tester (204) » sur plusieurs requêtes, la détection des surcouches NetworkStack et l'application/réinitialisation instantanées.
+• Ajout de l'export de diagnostic conforme au RGPD, de la vérification des mises à jour à la demande et du report pendant un appel actif.
+• Ajout des icônes 5G+ et 4G / 4G+, du mode d'appel Wi-Fi, du nom d'opérateur personnalisé restauré à la réinitialisation et des défauts UT / XCAP pilotés par les données.

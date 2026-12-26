@@ -94,11 +94,15 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 | **EVS audio codec (HD+ Voice)** | Configures per-carrier **3GPP EVS (`nb-swb` up to 32 kHz, `5.9–24.4 kbps`)** from Samsung S26 `imsprofile.json` and `ts32profileupdate.json` on **Pixel 6–10 (`ShannonImsService`)** and **Pixel 11 (`com.android.imsstack` / MediaTek M90)** with `AMR-WB` / `AMR-NB` fallback. Sets **SIP `UDP → TCP` MTU thresholds (`mss_size`, capped at `1200` bytes on VoWiFi)**, **RTP/RTCP and Call-Hold protection**, **SIP transport / IPsec / ciphers / GRUU** (Pixel 11), and **SIP timers (`T1`/`T2`/`T4`/`B`…`J`, `reg_expires`)**. Selected automatically for all `417` EVS profiles (`302` MNOs + `115` MVNOs). |
 | **ViLTE (4G/5G video calls)** | Enables native carrier video calls in the default Phone app when supported by the carrier. Configures 3GPP CVO video orientation (`urn:3gpp:video-orientation`) and periodic H.264 keyframes on Pixel 11+ (`com.android.imsstack`). |
 | **VoWiFi in roaming** | Enables Wi-Fi Calling on international roaming networks and unlocks roaming mode preferences in SIM settings. |
+| **Wi-Fi Calling mode** | Directly sets the active `ImsMmTelManager` Wi-Fi Calling preference (**Default**, **Prefer Wi-Fi**, **Prefer mobile network**, or **Wi-Fi only**) even when Android SIM settings hide the mode menu, and restores the previous mode on **Reset**. |
 | **Call settings over IMS (UT / XCAP)** | Enables Call Forwarding, Call Waiting, and Call Barring management over 4G, 5G, and Wi-Fi (`XCAP`) without switching to 2G or 3G. Configures carrier `XCAP` and `BSF` (GBA) servers, custom ports (`81`, `8080`, `443` TLS), 3-way conference URIs, and SMS over IMS. |
 | **USSD codes over IMS (3G fallback)** | Sets `carrier_ussd_method_int = USSD_OVER_IMS_PREFERRED (1)`. Sends USSD codes (`*100#`, etc.) over 4G, 5G, or VoWiFi (`3GPP USSI`), and switches automatically to 3G/2G CS when IMS is unavailable or returns `SIP 380`. Selected automatically based on carrier capability. |
 | **Backup calling over second SIM (Cross-SIM)** | Routes voice calls and SMS of a no-signal SIM card over the mobile data connection of the second SIM card on Dual-SIM devices. |
 | **LTE+ / 4G+ carrier aggregation and icon** | Removes the hidden Pixel bandwidth threshold so the status bar displays `LTE+` or `4G+` during Carrier Aggregation. Enables the Samsung Shannon RIL `LTE_CA_ENABLEMENT` (`12300`) node on Tensor Pixels (Pixel 6–10) if disabled. |
+| **4G / 4G+ icon (instead of LTE)** | Sets `show_4g_for_lte_data_icon_bool = true` so the status bar displays `4G` / `4G+` instead of `LTE` / `LTE+`. |
+| **5G+ (Sub-6 NR Advanced) icon** | Configures AOSP `NetworkTypeController` (`5g_icon_configuration_string`, Sub-6 `NgranBands`, `>= 40 MHz` pure NR bandwidth threshold, 5G SA icon support, PCO bypass, and `RRC_IDLE` ratcheting) so wideband Sub-6 TDD (`n41`/`n77`/`n78`/`n79`) and 5G NR Carrier Aggregation display `5G+` in both 5G NSA and 5G SA. |
 | **Unlock manual APN editing in Settings** | Enables manual APN creation and editing in Android SIM settings when locked by the carrier profile. |
+| **Carrier display name** | Sets a custom operator label (`carrier_name_override_bool` + `carrier_name_string`) in the status bar and lock screen—useful for MVNOs and travel eSIMs that display raw numeric PLMN codes. |
 
 #### Action Buttons and Global Options
 
@@ -110,6 +114,8 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 - **Disable Wireless debugging when idle** *(in **Options**, disabled by default)* — Sets `adb_wifi_enabled = 0` when you exit the app, after 60 seconds of inactivity, and after background auto-apply completes. Reduces battery usage and removes the persistent debugging notification. Requires **Always allow on this network** in Wireless debugging. On Android 12–17, Wireless debugging starts automatically when you tap **Apply** (`Standby — Wireless debugging stopped (starts automatically on Apply)`). On Android 18+, Android prevents automatic startup (`MANAGE_DEBUGGING`). The app still stops Wireless debugging through the ADB shell on exit and after background apply. Enable Wireless debugging manually before the next apply or after a restart.
 - **Internet Check (Captive Portal)** *(collapsible card)* — Configures global `captive_portal_http_url` and `captive_portal_https_url` (`generate_204`) endpoints in `Settings.Global` with Global presets (**Google**, **Cloudflare**, **GrapheneOS**), Mainland China / OEM presets (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), averaged multi-request **Test (204)** latency check, and `NetworkStack` overlay detection. Persists across restarts.
 - **Language** *(top-right button)* — Changes the application interface language among 15 supported locales.
+- **Diagnostics** *(button in the **Log** card)* — Collects an on-device troubleshooting report with automated health checks (competing IMS tools, disabled system packages, UI vs. effective `CarrierConfig` diff, `siminfo` / MMTel switches, 5G NR / EN-DC gating & live carrier bands/bandwidths, active PDN links, provisioned APNs, and sanitized IMS/IWLAN/radio events) for preview, clipboard copy, `.txt` export, or opening the GitHub Issue form in your browser (GDPR-compliant: zero automatic upload or URL telemetry; phone numbers, IMSI, ICCID, IMEI/EID, custom domains, IP, and cell IDs are redacted locally).
+- **Check for updates** *(footer button)* — Queries GitHub Releases over HTTPS strictly on tap (zero background network traffic) and opens the release page when a newer version is available.
 
 ---
 
@@ -153,7 +159,7 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 <details>
 <summary><b>5. Does this app affect Google Wallet, banking apps, or Android OTA updates?</b></summary>
 
-**No.** The app does not require Root or bootloader unlock, does not modify the `/system` partition, and makes zero external network connections (all ADB communication uses local loopback `127.0.0.1`). Google Play Integrity, Google Wallet, banking apps, and OTA system updates operate normally. After a monthly OTA update, open the app on Wi-Fi and tap **Apply**.
+**No.** The app does not require Root or bootloader unlock, does not modify the `/system` partition, and makes zero background external network connections (ADB communication uses local loopback `127.0.0.1`; external requests run only when you tap **Test (204)** or **Check for updates**). Google Play Integrity, Google Wallet, banking apps, and OTA system updates operate normally. After a monthly OTA update, open the app on Wi-Fi and tap **Apply**.
 </details>
 
 <details>

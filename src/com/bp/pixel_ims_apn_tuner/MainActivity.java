@@ -3,6 +3,8 @@ package com.bp.pixel_ims_apn_tuner;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -16,6 +18,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,6 +26,7 @@ import android.provider.Settings;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -41,6 +45,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -63,6 +68,10 @@ public class MainActivity extends Activity {
     private static final String STATE_DRAFT_CODE = "state_draft_code";
     private static final String STATE_LOG_TEXT   = "state_log_text";
     private static final String STATE_SCROLL_Y   = "state_scroll_y";
+    private static final String STATE_UPD_STATE  = "state_upd_state";
+    private static final String STATE_UPD_VER    = "state_upd_ver";
+    private static final String STATE_UPD_URL    = "state_upd_url";
+    private static final String STATE_UPD_ERR    = "state_upd_err";
 
     private static volatile MainActivity foregroundInstance = null;
 
@@ -87,8 +96,11 @@ public class MainActivity extends Activity {
     private LinearLayout adbBox;
     private LinearLayout simBox;
     private LinearLayout cpBox;
+    private LinearLayout footerBox;
     private TextView autoStopNoteView;
     private TextView logView;
+    private Button diagBtn;
+    private AlertDialog diagDialog;
     private Insets lastInsets = Insets.NONE;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -96,6 +108,8 @@ public class MainActivity extends Activity {
 
     private volatile boolean busy = false;
     private volatile boolean cpBusy = false;
+    private volatile boolean collectingDiag = false;
+    private volatile boolean checkingUpdate = false;
     private volatile boolean probing = false;
     private volatile boolean queryingIms = false;
     private boolean awaitingPermDialog = false;
@@ -109,6 +123,10 @@ public class MainActivity extends Activity {
     private String cpDraftPresetId = "";
     private String cpProbeText = null;
     private Boolean cpProbeOk = null;
+    private int updateState = UpdateChecker.STATE_NONE;
+    private String updateVersionLabel = "";
+    private String updateReleaseUrl = UpdateChecker.FALLBACK_RELEASE_URL;
+    private String updateErrorDetail = "";
     private int pendingRestoreScrollY = 0;
     private volatile boolean visible = false;
     private volatile boolean destroyed = false;
@@ -124,21 +142,21 @@ public class MainActivity extends Activity {
 
     private final Runnable idleSuspendRunnable = new Runnable() {
         @Override public void run() {
-            if (destroyed || !visible || busy || cpBusy || probing || queryingIms || !pollingSubs.isEmpty()) return;
+            if (destroyed || !visible || busy || cpBusy || collectingDiag || probing || queryingIms || !pollingSubs.isEmpty()) return;
             if (!Boolean.TRUE.equals(adbOk) || adbStandby) return;
             if (!Adb.canWakeWirelessDebugging(MainActivity.this)) return;
             if (!Config.prefs(MainActivity.this).getBoolean(Config.K_AUTO_STOP_ADB, false)) return;
             final Context app = getApplicationContext();
             new Thread(new Runnable() {
                 @Override public void run() {
-                    if (destroyed || !visible || busy || cpBusy || probing || queryingIms || !pollingSubs.isEmpty()) return;
+                    if (destroyed || !visible || busy || cpBusy || collectingDiag || probing || queryingIms || !pollingSubs.isEmpty()) return;
                     if (!Adb.canWakeWirelessDebugging(app)) return;
                     Adb.setKeepAlive(false);
                     final boolean suspended = Adb.suspendWirelessDebugging(app);
                     ui.post(new Runnable() {
                         @Override public void run() {
                             if (destroyed || !visible) return;
-                            if (busy || cpBusy || probing || queryingIms || !pollingSubs.isEmpty()) {
+                            if (busy || cpBusy || collectingDiag || probing || queryingIms || !pollingSubs.isEmpty()) {
                                 Adb.setKeepAlive(true);
                                 return;
                             }
@@ -201,6 +219,10 @@ public class MainActivity extends Activity {
             draftPairCode = b.getString(STATE_DRAFT_CODE, "");
             restoredLog = b.getString(STATE_LOG_TEXT, null);
             pendingRestoreScrollY = b.getInt(STATE_SCROLL_Y, 0);
+            updateState = b.getInt(STATE_UPD_STATE, UpdateChecker.STATE_NONE);
+            updateVersionLabel = b.getString(STATE_UPD_VER, "");
+            updateReleaseUrl = b.getString(STATE_UPD_URL, UpdateChecker.FALLBACK_RELEASE_URL);
+            updateErrorDetail = b.getString(STATE_UPD_ERR, "");
         }
 
         int winBg = windowBg();
@@ -282,11 +304,40 @@ public class MainActivity extends Activity {
         root.addView(optionsCard());
 
         LinearLayout logCard = card();
-        logCard.addView(text(getString(R.string.log_title), 12, true, muted()));
+        LinearLayout logHeader = new LinearLayout(this);
+        logHeader.setOrientation(LinearLayout.HORIZONTAL);
+        logHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView logTitle = text(getString(R.string.log_title), 12, true, muted());
+        logTitle.setPadding(0, 0, 0, 0);
+        LinearLayout.LayoutParams lpLogTitle = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lpLogTitle.setMarginEnd(dp(8));
+        logHeader.addView(logTitle, lpLogTitle);
+        diagBtn = subtleFooterButton(getString(R.string.diag_btn));
+        diagBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                collectDiagnosticsOnDemand();
+            }
+        });
+        logHeader.addView(diagBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams lpLogHeader = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpLogHeader.bottomMargin = dp(4);
+        logCard.addView(logHeader, lpLogHeader);
         logView = text(restoredLog != null ? restoredLog : "—", 12, false, muted());
         logView.setTypeface(Typeface.MONOSPACE);
         logCard.addView(logView);
         root.addView(logCard);
+
+        footerBox = new LinearLayout(this);
+        footerBox.setOrientation(LinearLayout.VERTICAL);
+        footerBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams lpFooter = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpFooter.topMargin = dp(14);
+        lpFooter.bottomMargin = dp(2);
+        root.addView(footerBox, lpFooter);
 
         List<String> startupPerms = new ArrayList<>();
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
@@ -322,7 +373,7 @@ public class MainActivity extends Activity {
 
     private void scheduleIdleSuspendIfNeeded() {
         ui.removeCallbacks(idleSuspendRunnable);
-        if (destroyed || !visible || busy || cpBusy || probing || queryingIms || !pollingSubs.isEmpty()) return;
+        if (destroyed || !visible || busy || cpBusy || collectingDiag || probing || queryingIms || !pollingSubs.isEmpty()) return;
         if (!Boolean.TRUE.equals(adbOk) || adbStandby) return;
         if (!Adb.canWakeWirelessDebugging(this)) return;
         if (Config.prefs(this).getBoolean(Config.K_AUTO_STOP_ADB, false)) {
@@ -421,6 +472,12 @@ public class MainActivity extends Activity {
         if (scrollView != null) {
             out.putInt(STATE_SCROLL_Y, scrollView.getScrollY());
         }
+        if (updateState != UpdateChecker.STATE_NONE) {
+            out.putInt(STATE_UPD_STATE, updateState);
+            out.putString(STATE_UPD_VER, updateVersionLabel);
+            out.putString(STATE_UPD_URL, updateReleaseUrl);
+            out.putString(STATE_UPD_ERR, updateErrorDetail);
+        }
     }
 
     @Override protected void onStop() {
@@ -442,7 +499,7 @@ public class MainActivity extends Activity {
                         // Wait for any in-flight ADB work (Apply/Reset/probe/query) to finish
                         // before turning off Wireless Debugging so a trailing call cannot re-wake it.
                         long deadline = android.os.SystemClock.elapsedRealtime() + 45_000L;
-                        while ((busy || cpBusy || probing || queryingIms) && !isActiveInForeground()
+                        while ((busy || cpBusy || collectingDiag || probing || queryingIms) && !isActiveInForeground()
                                 && android.os.SystemClock.elapsedRealtime() < deadline) {
                             try { Thread.sleep(200L); } catch (InterruptedException e) { return; }
                         }
@@ -476,6 +533,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         destroyed = true;
+        if (diagDialog != null) {
+            try { diagDialog.dismiss(); } catch (Throwable ignored) {}
+            diagDialog = null;
+        }
         if (foregroundInstance == this) {
             foregroundInstance = null;
         }
@@ -839,6 +900,7 @@ public class MainActivity extends Activity {
         adbBox.removeAllViews();
         adbBox.addView(adbCard());
         renderCaptivePortalBox();
+        renderFooterBox();
 
         simBox.removeAllViews();
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
@@ -951,80 +1013,34 @@ public class MainActivity extends Activity {
             }
         }
 
-        // 1. In CARRIER_DB: prefill APN/VoLTE/VoWiFi from CARRIER_DB, VoNR/5G SA from CarrierConfig; all editable.
-        // 2. Not in CARRIER_DB, certified in Google profile: lock all stock-enabled features (Main + Advanced),
-        //    disable S26 UA & APN, and allow applying surgical deltas only for missing capabilities.
-        // 3. Neither in CARRIER_DB nor in Google profile: GSMA Profile #4 / #6 fallback (VoLTE pre-checked,
-        //    optional standard 3GPP `ims` APN available as an opt-in without touching Internet APNs).
+        // All data-driven defaults, system-profile locks, and parent-gated effective values
+        // are resolved from a single canonical source (`Config.resolveSimDefaults`).
         final Config.Baseline baseRef = base;
-        final boolean defApn        = inDb;
-        final boolean defVolte      = inDb ? !"WIFI_ONLY".equals(dbEntry.ratMode) : (inGoogle ? base.volte : true);
-        final boolean defVowifi     = inDb
-                ? ("LTE_WIFI".equals(dbEntry.ratMode) || "WIFI_ONLY".equals(dbEntry.ratMode))
-                : base.vowifi;
-        final boolean defVonr       = nr5g && base.vonr;
-        final boolean defSa         = nr5g && base.sa;
+        final Config.SimDefaults sd = Config.resolveSimDefaults(this, p, subId, dbEntry, base);
+        final int[] curWfcMode   = new int[] { sd.rawWfcMode };
+        final String[] curVanity = new String[] { sd.vanityName };
 
-        final boolean disableApn     = inGoogle;
-        final boolean lockVolte      = inGoogle && base.volte;
-        final boolean lockVowifi     = inGoogle && base.vowifi;
-        final boolean lockVonr       = nr5g && inGoogle && base.vonr;
-        final boolean lockSa         = nr5g && inGoogle && base.sa;
-
-        final boolean valVolte      = lockVolte  ? true  : p.getBoolean(Config.keyVolte(subId), defVolte);
-        final boolean valVowifi     = lockVowifi ? true  : p.getBoolean(Config.keyVowifi(subId), defVowifi);
-        final boolean valVonr       = nr5g && (lockVonr ? true : p.getBoolean(Config.keyVonr(subId), defVonr));
-        final boolean valSa         = nr5g && (lockSa   ? true : p.getBoolean(Config.keySa(subId), defSa));
-        final boolean valApn        = disableApn ? false : p.getBoolean(Config.keyApn(subId), defApn);
-
-        final boolean disableS26Ua   = inGoogle || !aospCodec;
-        final boolean lockEvs        = aospCodec && inGoogle && base.evs;
-        final boolean lockVt         = inGoogle && base.vt;
-        final boolean lockWfcRoaming = inGoogle && base.vowifi && base.wfcRoaming;
-        final boolean lockUt         = inGoogle && base.ut;
-        final boolean lockUssdIms    = inGoogle && base.ussdIms;
-        final boolean lockCrossSim   = false;
-        final boolean lockLtePlus    = inGoogle && base.ltePlus;
-        final boolean lockAllowApn   = inGoogle && base.allowApn;
-
-        final boolean defS26Ua      = aospCodec && inDb && dbEntry.hasCustomUa;
-        final boolean defEvs        = aospCodec && (inDb ? dbEntry.evsEnabled : base.evs);
-        final boolean defVt         = base.vt;
-        final boolean defWfcRoaming = inGoogle ? (base.vowifi && base.wfcRoaming) : true;
-        final boolean defUt         = inGoogle ? base.ut : true;
-        final boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
-        final boolean defCrossSim   = false;
-        final boolean defLtePlus    = inGoogle ? base.ltePlus : true;
-        final boolean defAllowApn   = inGoogle ? base.allowApn : true;
-
-        final boolean valS26Ua      = disableS26Ua ? false : p.getBoolean(Config.keyS26Ua(subId), defS26Ua);
-        final boolean valEvs        = !aospCodec   ? false : (lockEvs ? true : p.getBoolean(Config.keyEvs(subId), defEvs));
-        final boolean valVt         = lockVt         ? true  : p.getBoolean(Config.keyVt(subId), defVt);
-        final boolean valWfcRoaming = lockWfcRoaming ? true  : p.getBoolean(Config.keyWfcRoaming(subId), defWfcRoaming);
-        final boolean valUt         = lockUt         ? true  : p.getBoolean(Config.keyUt(subId), defUt);
-        final boolean valUssdIms    = lockUssdIms    ? true  : p.getBoolean(Config.keyUssdIms(subId), defUssdIms);
-        final boolean valCrossSim   = lockCrossSim   ? true  : p.getBoolean(Config.keyCrossSim(subId), defCrossSim);
-        final boolean valLtePlus    = lockLtePlus    ? true  : p.getBoolean(Config.keyLtePlus(subId), defLtePlus);
-        final boolean valAllowApn   = lockAllowApn   ? true  : p.getBoolean(Config.keyAllowApn(subId), defAllowApn);
-
-        final CheckBox cbVolte  = simCheck(getString(R.string.opt_volte),  valVolte,  lockVolte,  false, Config.keyVolte(subId));
-        final CheckBox cbVowifi = simCheck(getString(R.string.opt_vowifi), valVowifi, lockVowifi, false, Config.keyVowifi(subId));
-        final CheckBox cbVonr   = simCheck(getString(R.string.opt_vonr),   valVonr,   lockVonr,   false, Config.keyVonr(subId));
-        final CheckBox cbSa     = simCheck(getString(R.string.opt_sa),     valSa,     lockSa,     false, Config.keySa(subId));
+        final CheckBox cbVolte  = simCheck(getString(R.string.opt_volte),  sd.valVolte,  sd.lockVolte,  false,         Config.keyVolte(subId));
+        final CheckBox cbVowifi = simCheck(getString(R.string.opt_vowifi), sd.valVowifi, sd.lockVowifi, false,         Config.keyVowifi(subId));
+        final CheckBox cbVonr   = simCheck(getString(R.string.opt_vonr),   sd.valVonr,   sd.lockVonr,   false,         Config.keyVonr(subId));
+        final CheckBox cbSa     = simCheck(getString(R.string.opt_sa),     sd.valSa,     sd.lockSa,     false,         Config.keySa(subId));
         final String apnLabel = (!inDb && !inGoogle)
                 ? getString(R.string.opt_apn_gsma)
                 : getString(R.string.opt_apn, CarrierDb.count(this));
-        final CheckBox cbApn    = simCheck(apnLabel, valApn, false, disableApn, Config.keyApn(subId));
+        final CheckBox cbApn    = simCheck(apnLabel, sd.valApn, false, sd.disableApn, Config.keyApn(subId));
 
-        final CheckBox cbS26Ua      = simCheck(getString(R.string.opt_s26_ua),      valS26Ua,      false,          disableS26Ua, Config.keyS26Ua(subId));
-        final CheckBox cbEvs        = simCheck(getString(R.string.opt_evs),         valEvs,        lockEvs,        false,        Config.keyEvs(subId));
-        final CheckBox cbVt         = simCheck(getString(R.string.opt_vt),          valVt,         lockVt,         false,        Config.keyVt(subId));
-        final CheckBox cbWfcRoaming = simCheck(getString(R.string.opt_wfc_roaming), valWfcRoaming, lockWfcRoaming, false,        Config.keyWfcRoaming(subId));
-        final CheckBox cbUt         = simCheck(getString(R.string.opt_ut),          valUt,         lockUt,         false,        Config.keyUt(subId));
-        final CheckBox cbUssdIms    = simCheck(getString(R.string.opt_ussd_ims),    valUssdIms,    lockUssdIms,    false,        Config.keyUssdIms(subId));
-        final CheckBox cbCrossSim   = simCheck(getString(R.string.opt_cross_sim),   valCrossSim,   lockCrossSim,   false,        Config.keyCrossSim(subId));
-        final CheckBox cbLtePlus    = simCheck(getString(R.string.opt_lte_plus),    valLtePlus,    lockLtePlus,    false,        Config.keyLtePlus(subId));
-        final CheckBox cbAllowApn   = simCheck(getString(R.string.opt_allow_apn),   valAllowApn,   lockAllowApn,   false,        Config.keyAllowApn(subId));
+        final boolean initialAny5g = sd.valSa || sd.valVonr;
+        final CheckBox cbS26Ua      = simCheck(getString(R.string.opt_s26_ua),      sd.valS26Ua,      false,             sd.disableS26Ua,  Config.keyS26Ua(subId));
+        final CheckBox cbEvs        = simCheck(getString(R.string.opt_evs),         sd.valEvs,        sd.lockEvs,        false,            Config.keyEvs(subId));
+        final CheckBox cbVt         = simCheck(getString(R.string.opt_vt),          sd.valVt,         sd.lockVt,         false,            Config.keyVt(subId));
+        final CheckBox cbWfcRoaming = simCheck(getString(R.string.opt_wfc_roaming), sd.effWfcRoaming, sd.lockWfcRoaming, !sd.valVowifi,    Config.keyWfcRoaming(subId));
+        final CheckBox cbUt         = simCheck(getString(R.string.opt_ut),          sd.valUt,         sd.lockUt,         false,            Config.keyUt(subId));
+        final CheckBox cbUssdIms    = simCheck(getString(R.string.opt_ussd_ims),    sd.valUssdIms,    sd.lockUssdIms,    false,            Config.keyUssdIms(subId));
+        final CheckBox cbCrossSim   = simCheck(getString(R.string.opt_cross_sim),   sd.effCrossSim,   sd.lockCrossSim,   !sd.valVowifi,    Config.keyCrossSim(subId));
+        final CheckBox cbLtePlus    = simCheck(getString(R.string.opt_lte_plus),    sd.valLtePlus,    sd.lockLtePlus,    false,            Config.keyLtePlus(subId));
+        final CheckBox cbNrPlus     = simCheck(getString(R.string.opt_nr_plus),     sd.effNrPlus,     sd.lockNrPlus,     !initialAny5g,    Config.keyNrPlus(subId));
+        final CheckBox cbShow4g     = simCheck(getString(R.string.opt_show_4g),     sd.valShow4g,     sd.lockShow4g,     false,            Config.keyShow4g(subId));
+        final CheckBox cbAllowApn   = simCheck(getString(R.string.opt_allow_apn),   sd.valAllowApn,   sd.lockAllowApn,   false,            Config.keyAllowApn(subId));
 
         c.addView(cbVolte);
         c.addView(cbVowifi);
@@ -1032,7 +1048,7 @@ public class MainActivity extends Activity {
         if (qtiLegacyIwlan) {
             qtiWfcNote = text(getString(R.string.qti_legacy_wfc_note), 11, false, muted());
             qtiWfcNote.setPadding(dp(8), 0, 0, dp(4));
-            qtiWfcNote.setVisibility(valVowifi ? View.VISIBLE : View.GONE);
+            qtiWfcNote.setVisibility(sd.valVowifi ? View.VISIBLE : View.GONE);
             c.addView(qtiWfcNote);
         } else {
             qtiWfcNote = null;
@@ -1055,17 +1071,33 @@ public class MainActivity extends Activity {
         advBody.setOrientation(LinearLayout.VERTICAL);
         advBody.setPadding(dp(8), 0, 0, dp(4));
         advBody.setVisibility(advOpen ? View.VISIBLE : View.GONE);
+        final Button wfcModeBtn = subtleFooterButton(wfcModeOptionLabel(curWfcMode[0]) + "  ▾");
+        wfcModeBtn.setMaxWidth(dp(188));
+        wfcModeBtn.setEnabled(!busy && sd.valVowifi);
+        final LinearLayout wfcModeRow = advInlinePickerRow(getString(R.string.wfc_mode_label), wfcModeBtn);
+
+        final Button vanityBtn = subtleFooterButton(formatVanityButtonLabel(curVanity[0]));
+        vanityBtn.setMaxWidth(dp(188));
+        vanityBtn.setEnabled(!busy);
+        final LinearLayout vanityRow = advInlinePickerRow(getString(R.string.vanity_name_label), vanityBtn);
+
         if (aospCodec) {
             advBody.addView(cbS26Ua);
             advBody.addView(cbEvs);
         }
         advBody.addView(cbVt);
         advBody.addView(cbWfcRoaming);
+        advBody.addView(wfcModeRow);
         advBody.addView(cbUt);
         advBody.addView(cbUssdIms);
         advBody.addView(cbCrossSim);
         advBody.addView(cbLtePlus);
+        advBody.addView(cbShow4g);
+        if (nr5g) {
+            advBody.addView(cbNrPlus);
+        }
         advBody.addView(cbAllowApn);
+        advBody.addView(vanityRow);
         c.addView(advBody);
 
         advHeader.setOnClickListener(new View.OnClickListener() {
@@ -1081,23 +1113,72 @@ public class MainActivity extends Activity {
         final Button applyBtn = rowActionButton(getString(R.string.btn_apply), true);
         final Button resetBtn = rowActionButton(getString(R.string.btn_reset), false);
 
-        CompoundButton.OnCheckedChangeListener onOptionChanged = new CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(CompoundButton v, boolean checked) {
-                if (v == cbVowifi && qtiWfcNote != null) {
-                    qtiWfcNote.setVisibility(checked ? View.VISIBLE : View.GONE);
-                }
-                if (!v.isPressed()) return;
-                String key = (String) v.getTag();
-                p.edit().putBoolean(key, checked).putBoolean(Config.keyEdited(subId), true).apply();
+        final Runnable refreshActionButtons = new Runnable() {
+            @Override public void run() {
+                boolean wfcOn = cbVowifi.isChecked();
+                boolean any5g = cbSa.isChecked() || cbVonr.isChecked();
+                Config.ExtraOpts curExtra = new Config.ExtraOpts(
+                        wfcOn ? curWfcMode[0] : Config.WFC_MODE_DEFAULT,
+                        curVanity[0],
+                        cbShow4g.isChecked());
                 boolean hasDelta = !inGoogle || Config.hasGoogleDelta(
                         cbVolte.isChecked(), cbVonr.isChecked(), cbSa.isChecked(),
-                        cbVowifi.isChecked(), cbWfcRoaming.isChecked(), cbVt.isChecked(),
-                        cbUt.isChecked(), cbUssdIms.isChecked(), cbCrossSim.isChecked(),
-                        cbAllowApn.isChecked(), cbLtePlus.isChecked(), baseRef);
+                        wfcOn, wfcOn && cbWfcRoaming.isChecked(), cbVt.isChecked(),
+                        cbUt.isChecked(), cbUssdIms.isChecked(), wfcOn && cbCrossSim.isChecked(),
+                        cbAllowApn.isChecked(), cbLtePlus.isChecked(),
+                        any5g && cbNrPlus.isChecked(),
+                        curExtra, baseRef);
                 applyBtn.setEnabled(isAdbUsable() && !busy && (hasOverrideOrApplied || hasDelta));
                 boolean canSystemReset = isAdbUsable() && (hasOverrideOrApplied || !inGoogle);
                 boolean canLocalReset = !hasOverrideOrApplied && p.getBoolean(Config.keyEdited(subId), false);
                 resetBtn.setEnabled(!busy && (canSystemReset || canLocalReset));
+            }
+        };
+
+        wfcModeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                pickWfcModeDialog(subId, curWfcMode, wfcModeBtn, p, refreshActionButtons);
+            }
+        });
+        vanityBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                editVanityNameDialog(subId, curVanity, vanityBtn, p, refreshActionButtons);
+            }
+        });
+
+        CompoundButton.OnCheckedChangeListener onOptionChanged = new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton v, boolean checked) {
+                if (v == cbVowifi) {
+                    if (qtiWfcNote != null) {
+                        qtiWfcNote.setVisibility(checked ? View.VISIBLE : View.GONE);
+                    }
+                    wfcModeBtn.setEnabled(!busy && checked);
+                    cbWfcRoaming.setEnabled(!sd.lockWfcRoaming && !busy && checked);
+                    cbCrossSim.setEnabled(!sd.lockCrossSim && !busy && checked);
+                    if (checked) {
+                        boolean roamVal = sd.lockWfcRoaming
+                                || p.getBoolean(Config.keyWfcRoaming(subId), !inGoogle || baseRef.wfcRoaming);
+                        cbWfcRoaming.setChecked(roamVal);
+                        cbCrossSim.setChecked(p.getBoolean(Config.keyCrossSim(subId), false));
+                    } else {
+                        cbWfcRoaming.setChecked(false);
+                        cbCrossSim.setChecked(false);
+                    }
+                } else if (v == cbSa || v == cbVonr) {
+                    boolean any5g = cbSa.isChecked() || cbVonr.isChecked();
+                    cbNrPlus.setEnabled(!sd.lockNrPlus && !busy && any5g);
+                    if (any5g) {
+                        boolean nrPlusVal = sd.lockNrPlus
+                                || p.getBoolean(Config.keyNrPlus(subId), !inGoogle || baseRef.nrPlus);
+                        cbNrPlus.setChecked(nrPlusVal);
+                    } else {
+                        cbNrPlus.setChecked(false);
+                    }
+                }
+                if (!v.isPressed()) return;
+                String key = (String) v.getTag();
+                p.edit().putBoolean(key, checked).putBoolean(Config.keyEdited(subId), true).apply();
+                refreshActionButtons.run();
             }
         };
         cbVolte.setOnCheckedChangeListener(onOptionChanged);
@@ -1113,6 +1194,8 @@ public class MainActivity extends Activity {
         cbUssdIms.setOnCheckedChangeListener(onOptionChanged);
         cbCrossSim.setOnCheckedChangeListener(onOptionChanged);
         cbLtePlus.setOnCheckedChangeListener(onOptionChanged);
+        cbNrPlus.setOnCheckedChangeListener(onOptionChanged);
+        cbShow4g.setOnCheckedChangeListener(onOptionChanged);
         cbAllowApn.setOnCheckedChangeListener(onOptionChanged);
 
         float btnTextPx = TypedValue.applyDimension(
@@ -1122,26 +1205,40 @@ public class MainActivity extends Activity {
         actions.setPadding(0, dp(10), 0, 0);
 
         boolean initialHasDelta = !inGoogle || Config.hasGoogleDelta(
-                valVolte, valVonr, valSa, valVowifi, valWfcRoaming, valVt,
-                valUt, valUssdIms, valCrossSim, valAllowApn, valLtePlus, base);
+                sd.valVolte, sd.valVonr, sd.valSa, sd.valVowifi, sd.effWfcRoaming, sd.valVt,
+                sd.valUt, sd.valUssdIms, sd.effCrossSim, sd.valAllowApn, sd.valLtePlus,
+                sd.effNrPlus, sd.effExtra, base);
         applyBtn.setEnabled(isAdbUsable() && !busy && (hasOverrideOrApplied || initialHasDelta));
         applyBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                boolean wfcOn = cbVowifi.isChecked();
+                boolean any5g = cbSa.isChecked() || cbVonr.isChecked();
                 SharedPreferences.Editor ed = p.edit()
-                        .putBoolean(Config.keyVolte(subId),      cbVolte.isChecked())
-                        .putBoolean(Config.keyVowifi(subId),     cbVowifi.isChecked())
-                        .putBoolean(Config.keyVonr(subId),       cbVonr.isChecked())
-                        .putBoolean(Config.keySa(subId),         cbSa.isChecked())
-                        .putBoolean(Config.keyS26Ua(subId),      cbS26Ua.isChecked())
-                        .putBoolean(Config.keyEvs(subId),        cbEvs.isChecked())
-                        .putBoolean(Config.keyVt(subId),         cbVt.isChecked())
-                        .putBoolean(Config.keyWfcRoaming(subId), cbWfcRoaming.isChecked())
-                        .putBoolean(Config.keyUt(subId),         cbUt.isChecked())
-                        .putBoolean(Config.keyUssdIms(subId),    cbUssdIms.isChecked())
-                        .putBoolean(Config.keyCrossSim(subId),   cbCrossSim.isChecked())
-                        .putBoolean(Config.keyLtePlus(subId),    cbLtePlus.isChecked())
-                        .putBoolean(Config.keyAllowApn(subId),   cbAllowApn.isChecked());
-                if (disableApn) {
+                        .putBoolean(Config.keyVolte(subId),     cbVolte.isChecked())
+                        .putBoolean(Config.keyVowifi(subId),    wfcOn)
+                        .putBoolean(Config.keyVonr(subId),      cbVonr.isChecked())
+                        .putBoolean(Config.keySa(subId),        cbSa.isChecked())
+                        .putBoolean(Config.keyS26Ua(subId),     cbS26Ua.isChecked())
+                        .putBoolean(Config.keyEvs(subId),       cbEvs.isChecked())
+                        .putBoolean(Config.keyVt(subId),        cbVt.isChecked())
+                        .putBoolean(Config.keyUt(subId),        cbUt.isChecked())
+                        .putBoolean(Config.keyUssdIms(subId),   cbUssdIms.isChecked())
+                        .putBoolean(Config.keyLtePlus(subId),   cbLtePlus.isChecked())
+                        .putBoolean(Config.keyShow4g(subId),    cbShow4g.isChecked())
+                        .putBoolean(Config.keyAllowApn(subId),  cbAllowApn.isChecked());
+                if (wfcOn) {
+                    ed.putBoolean(Config.keyWfcRoaming(subId), cbWfcRoaming.isChecked())
+                      .putBoolean(Config.keyCrossSim(subId),   cbCrossSim.isChecked());
+                } else {
+                    ed.remove(Config.keyWfcRoaming(subId))
+                      .remove(Config.keyCrossSim(subId));
+                }
+                if (any5g) {
+                    ed.putBoolean(Config.keyNrPlus(subId), cbNrPlus.isChecked());
+                } else {
+                    ed.remove(Config.keyNrPlus(subId));
+                }
+                if (sd.disableApn) {
                     ed.remove(Config.keyApn(subId));
                 } else {
                     ed.putBoolean(Config.keyApn(subId), cbApn.isChecked());
@@ -1177,6 +1274,136 @@ public class MainActivity extends Activity {
         c.addView(actions, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return c;
+    }
+
+    private LinearLayout advInlinePickerRow(String labelText, Button actionBtn) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(6), dp(3), 0, dp(3));
+        TextView lbl = text(labelText, 13, false, primaryText());
+        lbl.setPadding(0, 0, 0, 0);
+        LinearLayout.LayoutParams lpLbl = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lpLbl.setMarginEnd(dp(8));
+        row.addView(lbl, lpLbl);
+        row.addView(actionBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    private String wfcModeOptionLabel(int mode) {
+        switch (mode) {
+            case Config.WFC_MODE_WIFI_PREF: return getString(R.string.wfc_mode_wifi_pref);
+            case Config.WFC_MODE_CELL_PREF: return getString(R.string.wfc_mode_cell_pref);
+            case Config.WFC_MODE_WIFI_ONLY: return getString(R.string.wfc_mode_wifi_only);
+            default:                        return getString(R.string.wfc_mode_default);
+        }
+    }
+
+    private String formatVanityButtonLabel(String vanity) {
+        String clean = Config.sanitizeVanityName(vanity);
+        return (clean.isEmpty() ? getString(R.string.vanity_name_default) : clean) + "  ✎";
+    }
+
+    private void pickWfcModeDialog(final int subId, final int[] curWfcMode,
+                                   final Button wfcModeBtn, final SharedPreferences p,
+                                   final Runnable onUpdated) {
+        final int[] values = new int[] {
+                Config.WFC_MODE_DEFAULT,
+                Config.WFC_MODE_WIFI_PREF,
+                Config.WFC_MODE_CELL_PREF,
+                Config.WFC_MODE_WIFI_ONLY
+        };
+        final CharSequence[] labels = new CharSequence[] {
+                getString(R.string.wfc_mode_default),
+                getString(R.string.wfc_mode_wifi_pref),
+                getString(R.string.wfc_mode_cell_pref),
+                getString(R.string.wfc_mode_wifi_only)
+        };
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == curWfcMode[0]) {
+                checked = i;
+                break;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.wfc_mode_label)
+                .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        int chosen = (which >= 0 && which < values.length)
+                                ? values[which] : Config.WFC_MODE_DEFAULT;
+                        curWfcMode[0] = chosen;
+                        SharedPreferences.Editor ed = p.edit().putBoolean(Config.keyEdited(subId), true);
+                        if (chosen == Config.WFC_MODE_DEFAULT) {
+                            ed.remove(Config.keyWfcMode(subId));
+                        } else {
+                            ed.putInt(Config.keyWfcMode(subId), chosen);
+                        }
+                        ed.apply();
+                        wfcModeBtn.setText(wfcModeOptionLabel(chosen) + "  ▾");
+                        onUpdated.run();
+                        d.dismiss();
+                    }
+                })
+                .setNegativeButton(R.string.diag_close, null)
+                .show();
+    }
+
+    private void editVanityNameDialog(final int subId, final String[] curVanity,
+                                      final Button vanityBtn, final SharedPreferences p,
+                                      final Runnable onUpdated) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(10), dp(20), dp(4));
+
+        TextView hint = text(getString(R.string.vanity_name_hint), 12, false, muted());
+        hint.setPadding(0, 0, 0, dp(8));
+        box.addView(hint);
+
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(Config.VANITY_NAME_MAX_LEN) });
+        input.setHint(R.string.vanity_name_default);
+        input.setText(curVanity[0]);
+        input.setSelection(input.getText().length());
+        box.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.vanity_name_label)
+                .setView(box)
+                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        String val = Config.sanitizeVanityName(
+                                input.getText() != null ? input.getText().toString() : "");
+                        curVanity[0] = val;
+                        SharedPreferences.Editor ed = p.edit().putBoolean(Config.keyEdited(subId), true);
+                        if (val.isEmpty()) {
+                            ed.remove(Config.keyVanityName(subId));
+                        } else {
+                            ed.putString(Config.keyVanityName(subId), val);
+                        }
+                        ed.apply();
+                        vanityBtn.setText(formatVanityButtonLabel(val));
+                        onUpdated.run();
+                    }
+                })
+                .setNeutralButton(R.string.vanity_name_default, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        curVanity[0] = "";
+                        p.edit()
+                                .remove(Config.keyVanityName(subId))
+                                .putBoolean(Config.keyEdited(subId), true)
+                                .apply();
+                        vanityBtn.setText(formatVanityButtonLabel(""));
+                        onUpdated.run();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private CheckBox simCheck(String label, boolean checked, boolean lockedBySystem,
@@ -1835,83 +2062,44 @@ public class MainActivity extends Activity {
         String plmn = CarrierDb.resolvePlmn(this, si);
         CarrierDb.Entry dbEntry = CarrierDb.lookup(this, subId, plmn);
         Config.Baseline base = Config.readBaseline(this, subId);
-        boolean nr5g = Config.supports5gNr(this);
-        boolean aospCodec = Config.detectImsStack(this).supportsAospCodecAndSipConfig();
-
-        boolean inDb = dbEntry != null;
-        boolean inGoogle = Config.isGoogleCertifiedSim(this, dbEntry, base);
-
-        boolean defApn    = inDb;
-        boolean defVolte  = inDb ? !"WIFI_ONLY".equals(dbEntry.ratMode) : (inGoogle ? base.volte : true);
-        boolean defVowifi = inDb
-                ? ("LTE_WIFI".equals(dbEntry.ratMode) || "WIFI_ONLY".equals(dbEntry.ratMode))
-                : base.vowifi;
-        boolean defVonr   = nr5g && base.vonr;
-        boolean defSa     = nr5g && base.sa;
-
-        boolean disableApn     = inGoogle;
-        boolean lockVolte      = inGoogle && base.volte;
-        boolean lockVowifi     = inGoogle && base.vowifi;
-        boolean lockVonr       = nr5g && inGoogle && base.vonr;
-        boolean lockSa         = nr5g && inGoogle && base.sa;
-        boolean disableS26Ua   = inGoogle || !aospCodec;
-        boolean lockEvs        = aospCodec && inGoogle && base.evs;
-        boolean lockVt         = inGoogle && base.vt;
-        boolean lockWfcRoaming = inGoogle && base.vowifi && base.wfcRoaming;
-        boolean lockUt         = inGoogle && base.ut;
-        boolean lockUssdIms    = inGoogle && base.ussdIms;
-        boolean lockCrossSim   = false;
-        boolean lockLtePlus    = inGoogle && base.ltePlus;
-        boolean lockAllowApn   = inGoogle && base.allowApn;
-
-        boolean defS26Ua      = aospCodec && inDb && dbEntry.hasCustomUa;
-        boolean defEvs        = aospCodec && (inDb ? dbEntry.evsEnabled : base.evs);
-        boolean defVt         = base.vt;
-        boolean defWfcRoaming = inGoogle ? (base.vowifi && base.wfcRoaming) : true;
-        boolean defUt         = inGoogle ? base.ut : true;
-        boolean defUssdIms    = inDb ? dbEntry.ussi : base.ussdIms;
-        boolean defCrossSim   = false;
-        boolean defLtePlus    = inGoogle ? base.ltePlus : true;
-        boolean defAllowApn   = inGoogle ? base.allowApn : true;
-
-        boolean valVolte      = lockVolte      ? true  : p.getBoolean(Config.keyVolte(subId), defVolte);
-        boolean valVowifi     = lockVowifi     ? true  : p.getBoolean(Config.keyVowifi(subId), defVowifi);
-        boolean valVonr       = nr5g && (lockVonr ? true : p.getBoolean(Config.keyVonr(subId), defVonr));
-        boolean valSa         = nr5g && (lockSa   ? true : p.getBoolean(Config.keySa(subId), defSa));
-        boolean valS26Ua      = disableS26Ua ? false : p.getBoolean(Config.keyS26Ua(subId), defS26Ua);
-        boolean valEvs        = !aospCodec   ? false : (lockEvs ? true : p.getBoolean(Config.keyEvs(subId), defEvs));
-        boolean valVt         = lockVt         ? true  : p.getBoolean(Config.keyVt(subId), defVt);
-        boolean valWfcRoaming = lockWfcRoaming ? true  : p.getBoolean(Config.keyWfcRoaming(subId), defWfcRoaming);
-        boolean valUt         = lockUt         ? true  : p.getBoolean(Config.keyUt(subId), defUt);
-        boolean valUssdIms    = lockUssdIms    ? true  : p.getBoolean(Config.keyUssdIms(subId), defUssdIms);
-        boolean valCrossSim   = lockCrossSim   ? true  : p.getBoolean(Config.keyCrossSim(subId), defCrossSim);
-        boolean valLtePlus    = lockLtePlus    ? true  : p.getBoolean(Config.keyLtePlus(subId), defLtePlus);
-        boolean valAllowApn   = lockAllowApn   ? true  : p.getBoolean(Config.keyAllowApn(subId), defAllowApn);
+        Config.SimDefaults sd = Config.resolveSimDefaults(this, p, subId, dbEntry, base);
 
         SharedPreferences.Editor ed = p.edit()
-                .putBoolean(Config.keyVolte(subId),      valVolte)
-                .putBoolean(Config.keyVowifi(subId),     valVowifi)
-                .putBoolean(Config.keyVonr(subId),       valVonr)
-                .putBoolean(Config.keySa(subId),         valSa)
-                .putBoolean(Config.keyS26Ua(subId),      valS26Ua)
-                .putBoolean(Config.keyEvs(subId),        valEvs)
-                .putBoolean(Config.keyVt(subId),         valVt)
-                .putBoolean(Config.keyWfcRoaming(subId), valWfcRoaming)
-                .putBoolean(Config.keyUt(subId),         valUt)
-                .putBoolean(Config.keyUssdIms(subId),    valUssdIms)
-                .putBoolean(Config.keyCrossSim(subId),   valCrossSim)
-                .putBoolean(Config.keyLtePlus(subId),    valLtePlus)
-                .putBoolean(Config.keyAllowApn(subId),   valAllowApn);
-        if (disableApn) {
+                .putBoolean(Config.keyVolte(subId),    sd.valVolte)
+                .putBoolean(Config.keyVowifi(subId),   sd.valVowifi)
+                .putBoolean(Config.keyVonr(subId),     sd.valVonr)
+                .putBoolean(Config.keySa(subId),       sd.valSa)
+                .putBoolean(Config.keyS26Ua(subId),    sd.valS26Ua)
+                .putBoolean(Config.keyEvs(subId),      sd.valEvs)
+                .putBoolean(Config.keyVt(subId),       sd.valVt)
+                .putBoolean(Config.keyUt(subId),       sd.valUt)
+                .putBoolean(Config.keyUssdIms(subId),  sd.valUssdIms)
+                .putBoolean(Config.keyLtePlus(subId),  sd.valLtePlus)
+                .putBoolean(Config.keyShow4g(subId),   sd.valShow4g)
+                .putBoolean(Config.keyAllowApn(subId), sd.valAllowApn);
+        if (sd.valVowifi) {
+            ed.putBoolean(Config.keyWfcRoaming(subId), sd.effWfcRoaming)
+              .putBoolean(Config.keyCrossSim(subId),   sd.effCrossSim);
+        } else {
+            ed.remove(Config.keyWfcRoaming(subId))
+              .remove(Config.keyCrossSim(subId));
+        }
+        if (sd.valSa || sd.valVonr) {
+            ed.putBoolean(Config.keyNrPlus(subId), sd.effNrPlus);
+        } else {
+            ed.remove(Config.keyNrPlus(subId));
+        }
+        if (sd.disableApn) {
             ed.remove(Config.keyApn(subId));
         } else {
-            ed.putBoolean(Config.keyApn(subId), p.getBoolean(Config.keyApn(subId), defApn));
+            ed.putBoolean(Config.keyApn(subId), sd.valApn);
         }
         ed.apply();
 
-        boolean hasDelta = !inGoogle || Config.hasGoogleDelta(
-                valVolte, valVonr, valSa, valVowifi, valWfcRoaming, valVt,
-                valUt, valUssdIms, valCrossSim, valAllowApn, valLtePlus, base);
+        boolean hasDelta = !sd.inGoogle || Config.hasGoogleDelta(
+                sd.valVolte, sd.valVonr, sd.valSa, sd.valVowifi, sd.effWfcRoaming, sd.valVt,
+                sd.valUt, sd.valUssdIms, sd.effCrossSim, sd.valAllowApn, sd.valLtePlus,
+                sd.effNrPlus, sd.effExtra, base);
         return hasDelta || base.hasOverride || p.getBoolean(Config.keyOn(subId), false);
     }
 
@@ -2031,6 +2219,366 @@ public class MainActivity extends Activity {
     }
 
     private void log(String s) { if (logView != null) logView.setText(s); }
+
+    // ---------------- Footer Update Check ----------------
+
+    private void renderFooterBox() {
+        if (footerBox == null) return;
+        footerBox.removeAllViews();
+
+        if (!checkingUpdate && updateState != UpdateChecker.STATE_NONE) {
+            if (updateState == UpdateChecker.STATE_UPDATE_AVAILABLE) {
+                TextView status = text("\u25CF  " + getString(R.string.update_available, updateVersionLabel),
+                        13, true, accentFill());
+                status.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams lpSt = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lpSt.bottomMargin = dp(6);
+                footerBox.addView(status, lpSt);
+
+                Button dlBtn = pillButton(getString(R.string.update_open_release, updateVersionLabel), true, true);
+                dlBtn.setSingleLine(true);
+                dlBtn.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        openReleaseUrl(updateReleaseUrl);
+                    }
+                });
+                footerBox.addView(dlBtn, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                return;
+            }
+
+            String label;
+            Integer color;
+            if (updateState == UpdateChecker.STATE_UP_TO_DATE) {
+                label = "\u2713  " + getString(R.string.update_up_to_date, updateVersionLabel);
+                color = accentOk();
+            } else {
+                label = "\u26A0  " + getString(R.string.update_check_failed, updateErrorDetail);
+                color = accentWarn();
+            }
+            TextView status = text(label, 12, false, color);
+            status.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams lpSt = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lpSt.bottomMargin = dp(6);
+            footerBox.addView(status, lpSt);
+        }
+
+        Button checkBtn = subtleFooterButton(getString(
+                checkingUpdate ? R.string.update_checking : R.string.update_btn_check));
+        checkBtn.setEnabled(!checkingUpdate);
+        checkBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                checkUpdatesOnDemand();
+            }
+        });
+        footerBox.addView(checkBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void collectDiagnosticsOnDemand() {
+        if (collectingDiag) return;
+        collectingDiag = true;
+        cancelIdleSuspend();
+        if (diagBtn != null) {
+            diagBtn.setEnabled(false);
+            diagBtn.setText(getString(R.string.diag_collecting));
+        }
+        final String prevLog = logView != null && logView.getText() != null
+                ? logView.getText().toString() : "";
+        log(getString(R.string.diag_collecting));
+
+        boolean adbWifiOn = false;
+        try {
+            adbWifiOn = Settings.Global.getInt(getContentResolver(), "adb_wifi_enabled", 0) == 1;
+        } catch (Throwable ignored) {}
+        final boolean tryAdb = isAdbUsable()
+                || (Adb.isPaired(this) && (adbWifiOn || Adb.canWakeWirelessDebugging(this)));
+        if (tryAdb) {
+            Adb.setKeepAlive(true);
+        }
+
+        final Context appCtx = getApplicationContext();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final DiagnosticsCollector.Report rep =
+                        DiagnosticsCollector.collect(appCtx, tryAdb, prevLog);
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        collectingDiag = false;
+                        if (destroyed) return;
+                        if (diagBtn != null) {
+                            diagBtn.setEnabled(true);
+                            diagBtn.setText(getString(R.string.diag_btn));
+                        }
+                        if (rep.privilegedReadback && adbStandby) {
+                            adbStandby = false;
+                            adbOk = true;
+                            render();
+                        }
+                        log(getString(R.string.diag_ready, rep.failCount, rep.warnCount));
+                        scheduleIdleSuspendIfNeeded();
+                        showDiagnosticsDialog(rep);
+                    }
+                });
+            }
+        }, "diag-collect").start();
+    }
+
+    private void showDiagnosticsDialog(final DiagnosticsCollector.Report rep) {
+        if (destroyed || rep == null) return;
+        if (diagDialog != null) {
+            try { diagDialog.dismiss(); } catch (Throwable ignored) {}
+            diagDialog = null;
+        }
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(10), dp(20), dp(4));
+
+        TextView note = text(getString(R.string.diag_privacy_note), 11, false, muted());
+        note.setPadding(0, 0, 0, dp(8));
+        box.addView(note);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(true);
+        GradientDrawable codeBg = new GradientDrawable();
+        codeBg.setCornerRadius(dp(12));
+        codeBg.setColor(night() ? 0xFF13151B : 0xFFF3F4F8);
+        codeBg.setStroke(Math.max(1, dp(1)), cardStroke());
+        sv.setBackground(codeBg);
+
+        TextView body = new TextView(this);
+        body.setText(rep.text);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        body.setTypeface(Typeface.MONOSPACE);
+        body.setTextColor(primaryText());
+        body.setTextIsSelectable(true);
+        body.setPadding(dp(12), dp(10), dp(12), dp(10));
+        sv.addView(body, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int maxH = Math.max(dp(200), (int) (getResources().getDisplayMetrics().heightPixels * 0.46f));
+        LinearLayout.LayoutParams lpSv = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, maxH);
+        box.addView(sv, lpSv);
+
+        LinearLayout ghBox = new LinearLayout(this);
+        ghBox.setOrientation(LinearLayout.VERTICAL);
+        ghBox.setGravity(Gravity.START);
+        LinearLayout.LayoutParams lpGhBox = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpGhBox.topMargin = dp(10);
+
+        Button ghBtn = subtleFooterButton(getString(R.string.diag_report_github));
+        ghBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                openGitHubDiagnosticsIssue(rep.text);
+            }
+        });
+        ghBox.addView(ghBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView ghNote = text(getString(R.string.diag_github_gdpr_note), 10, false, muted());
+        ghNote.setPadding(0, dp(4), 0, 0);
+        ghBox.addView(ghNote);
+        box.addView(ghBox, lpGhBox);
+
+        final AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle(R.string.diag_dialog_title)
+                .setView(box)
+                .setPositiveButton(R.string.diag_share, null)
+                .setNeutralButton(R.string.diag_copy, null)
+                .setNegativeButton(R.string.diag_close, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        d.dismiss();
+                    }
+                })
+                .create();
+        diagDialog = dlg;
+        dlg.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface d) {
+                if (diagDialog == dlg) diagDialog = null;
+            }
+        });
+        dlg.show();
+
+        Button shareBtn = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (shareBtn != null) {
+            shareBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    shareDiagnosticsReport(rep);
+                }
+            });
+        }
+        Button copyBtn = dlg.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (copyBtn != null) {
+            copyBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    copyDiagnosticsReport(rep.text);
+                }
+            });
+        }
+    }
+
+    private void copyDiagnosticsReport(String reportText) {
+        try {
+            ClipboardManager cm = getSystemService(ClipboardManager.class);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("Pixel IMS Diagnostics", reportText));
+                log("✓ " + getString(R.string.diag_copied));
+                Toast.makeText(this, R.string.diag_copied, Toast.LENGTH_SHORT).show();
+            }
+        } catch (Throwable t) {
+            String m = t.getMessage();
+            log(getString(R.string.result_fail,
+                    (m == null || m.isEmpty()) ? t.getClass().getSimpleName() : m));
+        }
+    }
+
+    private void openGitHubDiagnosticsIssue(String reportText) {
+        try {
+            ClipboardManager cm = getSystemService(ClipboardManager.class);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("Pixel IMS Diagnostics", reportText));
+            }
+            log("✓ " + getString(R.string.diag_github_toast));
+            Toast.makeText(this, R.string.diag_github_toast, Toast.LENGTH_LONG).show();
+            // Open static template URL only — never pass device/SIM data in URL query parameters (GDPR Art. 25)
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(DiagnosticsCollector.GITHUB_ISSUE_URL));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            externalFlowActive = true;
+            startActivity(i);
+        } catch (Throwable t) {
+            String m = t.getMessage();
+            log(getString(R.string.result_fail,
+                    (m == null || m.isEmpty()) ? t.getClass().getSimpleName() : m));
+        }
+    }
+
+    private void shareDiagnosticsReport(DiagnosticsCollector.Report rep) {
+        try {
+            Uri uri = DiagFileProvider.writeReport(this, rep.suggestedFileName, rep.text);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, rep.suggestedFileName);
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.setClipData(ClipData.newRawUri(rep.suggestedFileName, uri));
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(send, getString(R.string.diag_share));
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            externalFlowActive = true;
+            startActivity(chooser);
+        } catch (Throwable t) {
+            // Fallback to plain-text EXTRA_TEXT share if file URI sharing fails on any exotic ROM
+            try {
+                Intent fallback = new Intent(Intent.ACTION_SEND);
+                fallback.setType("text/plain");
+                fallback.putExtra(Intent.EXTRA_SUBJECT, rep.suggestedFileName);
+                fallback.putExtra(Intent.EXTRA_TEXT, rep.text);
+                externalFlowActive = true;
+                startActivity(Intent.createChooser(fallback, getString(R.string.diag_share)));
+            } catch (Throwable t2) {
+                String m = t2.getMessage();
+                log(getString(R.string.result_fail,
+                        (m == null || m.isEmpty()) ? t2.getClass().getSimpleName() : m));
+            }
+        }
+    }
+
+    private void checkUpdatesOnDemand() {
+        if (checkingUpdate) return;
+        checkingUpdate = true;
+        renderFooterBox();
+        final String curVer = appVersionLabel();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final UpdateChecker.Result res = UpdateChecker.checkLatest(curVer);
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        checkingUpdate = false;
+                        if (destroyed) return;
+                        updateState = res.state;
+                        updateVersionLabel = res.versionLabel;
+                        updateReleaseUrl = res.releaseUrl;
+                        updateErrorDetail = res.errorDetail;
+                        renderFooterBox();
+                        if (scrollView != null && root != null) {
+                            scrollView.post(new Runnable() {
+                                @Override public void run() {
+                                    if (scrollView != null && root != null) {
+                                        scrollView.smoothScrollTo(0, root.getBottom());
+                                    }
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+        }, "update-check").start();
+    }
+
+    private void openReleaseUrl(String rawUrl) {
+        String target = UpdateChecker.sanitizeReleaseUrl(rawUrl);
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(target));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            String m = t.getMessage();
+            log(getString(R.string.result_fail,
+                    (m == null || m.isEmpty()) ? t.getClass().getSimpleName() : m));
+        }
+    }
+
+    private Button subtleFooterButton(String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setSingleLine(true);
+        b.setEllipsize(TextUtils.TruncateAt.END);
+        b.setStateListAnimator(null);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+
+        int fg = muted();
+        int disFg = withAlpha(primaryText(), night() ? 0x50 : 0x58);
+        int stroke = cardStroke();
+
+        GradientDrawable activeShape = new GradientDrawable();
+        activeShape.setCornerRadius(dp(999));
+        activeShape.setColor(Color.TRANSPARENT);
+        activeShape.setStroke(Math.max(1, dp(1)), stroke);
+
+        GradientDrawable maskShape = new GradientDrawable();
+        maskShape.setCornerRadius(dp(999));
+        maskShape.setColor(Color.WHITE);
+
+        RippleDrawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(withAlpha(primaryText(), 0x18)), activeShape, maskShape);
+
+        GradientDrawable disabledShape = new GradientDrawable();
+        disabledShape.setCornerRadius(dp(999));
+        disabledShape.setColor(Color.TRANSPARENT);
+        disabledShape.setStroke(Math.max(1, dp(1)), withAlpha(stroke, 0x80));
+
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[] { android.R.attr.state_enabled }, ripple);
+        bg.addState(new int[] {}, disabledShape);
+        b.setBackground(bg);
+
+        b.setTextColor(new ColorStateList(
+                new int[][] { new int[] { android.R.attr.state_enabled }, new int[] {} },
+                new int[] { fg, disFg }));
+
+        b.setPadding(dp(14), dp(7), dp(14), dp(7));
+        return b;
+    }
 
     // ---------------- Language ----------------
 

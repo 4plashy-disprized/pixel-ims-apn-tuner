@@ -1,2 +1,2 @@
-• Añade la tarjeta «Comprobación de Internet (Captive Portal)» para configurar servidores generate_204 con ajustes globales (Google, Cloudflare, GrapheneOS) y de China / OEM (Samsung, Xiaomi, Huawei, vivo, OPPO / OnePlus, V2EX).
-• Añade prueba de latencia media HTTP/HTTPS «Probar (204)» en múltiples solicitudes, detección de superposiciones NetworkStack y aplicación/restablecimiento instantáneos.
+• Añadida exportación de diagnóstico conforme al RGPD, comprobador de actualizaciones bajo demanda y aplazamiento durante llamadas activas.
+• Añadidos iconos 5G+ y 4G / 4G+, selector de modo VoWiFi, nombre de operador personalizado con restauración al restablecer y valores UT / XCAP basados en datos.

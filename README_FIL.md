@@ -98,6 +98,10 @@ Inaayos ng **Pixel IMS & APN Tuner** ang mga limitasyong ito sa isang standalone
 | **Mga USSD code sa IMS (3G fallback)** | Nagpapadala ng USSD code sa 4G, 5G, at VoWiFi (`USSD_OVER_IMS_PREFERRED`) na may awtomatikong 3G/2G fallback kapag walang IMS. |
 | **Backup na tawag gamit ang pangalawang SIM (Cross-SIM)** | Sa Dual-SIM device, ipinapadaan ang tawag at SMS ng walang signal na SIM sa mobile data ng pangalawang SIM. |
 | **LTE+ / 4G+ carrier aggregation at icon** | Tinatanggal ang nakatagong bandwidth threshold ng Pixel para lumabas ang `LTE+` / `4G+` kapag may Carrier Aggregation at binubuksan ang `LTE_CA_ENABLEMENT` (`12300`) node sa Tensor Pixels (Pixel 6–10). |
+| **4G / 4G+ icon (sa halip na LTE)** | Nagpapakita ng `4G` / `4G+` sa halip na `LTE` sa status bar (`show_4g_for_lte_data_icon_bool = true`). |
+| **5G+ icon (Sub-6 NR Advanced)** | Kino-configure ang AOSP `NetworkTypeController` (`5g_icon_configuration_string`, mga Sub-6 `NgranBands`, `>= 40 MHz` NR bandwidth threshold, 5G SA icon support, `PCO` bypass, at `RRC_IDLE` ratcheting) para lumabas ang `5G+` sa wideband Sub-6 (`n41`/`n77`/`n78`/`n79`) at 5G NR-CA. |
+| **Mode ng Wi-Fi Calling** | Direktang itinatakda ang `ImsMmTelManager` preference (**Default**, **Unahin ang Wi-Fi**, **Unahin ang mobile network**, o **Wi-Fi lang**). |
+| **Pangalan ng carrier sa screen** | Nagtatakda ng custom na pangalan ng network (`carrier_name_string`) sa status bar at lock screen (kapaki-pakinabang sa MVNO at travel eSIM). |
 | **I-unlock ang manu-manong pag-edit ng APN** | Binubuksan ang manu-manong pagdagdag at pag-edit ng APN sa Android settings. |
 
 #### Mga Action Button at Card na «Mga Opsyon»
@@ -109,6 +113,8 @@ Inaayos ng **Pixel IMS & APN Tuner** ang mga limitasyong ito sa isang standalone
 - **«Awtomatikong ilapat pagkabukas»** *(sa **Mga Opsyon**)* — Inirerekomenda sa Android 16 QPR2+ at Android 17+. Permanente ang **basic VoLTE at mga APN**; hinihintay ng opsyong ito ang Wi-Fi matapos mag-restart, mag-update ng app, o magpalit ng SIM / eSIM, kusang sinisimulan ang Wireless debugging, at ibinabalik sa background ang mga `CarrierConfig` feature (**VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**), habang nililinis ang lumang override kapag nagpalit ng SIM.
 - **«I-disable ang Wireless debugging kapag idle»** *(sa **Mga Opsyon**, naka-off bilang default)* — Nagtatakda ng `adb_wifi_enabled = 0` paglabas sa app, pagkalipas ng 60 s na idle, at pagkatapos ng background apply para makatipid ng baterya at maalis ang persistent na notification. Kailangan ang **«Always allow on this network»**. Sa Android 12–17, kusang nagsisimula ang debugging kapag na-tap mo ang **«Ilapat»** (**«Standby — Nakahinto ang Wireless debugging (kusang magsisimula sa Ilapat)»**). Sa Android 18+, pinipigilan ng Android ang kusang pagsisimula (`MANAGE_DEBUGGING`). Ihihinto pa rin ng app ang debugging sa pamamagitan ng ADB shell paglabas at pagkatapos ng background apply. Buksan nang mano-mano ang Wireless debugging bago ang susunod na Ilapat o pagkatapos mag-restart.
 - **«Pagsusuri ng Internet (Captive Portal)»** *(napapalawak na card)* — Nagko-configure ng mga global na `captive_portal_http_url` at `captive_portal_https_url` (`generate_204`) server sa `Settings.Global` na may Global preset (**Google**, **Cloudflare**, **GrapheneOS**), China / OEM preset (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), average na latency check sa maraming request na **«Subukan (204)»**, at pagtukoy ng `NetworkStack` overlay. Nananatili pagkatapos mag-restart.
+- **«Diagnostics»** *(button sa **«Log»** card)* — Gumagawa ng lokal na ulat sa pag-troubleshoot na may awtomatikong health check (mga salungat na IMS app, naka-disable na system package, paghahambing ng UI laban sa aktibong `CarrierConfig`, `siminfo` / MMTel switch, 5G NR / EN-DC gating at aktibong band, aktibong PDN link, listahan ng APN, at nalinis na IMS/IWLAN/radio event) para i-preview, kopyahin, ibahagi bilang `.txt`, o buksan ang form ng GitHub Issues sa browser (sumusunod sa GDPR: walang awtomatikong upload; lokal na itinatago ang numero ng telepono, IMSI, ICCID, IMEI/EID, pribadong domain, IP, at cell ID).
+- **«Maghanap ng update»** *(button sa ibaba)* — Sinusuri ang GitHub Releases sa pamamagitan ng HTTPS kapag na-tap lang (walang background na network traffic) at binubuksan ang pahina ng download kapag may bagong bersyon.
 
 ---
 
@@ -146,7 +152,7 @@ I-tap ang **«Setting ng SIM»** → **Wi-Fi calling**, i-ON ang switch, at pili
 <details>
 <summary><b>5. Nakakaapekto ba ito sa GCash, Maya, banking apps, Google Wallet, o OTA updates?</b></summary>
 
-**Hindi.** Walang Root, walang bootloader unlock, walang binabago sa `/system`, at walang koneksyon sa internet (lokal sa `127.0.0.1` lang). Normal na gagana ang lahat ng bangko, e-wallet, at OTA updates.
+**Hindi.** Walang Root, walang bootloader unlock, walang binabago sa `/system`, at walang background na koneksyon sa internet (lokal sa `127.0.0.1` ang ADB; tumatakbo lang ang external na request kapag na-tap ang **«Subukan (204)»** o **«Maghanap ng update»**). Normal na gagana ang lahat ng bangko, e-wallet, at OTA updates.
 </details>
 
 <details>

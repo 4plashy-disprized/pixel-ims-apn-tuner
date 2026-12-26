@@ -1,0 +1,2 @@
+• Añadida exportación de diagnóstico conforme al RGPD, comprobador de actualizaciones bajo demanda y aplazamiento durante llamadas activas.
+• Añadidos iconos 5G+ y 4G / 4G+, selector de modo VoWiFi, nombre de operador personalizado con restauración al restablecer y valores UT / XCAP basados en datos.

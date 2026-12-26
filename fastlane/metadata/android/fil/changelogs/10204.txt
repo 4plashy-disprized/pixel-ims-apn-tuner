@@ -1,0 +1,2 @@
+• Nagdagdag ng GDPR-compliant na Diagnostics export, on-demand na update checker, at pagpapaliban habang may aktibong tawag.
+• Nagdagdag ng 5G+ at 4G / 4G+ na icon, pagpili ng Wi-Fi Calling mode, custom na pangalan ng carrier na naibabalik sa reset, at data-driven na UT / XCAP defaults.

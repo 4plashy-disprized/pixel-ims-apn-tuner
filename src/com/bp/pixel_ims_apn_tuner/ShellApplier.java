@@ -51,9 +51,7 @@ public final class ShellApplier {
     private static Context cachedAppResCtx;
 
     public static void main(String[] args) {
-        try {
-            HiddenApiBypass.addHiddenApiExemptions("L");
-        } catch (Throwable ignored) {}
+        Config.ensureHiddenApiExemptions();
 
         ImsQueryTool.ensureTelephonyServiceManager();
 
@@ -158,6 +156,17 @@ public final class ShellApplier {
 
             Thread.sleep(CARRIER_CONFIG_SETTLE_MS);
 
+            String restoreDispB64 = getStr(kv, "restore_disp_b64", "none");
+            if (!"none".equals(restoreDispB64) && subId > 0) {
+                try {
+                    String targetDisp = new String(Base64.decode(restoreDispB64, Base64.DEFAULT),
+                            java.nio.charset.StandardCharsets.UTF_8);
+                    if (Config.restoreCarrierDisplayName(targetDisp, subId)) {
+                        System.out.println("DISP_RESTORED:true");
+                    }
+                } catch (Throwable ignored) {}
+            }
+
             // 4. Persistent VoLTE / VoWiFi / Cross-SIM in siminfo & ProvisioningManager
             boolean qtiProv = "true".equals(getStr(kv, "qti_prov", "false"));
             boolean qtiVt = "true".equals(getStr(kv, "qti_vt", "false"));
@@ -182,6 +191,12 @@ public final class ShellApplier {
                 setPersistentVowifi(subId, true, roam, initQtiCell, forceWifiPref);
             } else if ("off".equals(wfcMode)) {
                 setPersistentVowifi(subId, false, false, false, false);
+            }
+            if (subId > 0) {
+                int reqWfcPref = Integer.parseInt(getStr(kv, "wfc_mode_pref", "-1"));
+                int origWfcPref = Integer.parseInt(getStr(kv, "orig_wfc_mode", "-1"));
+                syncUserWfcMode(subId, want, "true".equals(getStr(kv, "vowifi", "false")),
+                        "true".equals(getStr(kv, "wfc_roam", "true")), reqWfcPref, origWfcPref);
             }
 
             String crossSim = getStr(kv, "cross_sim", "skip");
@@ -538,6 +553,38 @@ public final class ShellApplier {
                     }
                     System.out.println("QTI_CELL_PREF_SET:true");
                 } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void syncUserWfcMode(int subId, boolean want, boolean vowifi, boolean wfcRoaming,
+                                        int requestedMode, int origMode) {
+        try {
+            Class<?> mmTelClass = Class.forName("android.telephony.ims.ImsMmTelManager");
+            Object mmTel = mmTelClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
+            if (mmTel == null) return;
+            Method getMode = mmTelClass.getMethod("getVoWiFiModeSetting");
+            Method setMode = mmTelClass.getMethod("setVoWiFiModeSetting", int.class);
+            if (want && vowifi && requestedMode >= 0 && requestedMode <= 2) {
+                if (origMode < 0) {
+                    Object cur = getMode.invoke(mmTel);
+                    if (cur instanceof Integer) {
+                        int cv = ((Integer) cur).intValue();
+                        if (cv >= 0 && cv <= 2) {
+                            System.out.println("WFC_MODE_ORIG:" + cv);
+                        }
+                    }
+                }
+                setMode.invoke(mmTel, requestedMode);
+                if (wfcRoaming) {
+                    try {
+                        mmTelClass.getMethod("setVoWiFiRoamingModeSetting", int.class)
+                                .invoke(mmTel, requestedMode);
+                    } catch (Throwable ignored) {}
+                }
+            } else if (origMode >= 0 && origMode <= 2) {
+                setMode.invoke(mmTel, origMode);
+                System.out.println("WFC_MODE_RESTORED:true");
             }
         } catch (Throwable ignored) {}
     }

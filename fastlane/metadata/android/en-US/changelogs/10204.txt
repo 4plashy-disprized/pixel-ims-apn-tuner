@@ -1,0 +1,2 @@
+• Add GDPR-compliant Diagnostics export, on-demand update checker, and active-call deferral for background reapply.
+• Add 5G+ (Sub-6 NR Advanced) and 4G / 4G+ icons, Wi-Fi Calling mode selector, custom carrier display name with reset restore, and per-carrier data-driven UT / XCAP defaults.

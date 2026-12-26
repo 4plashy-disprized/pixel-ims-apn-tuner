@@ -1,2 +1,2 @@
-• グローバル（Google、Cloudflare、GrapheneOS）および中国・OEM（Samsung、Xiaomi、Huawei、vivo、OPPO / OnePlus、V2EX）プリセットで generate_204 サーバーを設定できる「インターネット接続判定 (Captive Portal)」カードを追加。
-• 複数リクエストの平均応答を計測する「テスト (204)」、NetworkStack オーバーレイ検出、Settings.Global への即時適用・リセットに対応。
+• GDPR準拠の診断レポート出力、手動の更新確認機能、通話中の自動再適用延期を追加。
+• 5G+および4G/4G+アイコン、Wi-Fi通話モード選択、リセット時に復元されるカスタム通信事業者名、データ駆動のUT/XCAP既定値を追加。

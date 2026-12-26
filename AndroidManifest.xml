@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.bp.pixel_ims_apn_tuner"
-    android:versionCode="10203"
-    android:versionName="1.2.3">
+    android:versionCode="10204"
+    android:versionName="1.2.4">
 
     <!-- Socket & local network permissions required to connect to local loopback ADB & mDNS (Android 12–17) -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -19,7 +19,9 @@
     <queries>
         <package android:name="com.android.shell" />
         <package android:name="com.google.android.carrier" />
+        <package android:name="com.google.android.ims" />
         <package android:name="com.shannon.imsservice" />
+        <package android:name="com.shannon.rcsservice" />
         <package android:name="com.android.imsstack" />
         <package android:name="com.google.android.iwlan" />
         <package android:name="org.codeaurora.ims" />
@@ -34,6 +36,20 @@
         <package android:name="com.android.networkstack" />
         <package android:name="com.android.networkstack.inprocess" />
         <package android:name="com.samsung.android.networkstack" />
+        <!-- Competing CarrierConfig override tools checked by DiagnosticsCollector -->
+        <package android:name="dev.bluehouse.enablevolte" />
+        <package android:name="io.github.vvb2060.ims" />
+        <package android:name="io.github.vvb2060.ims.mod" />
+        <package android:name="app.mystery0.ims.tensor" />
+        <package android:name="io.github.turboims.pixel" />
+        <package android:name="io.github.bkaganovich_stack.pixelimsx" />
+        <package android:name="io.github.xin0aini.pixelimsnext" />
+        <package android:name="com.takaisaisei.pixelims" />
+        <package android:name="com.nirmala.pixel5gims" />
+        <package android:name="me.ikirby.pixelutils" />
+        <package android:name="com.svenuks.imsforpixel" />
+        <package android:name="com.xcl.volte" />
+        <package android:name="com.ackites.nrfr" />
     </queries>
 
     <application
@@ -81,6 +97,13 @@
             android:name=".BootReapplyJobService"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
+
+        <!-- Serves sanitized .txt diagnostic reports from app cache to the Android Share Sheet -->
+        <provider
+            android:name=".DiagFileProvider"
+            android:authorities="com.bp.pixel_ims_apn_tuner.diagprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 
     <!-- Key point: instrumentation runs under this app's own UID, so Binder.getCallingUid() != shell(2000),

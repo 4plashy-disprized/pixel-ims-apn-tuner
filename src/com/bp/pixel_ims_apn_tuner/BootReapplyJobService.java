@@ -195,7 +195,7 @@ public class BootReapplyJobService extends JobService {
                     boolean allOk = true;
                     boolean anyApplied = false;
                     for (SubscriptionInfo si : toClean) {
-                        if (cancelled) {
+                        if (cancelled || isCallActive(app)) {
                             needsReschedule = true;
                             return;
                         }
@@ -219,7 +219,7 @@ public class BootReapplyJobService extends JobService {
                     }
 
                     for (SubscriptionInfo si : toApply) {
-                        if (cancelled) {
+                        if (cancelled || isCallActive(app)) {
                             needsReschedule = true;
                             return;
                         }
@@ -304,24 +304,7 @@ public class BootReapplyJobService extends JobService {
     }
 
     private static boolean isCallActive(Context app) {
-        try {
-            AudioManager am = app.getSystemService(AudioManager.class);
-            if (am != null) {
-                int mode = am.getMode();
-                if (mode == AudioManager.MODE_IN_CALL
-                        || mode == AudioManager.MODE_IN_COMMUNICATION
-                        || mode == AudioManager.MODE_RINGTONE) {
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {}
-        try {
-            TelecomManager tm = app.getSystemService(TelecomManager.class);
-            if (tm != null && tm.isInCall()) {
-                return true;
-            }
-        } catch (Throwable ignored) {}
-        return false;
+        return Config.isAnyCallActive(app);
     }
 
     private static boolean hasForeignOverrideOnActiveSim(Context app) {

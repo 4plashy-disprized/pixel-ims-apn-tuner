@@ -98,6 +98,10 @@ Telefon Google Pixel mendayakan VoLTE, Panggilan Wi-Fi (VoWiFi), dan 5G secara l
 | **Kod USSD melalui IMS (sandaran 3G)** | Menghantar kod USSD melalui 4G, 5G, dan VoWiFi (`USSD_OVER_IMS_PREFERRED`) dengan sandaran automatik ke 3G/2G apabila IMS tiada. |
 | **Panggilan sandaran melalui SIM kedua (Cross-SIM)** | Pada peranti Dwi-SIM, menghalakan panggilan dan SMS daripada SIM tanpa liputan menggunakan data mudah alih SIM kedua. |
 | **Pengagregatan pembawa dan ikon LTE+ / 4G+** | Membuang had lebar jalur tersembunyi Pixel supaya ikon `LTE+` / `4G+` dipaparkan semasa Carrier Aggregation aktif dan mendayakan nod `LTE_CA_ENABLEMENT` (`12300`) pada Pixel Tensor (Pixel 6–10). |
+| **Ikon 4G / 4G+ (ganti LTE)** | Memaparkan `4G` / `4G+` menggantikan `LTE` pada bar status (`show_4g_for_lte_data_icon_bool = true`). |
+| **Ikon 5G+ (Sub-6 NR Advanced)** | Mengkonfigurasi AOSP `NetworkTypeController` (`5g_icon_configuration_string`, jalur Sub-6 `NgranBands`, ambang lebar jalur NR `>= 40 MHz`, sokongan 5G SA, pintasan `PCO`, dan pegangan `RRC_IDLE`) supaya jalur lebar Sub-6 (`n41`/`n77`/`n78`/`n79`) dan pengagregatan 5G NR-CA memaparkan `5G+`. |
+| **Mod Panggilan Wi-Fi** | Menetapkan keutamaan `ImsMmTelManager` secara terus (**Lalai**, **Utamakan Wi-Fi**, **Utamakan rangkaian mudah alih**, atau **Wi-Fi sahaja**). |
+| **Nama paparan pengendali** | Menetapkan nama rangkaian tersuai (`carrier_name_string`) pada bar status dan skrin kunci (sesuai untuk MVNO dan eSIM perjalanan). |
 | **Buka kunci penyuntingan APN manual** | Membuka kunci penambahan dan penyuntingan APN manual dalam tetapan Android. |
 
 #### Butang Tindakan dan Kad «Pilihan»
@@ -109,6 +113,8 @@ Telefon Google Pixel mendayakan VoLTE, Panggilan Wi-Fi (VoWiFi), dan 5G secara l
 - **«Gunakan secara automatik semasa mula»** *(dalam **Pilihan**)* — Disyorkan pada Android 16 QPR2+ dan Android 17+. **VoLTE asas dan semua APN** adalah kekal; pilihan ini menunggu sambungan Wi-Fi selepas mula semula, kemas kini aplikasi, atau pertukaran SIM / eSIM, memulakan Penyahpepijatan wayarles secara automatik, dan memulihkan ciri `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**) di latar belakang (serta membersihkan sisa tetapan apabila menukar SIM).
 - **«Lumpuhkan Penyahpepijatan wayarles apabila melahu»** *(dalam **Pilihan**, dilumpuhkan secara lalai)* — Menetapkan `adb_wifi_enabled = 0` semasa keluar aplikasi, selepas 60 s melahu, dan selepas penggunaan latar belakang untuk menjimatkan bateri dan menutup pemberitahuan sistem. Memerlukan **«Sentiasa benarkan pada rangkaian ini»**. Pada Android 12–17, penyahpepijatan bermula secara automatik apabila anda mengetik **«Gunakan»** (**«Tunggu sedia — Penyahpepijatan wayarles dihentikan (bermula automatik semasa Gunakan)»**). Pada Android 18+, Android menghalang permulaan automatik (`MANAGE_DEBUGGING`). Aplikasi masih menghentikan penyahpepijatan melalui shell ADB semasa keluar dan selepas penggunaan latar belakang. Aktifkan Penyahpepijatan wayarles secara manual sebelum penggunaan seterusnya atau selepas mula semula.
 - **«Semakan Internet (Captive Portal)»** *(kad boleh kembang)* — Mengkonfigurasi pelayan semakan sambungan global `captive_portal_http_url` dan `captive_portal_https_url` (`generate_204`) dalam `Settings.Global` dengan pratetap Global (**Google**, **Cloudflare**, **GrapheneOS**), pratetap China / OEM (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), ujian purata kependaman berbilang permintaan **«Uji (204)»**, serta pengesanan tindanan `NetworkStack`. Kekal selepas mula semula.
+- **«Diagnostik»** *(butang dalam kad **«Log»**)* — Menjana laporan penyelesaian masalah tempatan dengan semakan kesihatan automatik (alat IMS yang bercanggah, pakej sistem yang dilumpuhkan, perbandingan UI lwn `CarrierConfig` berkesan, suis `siminfo` / MMTel, laluan kebenaran 5G NR / EN-DC serta jalur aktif, sesi PDN aktif, senarai APN, dan peristiwa IMS/IWLAN/radio yang ditapis) untuk pratonton, salin, kongsi sebagai `.txt`, atau membuka borang GitHub Issues dalam pelayar (patuh GDPR: tiada muat naik automatik; nombor telefon, IMSI, ICCID, IMEI/EID, domain peribadi, IP, dan ID sel disembunyikan secara tempatan).
+- **«Semak kemas kini»** *(butang bawah)* — Menyemak keluaran terkini di GitHub melalui HTTPS hanya apabila diketik (tiada trafik rangkaian latar belakang) dan membuka halaman muat turun jika versi baharu tersedia.
 
 ---
 
@@ -146,7 +152,7 @@ Ketik **«Tetapan SIM»** → **Panggilan Wi-Fi**, hidupkan suis dan pilih keuta
 <details>
 <summary><b>5. Adakah menjejaskan Google Wallet, aplikasi bank, atau kemas kini OTA?</b></summary>
 
-**Tidak.** Tiada Root, tiada nyahkunci bootloader, tiada pengubahsuaian `/system`, dan tiada sambungan internet luar (berjalan secara tempatan pada `127.0.0.1`). Google Wallet, aplikasi perbankan, dan kemas kini OTA berfungsi seperti biasa.
+**Tidak.** Tiada Root, tiada nyahkunci bootloader, tiada pengubahsuaian `/system`, dan tiada sambungan luar latar belakang (ADB berjalan secara tempatan pada `127.0.0.1`; permintaan luar hanya dijalankan apabila mengetik **«Uji (204)»** atau **«Semak kemas kini»**). Google Wallet, aplikasi perbankan, dan kemas kini OTA berfungsi seperti biasa.
 </details>
 
 <details>

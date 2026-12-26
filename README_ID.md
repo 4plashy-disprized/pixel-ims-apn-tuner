@@ -98,6 +98,10 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi-Fi (VoW
 | **Kode USSD melalui IMS (cadangan 3G)** | Mengirim kode USSD melalui 4G, 5G, dan VoWiFi (`USSD_OVER_IMS_PREFERRED`) dengan cadangan otomatis ke 3G/2G saat IMS tidak tersedia. |
 | **Panggilan cadangan via SIM kedua (Cross-SIM)** | Pada perangkat Dual-SIM, meneruskan panggilan dan SMS dari SIM tanpa sinyal menggunakan data seluler SIM kedua. |
 | **Agregasi frekuensi dan ikon LTE+ / 4G+** | Menghapus batas lebar pita tersembunyi Pixel agar ikon `LTE+` / `4G+` tampil saat Carrier Aggregation aktif dan mengaktifkan node `LTE_CA_ENABLEMENT` (`12300`) pada Pixel Tensor (Pixel 6–10). |
+| **Ikon 4G / 4G+ (ganti LTE)** | Menampilkan `4G` / `4G+` alih-alih `LTE` di bilah status (`show_4g_for_lte_data_icon_bool = true`). |
+| **Ikon 5G+ (Sub-6 NR Advanced)** | Mengonfigurasi AOSP `NetworkTypeController` (`5g_icon_configuration_string`, pita Sub-6 `NgranBands`, ambang pita NR `>= 40 MHz`, dukungan 5G SA, lewati `PCO`, dan penahanan `RRC_IDLE`) agar pita lebar Sub-6 (`n41`/`n77`/`n78`/`n79`) dan agregasi 5G NR-CA menampilkan `5G+`. |
+| **Mode Panggilan Wi-Fi** | Mengatur preferensi `ImsMmTelManager` secara langsung (**Bawaan**, **Utamakan Wi-Fi**, **Utamakan jaringan seluler**, atau **Hanya Wi-Fi**). |
+| **Nama tampilan operator** | Menetapkan nama jaringan khusus (`carrier_name_string`) di bilah status dan layar kunci (berguna untuk MVNO dan eSIM perjalanan). |
 | **Buka kunci pengeditan APN manual** | Membuka kunci penambahan dan pengeditan APN manual di setelan Android. |
 
 #### Tombol Aksi dan Kartu «Opsi»
@@ -109,6 +113,8 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi-Fi (VoW
 - **«Terapkan otomatis saat mulai»** *(di **Opsi**)* — Disarankan pada Android 16 QPR2+ dan Android 17+. **VoLTE dasar dan semua APN** bersifat permanen; opsi ini menunggu koneksi Wi-Fi setelah perangkat dimulai ulang, pembaruan aplikasi, atau ganti SIM / eSIM, memulai Proses debug nirkabel secara otomatis, dan memulihkan fitur `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**) di latar belakang (serta membersihkan sisa profil saat mengganti SIM).
 - **«Nonaktifkan Proses debug nirkabel saat diam»** *(di **Opsi**, nonaktif secara bawaan)* — Menetapkan `adb_wifi_enabled = 0` saat keluar aplikasi, setelah 60 dtk diam, dan setelah penerapan latar belakang untuk menghemat baterai dan menutup notifikasi sistem. Memerlukan **«Selalu izinkan di jaringan ini»**. Pada Android 12–17, proses debug dimulai otomatis saat Anda mengetuk **«Terapkan»** (**«Siaga — Proses debug nirkabel dihentikan (mulai otomatis saat Terapkan)»**). Pada Android 18+, Android mencegah mulai otomatis (`MANAGE_DEBUGGING`). Aplikasi tetap menghentikan proses debug melalui shell ADB saat keluar dan setelah penerapan latar belakang. Aktifkan Proses debug nirkabel secara manual sebelum penerapan berikutnya atau setelah mulai ulang.
 - **«Pemeriksaan Internet (Captive Portal)»** *(kartu dapat diluaskan)* — Mengonfigurasi server pemeriksaan koneksi global `captive_portal_http_url` dan `captive_portal_https_url` (`generate_204`) di `Settings.Global` dengan preset Global (**Google**, **Cloudflare**, **GrapheneOS**), preset Tiongkok / OEM (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), uji latensi rata-rata multi-permintaan **«Uji (204)»**, serta deteksi overlay `NetworkStack`. Tetap tersimpan setelah mulai ulang.
+- **«Diagnostik»** *(tombol di kartu **«Log»**)* — Membuat laporan pemecahan masalah lokal dengan pemeriksaan otomatis (aplikasi IMS yang bentrok, paket sistem yang dinonaktifkan, perbandingan UI vs `CarrierConfig` aktif, sakelar `siminfo` / MMTel, jalur izin 5G NR / EN-DC beserta pita aktif, sesi PDN aktif, daftar APN, dan ringkasan log IMS/IWLAN/radio) untuk pratinjau, salin, bagikan sebagai `.txt`, atau membuka formulir GitHub Issues di peramban (sesuai GDPR: tanpa unggahan otomatis; nomor telepon, IMSI, ICCID, IMEI/EID, domain pribadi, IP, dan ID sel disensor secara lokal).
+- **«Periksa pembaruan»** *(tombol bawah)* — Memeriksa rilis terbaru di GitHub melalui HTTPS hanya saat diketuk (tanpa lalu lintas jaringan latar belakang) dan membuka halaman unduhan bila tersedia versi baru.
 
 ---
 
@@ -146,7 +152,7 @@ Ketuk **«Setelan SIM»** → **Panggilan Wi-Fi**, aktifkan sakelarnya, dan pili
 <details>
 <summary><b>5. Apakah memengaruhi m-Banking, Google Wallet, atau pembaruan OTA?</b></summary>
 
-**Tidak.** Tanpa Root, tanpa unlock bootloader, tanpa modifikasi `/system`, dan tanpa koneksi internet keluar (seluruhnya berjalan lokal di `127.0.0.1`). Aplikasi perbankan, dompet digital, dan pembaruan OTA tetap berfungsi normal.
+**Tidak.** Tanpa Root, tanpa unlock bootloader, tanpa modifikasi `/system`, dan tanpa koneksi jaringan latar belakang keluar (ADB berjalan lokal di `127.0.0.1`; permintaan eksternal hanya dikirim saat mengetuk **«Uji (204)»** atau **«Periksa pembaruan»**). Aplikasi perbankan, dompet digital, dan pembaruan OTA tetap berfungsi normal.
 </details>
 
 <details>

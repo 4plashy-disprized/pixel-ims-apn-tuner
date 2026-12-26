@@ -98,6 +98,10 @@ Google-Pixel-Geräte aktivieren VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur f
 | **USSD-Codes über IMS (3G-Fallback)** | Sendet USSD-Codes über 4G, 5G und VoWiFi (`USSD_OVER_IMS_PREFERRED`) mit automatischem 3G/2G-Fallback bei Nichtverfügbarkeit von IMS. |
 | **Backup-Anrufe über zweite SIM (Cross-SIM)** | Ermöglicht bei Dual-SIM Anrufe und SMS der ersten SIM über die mobilen Daten der zweiten SIM, wenn die erste SIM kein Netz hat. |
 | **LTE+ / 4G+ Kanalbündelung und Symbol** | Entfernt Pixels Bandbreitenschwelle für das `LTE+`-/`4G+`-Symbol und aktiviert auf Tensor-Pixels (Pixel 6–10) den Samsung-Shannon-RIL-Knoten `LTE_CA_ENABLEMENT` (`12300`). |
+| **4G- / 4G+-Symbol (statt LTE)** | Zeigt `4G` / `4G+` statt `LTE` in der Statusleiste (`show_4g_for_lte_data_icon_bool = true`). |
+| **5G+-Symbol (Sub-6 NR Advanced)** | Konfiguriert den AOSP `NetworkTypeController` (`5g_icon_configuration_string`, Sub-6-`NgranBands`, `>= 40 MHz` NR-Bandbreitenschwelle, 5G-SA-Unterstützung, PCO-Freigabe und `RRC_IDLE`-Haltung) für die `5G+`-Anzeige bei Sub-6-Breitband (`n41`/`n77`/`n78`/`n79`) und 5G-NR-CA. |
+| **WLAN-Telefonie-Modus** | Setzt die aktive `ImsMmTelManager`-Präferenz direkt (**Standard**, **WLAN bevorzugen**, **Mobilfunknetz bevorzugen** oder **Nur WLAN**). |
+| **Anzeigename des Anbieters** | Legt einen eigenen Netznamen (`carrier_name_string`) in Statusleiste und Sperrbildschirm fest (ideal für MVNOs und Reise-eSIMs). |
 | **Manuelle APN-Bearbeitung entsperren** | Entsperrt das manuelle Anlegen und Bearbeiten von APNs in den Android-SIM-Einstellungen. |
 
 #### Schaltflächen und Karte „Optionen“
@@ -109,6 +113,8 @@ Google-Pixel-Geräte aktivieren VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur f
 - **„Nach Neustart automatisch anwenden“** *(in **Optionen**)* — Empfohlen ab Android 16 QPR2 und Android 17+. Basis-**VoLTE und APNs** sind dauerhaft gespeichert; diese Option wartet nach Neustart, App-Update oder SIM-/eSIM-Wechsel auf WLAN, startet Kabelloses Debugging automatisch und stellt `CarrierConfig`-Funktionen (**VoWiFi**, **5G / VoNR**, **Samsung S26 User-Agent**, **Cross-SIM**) im Hintergrund wieder her (bzw. bereinigt das Slot-Override bei SIM-Wechsel).
 - **„Kabelloses Debugging bei Inaktivität beenden“** *(in **Optionen**, standardmäßig aus)* — Setzt `adb_wifi_enabled = 0` beim Verlassen der App, nach 60 s Inaktivität sowie nach der Hintergrund-Anwendung, um Akku zu sparen und die Systembenachrichtigung auszublenden. Erfordert **„In diesem Netzwerk immer zulassen“**. Unter Android 12–17 startet das Debugging automatisch, wenn Sie auf **„Anwenden“** tippen (**„Standby — Kabelloses Debugging gestoppt (startet bei Anwenden)“**). Ab Android 18+ verhindert Android den automatischen Start (`MANAGE_DEBUGGING`). Die App beendet das Debugging weiterhin über die ADB-Shell beim Verlassen und nach der Hintergrund-Anwendung. Aktivieren Sie das kabellose Debugging vor dem nächsten Anwenden oder nach einem Neustart manuell.
 - **„Internetprüfung (Captive Portal)“** *(aufklappbare Karte)* — Konfiguriert die globalen Prüfserver `captive_portal_http_url` und `captive_portal_https_url` (`generate_204`) in `Settings.Global` mit globalen Vorlagen (**Google**, **Cloudflare**, **GrapheneOS**), China-/OEM-Vorlagen (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), gemittelter Latenzprüfung **„Test (204)“** über mehrere Anfragen und `NetworkStack`-Overlay-Erkennung. Bleibt nach einem Neustart erhalten.
+- **„Diagnose“** *(Schaltfläche in der Karte **„Protokoll“**)* — Erstellt lokal einen Diagnosebericht mit automatischer Fehlerprüfung (konkurrierende IMS-Apps, deaktivierte Systempakete, Abgleich zwischen UI und aktivem `CarrierConfig`, `siminfo`-/MMTel-Schalter, 5G-NR-/EN-DC-Freigabe samt aktiven Bändern, aktive PDN-Sitzungen, APN-Liste und bereinigte IMS-/IWLAN-/Funkereignisse) zum Anzeigen, Kopieren, Teilen als `.txt` oder Öffnen des GitHub-Issue-Formulars im Browser (DSGVO-konform: kein automatischer Upload; Rufnummern, IMSI, ICCID, IMEI/EID, eigene Domains, IP und Funkzellen-IDs werden lokal unkenntlich gemacht).
+- **„Auf Updates prüfen“** *(Schaltfläche unten)* — Prüft GitHub Releases per HTTPS ausschließlich auf Antippen (kein Hintergrund-Netzwerkverkehr) und öffnet bei einer neuen Version die Download-Seite.
 
 ---
 
@@ -146,7 +152,7 @@ Tippen Sie auf **„SIM-Menü“** → **WLAN-Anrufe**, schalten Sie die Option 
 <details>
 <summary><b>5. Beeinträchtigt die App Google Wallet, Banking-Apps oder Systemupdates?</b></summary>
 
-**Nein.** Kein Root, kein entsperrter Bootloader, keine Systempartitionsänderung und keine externe Internetverbindung (ausschließlich lokales Loopback `127.0.0.1`). Google Wallet, Banking-Apps und OTA-Updates funktionieren uneingeschränkt.
+**Nein.** Kein Root, kein entsperrter Bootloader, keine Systempartitionsänderung und keine Hintergrund-Internetverbindung (ADB nutzt lokales Loopback `127.0.0.1`; externe Anfragen erfolgen nur beim Tippen auf **„Test (204)“** oder **„Auf Updates prüfen“**). Google Wallet, Banking-Apps und OTA-Updates funktionieren uneingeschränkt.
 </details>
 
 <details>

@@ -86,10 +86,14 @@ public class VolteInstrumentation extends Instrumentation {
         final String apnArg = arg(args, "apn", "");
         final boolean wfcRoaming = "true".equals(arg(args, "wfc_roaming", "true"));
         final boolean vt = "true".equals(arg(args, "vt", "false"));
-        final boolean ut = "true".equals(arg(args, "ut", "true"));
+        final String utArg = arg(args, "ut", "");
         final boolean crossSim = "true".equals(arg(args, "cross_sim", "false"));
         final boolean allowApn = "true".equals(arg(args, "allow_apn", "true"));
         final boolean ltePlus = "true".equals(arg(args, "lte_plus", "true"));
+        final String nrPlusArg = arg(args, "nr_plus", "");
+        final String show4gArg = arg(args, "show_4g", "");
+        final String wfcModePrefArg = arg(args, "wfc_mode_pref", "");
+        final String vanityB64Arg = arg(args, "vanity_b64", "");
         final String s26UaArg = arg(args, "s26_ua", "");
         final String evsArg = arg(args, "evs", "");
         final String ussdImsArg = arg(args, "ussd_ims", "");
@@ -125,7 +129,8 @@ public class VolteInstrumentation extends Instrumentation {
                             out.putString("result", "ok:" + msg);
                         } else {
                             WorkResult wr = work(action, subId, slot, volte, vonr, sa, vowifi, apnArg,
-                                    wfcRoaming, vt, ut, crossSim, allowApn, ltePlus,
+                                    wfcRoaming, vt, utArg, crossSim, allowApn, ltePlus, nrPlusArg,
+                                    show4gArg, wfcModePrefArg, vanityB64Arg,
                                     s26UaArg, evsArg, ussdImsArg,
                                     baseVolte, baseVowifi, baseUssdIms, baseCrossSim,
                                     waitIms, plmnArg, shannonArg, bootReapply);
@@ -163,11 +168,7 @@ public class VolteInstrumentation extends Instrumentation {
     }
 
     private String workBatch(boolean bootOnly, boolean waitBatchIms, boolean notify) throws Exception {
-        try {
-            HiddenApiBypass.addHiddenApiExemptions("L");
-        } catch (Throwable t) {
-            Log.w(TAG, "HiddenApiBypass failed, continuing", t);
-        }
+        Config.ensureHiddenApiExemptions();
 
         Context ctx = getContext();
         Config.markApplyInFlight(ctx, 30_000L);
@@ -192,21 +193,12 @@ public class VolteInstrumentation extends Instrumentation {
                         Config.Baseline bl = Config.readBaseline(ctx, sub);
                         if (!bootOnly) {
                             String plmn = CarrierDb.resolvePlmn(ctx, si);
-                            boolean inGoogle = Config.isGoogleCertifiedSim(
-                                    ctx, CarrierDb.lookup(ctx, sub, plmn), bl);
-                            boolean hasDelta = !inGoogle || Config.hasGoogleDelta(
-                                    p.getBoolean(Config.keyVolte(sub), bl.volte),
-                                    p.getBoolean(Config.keyVonr(sub), bl.vonr),
-                                    p.getBoolean(Config.keySa(sub), bl.sa),
-                                    p.getBoolean(Config.keyVowifi(sub), bl.vowifi),
-                                    p.getBoolean(Config.keyWfcRoaming(sub), bl.wfcRoaming),
-                                    p.getBoolean(Config.keyVt(sub), bl.vt),
-                                    p.getBoolean(Config.keyUt(sub), bl.ut),
-                                    p.getBoolean(Config.keyUssdIms(sub), bl.ussdIms),
-                                    p.getBoolean(Config.keyCrossSim(sub), false),
-                                    p.getBoolean(Config.keyAllowApn(sub), bl.allowApn),
-                                    p.getBoolean(Config.keyLtePlus(sub), bl.ltePlus),
-                                    bl);
+                            CarrierDb.Entry dbEntry = CarrierDb.lookup(ctx, sub, plmn);
+                            Config.SimDefaults sd = Config.resolveSimDefaults(ctx, p, sub, dbEntry, bl);
+                            boolean hasDelta = !sd.inGoogle || Config.hasGoogleDelta(
+                                    sd.valVolte, sd.valVonr, sd.valSa, sd.valVowifi, sd.effWfcRoaming,
+                                    sd.valVt, sd.valUt, sd.valUssdIms, sd.effCrossSim,
+                                    sd.valAllowApn, sd.valLtePlus, sd.effNrPlus, sd.effExtra, bl);
                             if (hasDelta || bl.hasOverride || p.getBoolean(Config.keyOn(sub), false)) {
                                 targets.add(si);
                             } else if (bl.foreignOverride) {
@@ -270,34 +262,35 @@ public class VolteInstrumentation extends Instrumentation {
                 if (name == null || name.length() == 0) name = "sub " + sub;
                 String label = resolvedSlot >= 0 ? ("SIM " + (resolvedSlot + 1) + " (" + name + ")") : String.valueOf(name);
 
-                String apnArg = bootOnly ? "false"
-                        : (p.contains(Config.keyApn(sub))
-                                ? String.valueOf(p.getBoolean(Config.keyApn(sub), false)) : "");
-                boolean volte = p.getBoolean(Config.keyVolte(sub), true);
-                boolean vonr = p.getBoolean(Config.keyVonr(sub), false);
-                boolean sa = p.getBoolean(Config.keySa(sub), false);
-                boolean vowifi = p.getBoolean(Config.keyVowifi(sub), false);
-                boolean wfcRoaming = p.getBoolean(Config.keyWfcRoaming(sub), true);
-                boolean baseVt = p.getBoolean(Config.keyBaseVt(sub), false);
-                boolean vt = p.getBoolean(Config.keyVt(sub), baseVt);
-                boolean ut = p.getBoolean(Config.keyUt(sub), true);
-                boolean crossSim = p.getBoolean(Config.keyCrossSim(sub), false);
-                boolean allowApn = p.getBoolean(Config.keyAllowApn(sub), true);
-                boolean ltePlus = p.getBoolean(Config.keyLtePlus(sub), true);
-                String s26UaArg = p.contains(Config.keyS26Ua(sub))
-                        ? String.valueOf(p.getBoolean(Config.keyS26Ua(sub), false)) : "";
-                String evsArg = p.contains(Config.keyEvs(sub))
-                        ? String.valueOf(p.getBoolean(Config.keyEvs(sub), false)) : "";
-                String ussdImsArg = p.contains(Config.keyUssdIms(sub))
-                        ? String.valueOf(p.getBoolean(Config.keyUssdIms(sub), false)) : "";
-                boolean baseVolte = p.getBoolean(Config.keyBaseVolte(sub), false);
-                boolean baseVowifi = p.getBoolean(Config.keyBaseVowifi(sub), false);
-                boolean baseUssdIms = p.getBoolean(Config.keyBaseUssdIms(sub), false);
-                boolean baseCrossSim = p.getBoolean(Config.keyBaseCrossSim(sub), false);
+                String plmn = CarrierDb.resolvePlmn(ctx, si);
+                CarrierDb.Entry dbEntry = CarrierDb.lookup(ctx, sub, plmn);
+                Config.Baseline base = Config.readBaseline(ctx, sub);
+                Config.SimDefaults sd = Config.resolveSimDefaults(ctx, p, sub, dbEntry, base);
+
+                String apnArg = bootOnly ? "false" : String.valueOf(sd.valApn);
+                boolean volte = sd.valVolte;
+                boolean vonr = sd.valVonr;
+                boolean sa = sd.valSa;
+                boolean vowifi = sd.valVowifi;
+                boolean wfcRoaming = sd.effWfcRoaming;
+                boolean vt = sd.valVt;
+                String utArg = String.valueOf(sd.valUt);
+                boolean crossSim = sd.effCrossSim;
+                boolean allowApn = sd.valAllowApn;
+                boolean ltePlus = sd.valLtePlus;
+                String nrPlusArg = String.valueOf(sd.effNrPlus);
+                String s26UaArg = String.valueOf(sd.valS26Ua);
+                String evsArg = String.valueOf(sd.valEvs);
+                String ussdImsArg = String.valueOf(sd.valUssdIms);
+                boolean baseVolte = base.volte;
+                boolean baseVowifi = base.vowifi;
+                boolean baseUssdIms = base.ussdIms;
+                boolean baseCrossSim = base.crossSim;
 
                 try {
                     WorkResult wr = work("on", sub, resolvedSlot, volte, vonr, sa, vowifi, apnArg,
-                            wfcRoaming, vt, ut, crossSim, allowApn, ltePlus,
+                            wfcRoaming, vt, utArg, crossSim, allowApn, ltePlus, nrPlusArg,
+                            "", "", "",
                             s26UaArg, evsArg, ussdImsArg,
                             baseVolte, baseVowifi, baseUssdIms, baseCrossSim,
                             bootOnly || waitBatchIms, "", "", bootOnly);
@@ -355,11 +348,7 @@ public class VolteInstrumentation extends Instrumentation {
     }
 
     private WorkResult cleanStale(int subId, int slot, String plmnArg, String shannonArg) throws Exception {
-        try {
-            HiddenApiBypass.addHiddenApiExemptions("L");
-        } catch (Throwable t) {
-            Log.w(TAG, "HiddenApiBypass failed, continuing", t);
-        }
+        Config.ensureHiddenApiExemptions();
 
         Context ctx = getContext();
         Config.markApplyInFlight(ctx, 20_000L);
@@ -417,18 +406,15 @@ public class VolteInstrumentation extends Instrumentation {
 
     private WorkResult work(String action, int subId, int slot,
                             boolean volte, boolean vonr, boolean sa, boolean vowifi, String apnArg,
-                            boolean wfcRoaming, boolean vt, boolean ut, boolean crossSim,
-                            boolean allowApn, boolean ltePlus,
+                            boolean wfcRoaming, boolean vt, String utArg, boolean crossSim,
+                            boolean allowApn, boolean ltePlus, String nrPlusArg,
+                            String show4gArg, String wfcModePrefArg, String vanityB64Arg,
                             String s26UaArg, String evsArg, String ussdImsArg,
                             boolean baseVolte, boolean baseVowifi, boolean baseUssdIms,
                             boolean baseCrossSim,
                             boolean waitIms, String plmnArg, String shannonArg,
                             boolean bootReapply) throws Exception {
-        try {
-            HiddenApiBypass.addHiddenApiExemptions("L");
-        } catch (Throwable t) {
-            Log.w(TAG, "HiddenApiBypass failed, continuing", t);
-        }
+        Config.ensureHiddenApiExemptions();
 
         Context ctx = getContext();
         Config.markApplyInFlight(ctx, 35_000L);
@@ -502,6 +488,11 @@ public class VolteInstrumentation extends Instrumentation {
             CarrierDb.Entry entry = CarrierDb.lookup(ctx, subId, plmn, googleCs);
             boolean inGoogle = googleCs && (entry == null) && bl.hasAnyStockIms();
             boolean apn = !inGoogle && (apnArg.isEmpty() ? (entry != null) : "true".equals(apnArg));
+            boolean defaultUt = inGoogle ? bl.ut : ((entry != null && entry.utEnabled) || bl.ut);
+            boolean ut = utArg.isEmpty() ? defaultUt : "true".equals(utArg);
+            boolean rawNrPlus = nr5g && (nrPlusArg.isEmpty()
+                    ? (inGoogle ? bl.nrPlus : ((sa || vonr) || bl.nrPlus))
+                    : "true".equals(nrPlusArg));
             if (inGoogle) {
                 if (plmnArg.isEmpty() && subId > 0) {
                     if (!prefs.contains(Config.keyVolte(subId)))      volte      = bl.volte;
@@ -512,6 +503,7 @@ public class VolteInstrumentation extends Instrumentation {
                     if (!prefs.contains(Config.keyWfcRoaming(subId))) wfcRoaming = bl.vowifi && bl.wfcRoaming;
                     if (!prefs.contains(Config.keyUt(subId)))         ut         = bl.ut;
                     if (!prefs.contains(Config.keyLtePlus(subId)))    ltePlus    = bl.ltePlus;
+                    if (!prefs.contains(Config.keyNrPlus(subId)))     rawNrPlus  = nr5g && bl.nrPlus;
                     if (!prefs.contains(Config.keyAllowApn(subId)))   allowApn   = bl.allowApn;
                 }
                 // Enforce all stock Google-certified features; Cross-SIM and missing options stay user-controlled
@@ -524,8 +516,12 @@ public class VolteInstrumentation extends Instrumentation {
                 wfcRoaming = (bl.vowifi && bl.wfcRoaming) || wfcRoaming;
                 ut         = bl.ut         || ut;
                 ltePlus    = bl.ltePlus    || ltePlus;
+                rawNrPlus  = nr5g && (bl.nrPlus || rawNrPlus);
                 allowApn   = bl.allowApn   || allowApn;
             }
+            wfcRoaming = vowifi && wfcRoaming;
+            crossSim   = vowifi && crossSim;
+            boolean nrPlus = nr5g && (sa || vonr) && rawNrPlus;
             boolean canShellApn = Config.canShellWriteApnSettings(ctx);
             if (canShellApn || (!want && Config.hasSelfCarrierPrivileges(ctx, subId))) {
                 try {
@@ -593,16 +589,54 @@ public class VolteInstrumentation extends Instrumentation {
                 snapshotPreApplyMmTelToggles(prefs, subId);
             }
 
+            Config.ExtraOpts savedExtra = (plmnArg.isEmpty() && subId > 0)
+                    ? Config.readExtraOpts(prefs, subId, bl, inGoogle)
+                    : Config.ExtraOpts.NONE;
+            int effWfcMode = savedExtra.wfcMode;
+            if (!wfcModePrefArg.isEmpty()) {
+                try { effWfcMode = Integer.parseInt(wfcModePrefArg); } catch (NumberFormatException ignored) {}
+            }
+            String effVanity = savedExtra.vanityName;
+            if (!vanityB64Arg.isEmpty()) {
+                if ("none".equals(vanityB64Arg)) {
+                    effVanity = "";
+                } else {
+                    try {
+                        effVanity = Config.sanitizeVanityName(new String(
+                                android.util.Base64.decode(vanityB64Arg, android.util.Base64.DEFAULT),
+                                java.nio.charset.StandardCharsets.UTF_8));
+                    } catch (Throwable ignored) {}
+                }
+            }
+            boolean effShow4g = show4gArg.isEmpty() ? savedExtra.show4g : "true".equals(show4gArg);
+            if (inGoogle && bl.show4g) effShow4g = true;
+            Config.ExtraOpts extra = new Config.ExtraOpts(
+                    vowifi ? effWfcMode : Config.WFC_MODE_DEFAULT,
+                    effVanity,
+                    effShow4g);
+
+            // Snapshot original SIM displayName before applying a custom carrier_name_string override
+            if (want && !extra.vanityName.isEmpty() && plmnArg.isEmpty() && subId > 0
+                    && !prefs.contains(Config.keyOrigDisplayName(subId))) {
+                String origDisp = readCurrentSimDisplayName(ctx, subId);
+                if (origDisp.isEmpty() || origDisp.equals(extra.vanityName)) {
+                    origDisp = Config.resolveStockCarrierLabel(ctx, subId);
+                }
+                if (!origDisp.isEmpty()) {
+                    prefs.edit().putString(Config.keyOrigDisplayName(subId), origDisp).apply();
+                }
+            }
+
             PersistableBundle values;
             if (!want) {
                 values = null;
             } else if (inGoogle) {
                 values = Config.buildGoogleCertified(volte, vonr, sa, vowifi, wfcRoaming, vt,
-                        ut, useUssdIms, crossSim, allowApn, ltePlus,
+                        ut, useUssdIms, crossSim, allowApn, ltePlus, nrPlus, extra,
                         bl, plmnArg.isEmpty() ? subId : 0, stack, plmn);
             } else {
                 values = Config.build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, useUssdIms, crossSim,
-                        allowApn, ltePlus, imsUserAgent, useEvs,
+                        allowApn, ltePlus, nrPlus, extra, imsUserAgent, useEvs,
                         stack, aospIwlan, nr5g, googleCs, entry, plmn,
                         baseVolte, baseVowifi, plmnArg.isEmpty() ? subId : 0);
                 if (values != null && !canShellApn && plmnArg.isEmpty()) {
@@ -625,12 +659,33 @@ public class VolteInstrumentation extends Instrumentation {
                             .putBoolean(Config.keyS26Ua(subId), useS26Ua)
                             .putBoolean(Config.keyEvs(subId), useEvs)
                             .putBoolean(Config.keyVt(subId), vt)
-                            .putBoolean(Config.keyWfcRoaming(subId), wfcRoaming)
                             .putBoolean(Config.keyUt(subId), ut)
                             .putBoolean(Config.keyUssdIms(subId), useUssdIms)
-                            .putBoolean(Config.keyCrossSim(subId), crossSim)
                             .putBoolean(Config.keyLtePlus(subId), ltePlus)
+                            .putBoolean(Config.keyShow4g(subId), extra.show4g)
                             .putBoolean(Config.keyAllowApn(subId), allowApn);
+                    if (vowifi) {
+                        ed.putBoolean(Config.keyWfcRoaming(subId), wfcRoaming)
+                          .putBoolean(Config.keyCrossSim(subId), crossSim);
+                    } else {
+                        ed.remove(Config.keyWfcRoaming(subId))
+                          .remove(Config.keyCrossSim(subId));
+                    }
+                    if (sa || vonr) {
+                        ed.putBoolean(Config.keyNrPlus(subId), nrPlus);
+                    } else {
+                        ed.remove(Config.keyNrPlus(subId));
+                    }
+                    if (extra.wfcMode == Config.WFC_MODE_DEFAULT) {
+                        ed.remove(Config.keyWfcMode(subId));
+                    } else {
+                        ed.putInt(Config.keyWfcMode(subId), extra.wfcMode);
+                    }
+                    if (extra.vanityName.isEmpty()) {
+                        ed.remove(Config.keyVanityName(subId));
+                    } else {
+                        ed.putString(Config.keyVanityName(subId), extra.vanityName);
+                    }
                     if (inGoogle) {
                         ed.remove(Config.keyApn(subId));
                     } else if (!bootReapply) {
@@ -655,6 +710,12 @@ public class VolteInstrumentation extends Instrumentation {
             long settleWait = CARRIER_CONFIG_SETTLE_MS - (SystemClock.elapsedRealtime() - configAppliedAt);
             if (settleWait > 0L) {
                 try { Thread.sleep(settleWait); } catch (InterruptedException ignored) {}
+            }
+
+            // When Reset is invoked or custom Carrier display name is cleared back to Default,
+            // explicitly restore siminfo.display_name (AOSP leaves NAME_SOURCE_CARRIER=3 sticky).
+            if (plmnArg.isEmpty() && subId > 0 && (!want || extra.vanityName.isEmpty())) {
+                restoreSimDisplayNameIfNeeded(ctx, prefs, subId);
             }
 
             // On Android 12 / restricted OEM ROMs where `com.android.shell` lacks `WRITE_APN_SETTINGS`,
@@ -740,6 +801,9 @@ public class VolteInstrumentation extends Instrumentation {
                 }
             }
 
+            if (plmnArg.isEmpty() && subId > 0) {
+                syncUserWfcMode(prefs, subId, want, vowifi, wfcRoaming, extra.wfcMode);
+            }
             setPersistentCrossSim(ctx, prefs, subId, want && vowifi && crossSim, want);
 
             // 5. 5G NR radio gates, Tensor Shannon RIL LTE+ CA node (12300), and coalesced IMS stack reset
@@ -1045,6 +1109,77 @@ public class VolteInstrumentation extends Instrumentation {
             }
         } catch (Throwable t) {
             Log.w(TAG, "setVoWiFiSettingEnabled non-fatal failure: " + t.getMessage());
+        }
+    }
+
+    /**
+     * Applies an explicit user-selected Wi-Fi Calling mode ({@code 0}=Wi-Fi only, {@code 1}=Mobile
+     * preferred, {@code 2}=Wi-Fi preferred) via {@code ImsMmTelManager}, snapshotting the previous
+     * mode on first override so Reset or returning to Default ({@code -1}) restores it cleanly.
+     */
+    private void syncUserWfcMode(SharedPreferences prefs, int subId,
+                                 boolean want, boolean vowifi, boolean wfcRoaming, int requestedMode) {
+        if (prefs == null || subId <= 0) return;
+        try {
+            Class<?> mmTelClass = Class.forName("android.telephony.ims.ImsMmTelManager");
+            Object mmTel = mmTelClass.getMethod("createForSubscriptionId", int.class).invoke(null, subId);
+            if (mmTel == null) return;
+            Method getMode = mmTelClass.getMethod("getVoWiFiModeSetting");
+            Method setMode = mmTelClass.getMethod("setVoWiFiModeSetting", int.class);
+            if (want && vowifi && requestedMode >= 0 && requestedMode <= 2) {
+                if (!prefs.contains(Config.keyOrigWfcMode(subId))) {
+                    Object cur = getMode.invoke(mmTel);
+                    if (cur instanceof Integer) {
+                        int cv = ((Integer) cur).intValue();
+                        if (cv >= 0 && cv <= 2) {
+                            prefs.edit().putInt(Config.keyOrigWfcMode(subId), cv).apply();
+                        }
+                    }
+                }
+                setMode.invoke(mmTel, requestedMode);
+                if (wfcRoaming) {
+                    try {
+                        mmTelClass.getMethod("setVoWiFiRoamingModeSetting", int.class)
+                                .invoke(mmTel, requestedMode);
+                    } catch (Throwable ignored) {}
+                }
+            } else if (prefs.contains(Config.keyOrigWfcMode(subId))) {
+                int orig = prefs.getInt(Config.keyOrigWfcMode(subId), -1);
+                if (orig >= 0 && orig <= 2) {
+                    setMode.invoke(mmTel, orig);
+                }
+                prefs.edit().remove(Config.keyOrigWfcMode(subId)).apply();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "syncUserWfcMode non-fatal failure: " + t.getMessage());
+        }
+    }
+
+    private String readCurrentSimDisplayName(Context ctx, int subId) {
+        try {
+            SubscriptionManager sm = ctx.getSystemService(SubscriptionManager.class);
+            SubscriptionInfo si = sm != null ? sm.getActiveSubscriptionInfo(subId) : null;
+            if (si != null && si.getDisplayName() != null) {
+                return Config.sanitizeVanityName(si.getDisplayName().toString());
+            }
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    private void restoreSimDisplayNameIfNeeded(Context ctx, SharedPreferences prefs, int subId) {
+        try {
+            String savedOrig = prefs.getString(Config.keyOrigDisplayName(subId), "");
+            String stock = Config.resolveStockCarrierLabel(ctx, subId);
+            String curDisp = readCurrentSimDisplayName(ctx, subId);
+            String target = !savedOrig.isEmpty() ? savedOrig : stock;
+            if (!target.isEmpty() && (!savedOrig.isEmpty() || (!curDisp.isEmpty() && !curDisp.equals(target)))) {
+                Config.restoreCarrierDisplayName(target, subId);
+            }
+            if (prefs.contains(Config.keyOrigDisplayName(subId))) {
+                prefs.edit().remove(Config.keyOrigDisplayName(subId)).apply();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "restoreSimDisplayNameIfNeeded non-fatal failure: " + t.getMessage());
         }
     }
 

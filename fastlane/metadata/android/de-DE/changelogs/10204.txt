@@ -1,0 +1,2 @@
+• DSGVO-konformen Diagnose-Export, Update-Prüfung auf Abruf und Aufschub bei aktiven Anrufen hinzugefügt.
+• 5G+- und 4G-/4G+-Symbole, WLAN-Anrufmodus-Auswahl, benutzerdefinierten Betreibernamen mit Reset-Wiederherstellung und datengesteuerte UT-/XCAP-Standards hinzugefügt.

@@ -98,6 +98,10 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 | **IMS 기반 USSD 코드 (3G 폴백)** | USSD 코드를 4G, 5G 및 VoWiFi로 전송하며(`USSD_OVER_IMS_PREFERRED`), IMS 불가 시 3G/2G로 자동 전환합니다. |
 | **두 번째 SIM 백업 통화 (Cross-SIM)** | 듀얼 SIM 기기에서 신호가 없는 SIM의 통화 및 문자를 두 번째 SIM의 모바일 데이터를 통해 처리합니다. |
 | **LTE+ / 4G+ 주파수 묶음 및 아이콘** | Pixel의 숨겨진 대역폭 기준을 해제하여 주파수 묶음(CA) 작동 시 `LTE+` / `4G+` 아이콘을 표시하고, Tensor 기기(Pixel 6–10)에서 `LTE_CA_ENABLEMENT`(`12300`) 노드를 활성화합니다. |
+| **4G / 4G+ 아이콘 표시 (LTE 대신)** | 상태 표시줄에 `LTE` 대신 `4G` / `4G+`를 표시합니다(`show_4g_for_lte_data_icon_bool = true`). |
+| **5G+ 아이콘 (Sub-6 NR Advanced)** | AOSP `NetworkTypeController`(`5g_icon_configuration_string`, Sub-6 `NgranBands`, 순수 NR 대역폭 `>= 40 MHz` 기준, 5G SA 아이콘 지원, `PCO` 제한 해제, `RRC_IDLE` 유지)를 구성하여 광대역 Sub-6(`n41`/`n77`/`n78`/`n79`) 및 5G NR-CA에서 `5G+`를 표시합니다. |
+| **Wi-Fi 통화 우선 모드** | `ImsMmTelManager` 우선 모드(**기본값**, **Wi-Fi 우선**, **모바일 네트워크 우선**, **Wi-Fi 전용**)를 직접 설정합니다. |
+| **통신사 표시 이름** | 상태 표시줄과 잠금 화면에 사용자 지정 통신사 이름(`carrier_name_string`)을 설정합니다(알뜰폰 및 로밍 eSIM에 유용). |
 | **설정에서 수동 APN 편집 잠금 해제** | Android 설정에서 잠겨 있는 수동 APN 추가 및 편집을 허용합니다. |
 
 #### 실행 버튼 및 「옵션」
@@ -109,6 +113,8 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 - **「시작 후 자동 적용」** *(**옵션** 내)* — Android 16 QPR2+ 및 Android 17+에서 권장합니다. 기본 **VoLTE와 APN은 영구 유지**되지만, 전원을 끄면 초기화되는 `CarrierConfig` 기능(**VoWiFi, 5G / VoNR, S26 User-Agent, Cross-SIM**)을 재시작, 앱 업데이트 또는 SIM / eSIM 전환 후 Wi-Fi 연결 시 무선 디버깅 자동 시작과 함께 백그라운드에서 복원합니다(다른 SIM 장착 시 이전 슬롯 오버라이드도 자동 정리).
 - **「유휴 시 무선 디버깅 끄기」** *(**옵션** 내, 기본 꺼짐)* — 앱 종료 시, 60초 유휴 후, 백그라운드 적용 후 `adb_wifi_enabled = 0`으로 중지하여 배터리를 절약하고 상단 알림을 닫습니다. **「이 네트워크에서 항상 허용」**이 필요합니다. Android 12–17에서는 **「적용」**을 탭하면 자동으로 시작됩니다(**「대기 — 무선 디버깅 중지됨 (적용 시 자동 시작)」**). Android 18+에서는 Android가 자동 시작을 방지합니다(`MANAGE_DEBUGGING`). 앱은 종료 및 백그라운드 적용 후 계속해서 ADB 셸을 통해 무선 디버깅을 중지합니다. 다음 적용 전이나 재시작 후에는 무선 디버깅을 직접 켜세요.
 - **「인터넷 연결 확인 (Captive Portal)」** *(접이식 카드)* — `Settings.Global`의 전역 `captive_portal_http_url` 및 `captive_portal_https_url`(`generate_204`) 서버를 구성합니다. 글로벌 프리셋(**Google**, **Cloudflare**, **GrapheneOS**), 중국·OEM 프리셋(**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), 다중 요청 평균 지연 측정 **「테스트 (204)」** 및 `NetworkStack` 오버레이 감지를 지원하며 재시작 후에도 유지됩니다.
+- **「진단」** *(**로그** 카드 내 버튼)* — 충돌하는 IMS 앱, 비활성화된 시스템 패키지, UI와 실제 `CarrierConfig` 비교, `siminfo` / MMTel 스위치, 5G NR / EN-DC 허용 단계 및 활성 대역, 활성 PDN 세션, APN 목록, IMS/IWLAN/무선 이벤트 자동 점검을 포함한 기기 내 진단 보고서를 생성하며 미리보기·복사·`.txt` 공유·브라우저 내 GitHub Issue 양식 열기를 지원합니다(GDPR 준수: 자동 전송 없음, 전화번호·IMSI·ICCID·IMEI/EID·개인 도메인·IP·기지국 ID 기기 내 마스킹).
+- **「업데이트 확인」** *(하단 버튼)* — 탭할 때만 HTTPS로 GitHub Releases를 확인하며(백그라운드 네트워크 통신 없음) 새 버전이 있으면 다운로드 페이지를 엽니다.
 
 ---
 
@@ -146,7 +152,7 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 <details>
 <summary><b>5. 은행/금융 앱, Google 월렛, OTA 업데이트에 영향이 있나요?</b></summary>
 
-**아니요.** 루팅이나 부트로더 언락을 하지 않으며 `/system` 수정이나 외부 인터넷 통신도 없습니다(기기 내부 `127.0.0.1` 루프백만 사용). 금융/은행 앱, 간편결제 및 OTA 업데이트가 정상 작동합니다.
+**아니요.** 루팅이나 부트로더 언락을 하지 않으며 `/system` 수정이나 백그라운드 외부 인터넷 통신도 없습니다(ADB는 기기 내부 `127.0.0.1`만 사용하며, 외부 요청은 **「테스트 (204)」** 또는 **「업데이트 확인」**을 탭할 때만 실행됩니다). 금융/은행 앱, 간편결제 및 OTA 업데이트가 정상 작동합니다.
 </details>
 
 <details>

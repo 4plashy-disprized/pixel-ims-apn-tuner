@@ -67,32 +67,47 @@ public final class Broker {
             return applyViaShellApplier(ctx, subId, resolvedSlot, on, apnOverride, waitIms);
         }
         SharedPreferences p = Config.prefs(ctx);
+        String plmn = "";
+        try {
+            android.telephony.SubscriptionManager sm =
+                    ctx.getSystemService(android.telephony.SubscriptionManager.class);
+            SubscriptionInfo si = sm != null ? sm.getActiveSubscriptionInfo(subId) : null;
+            plmn = si != null ? CarrierDb.resolvePlmn(ctx, si) : CarrierDb.resolvePlmn(ctx, subId, "", "");
+        } catch (Throwable ignored) {
+            plmn = CarrierDb.resolvePlmn(ctx, subId, "", "");
+        }
+        CarrierDb.Entry dbEntry = CarrierDb.lookup(ctx, subId, plmn);
+        Config.Baseline base = Config.readBaseline(ctx, subId);
+        Config.SimDefaults sd = Config.resolveSimDefaults(ctx, p, subId, dbEntry, base);
+
         boolean bootReapply = (apnOverride != null && !apnOverride.booleanValue());
         String apnArg;
         if (apnOverride != null) {
             apnArg = String.valueOf(apnOverride.booleanValue());
-        } else if (p.contains(Config.keyApn(subId))) {
-            apnArg = String.valueOf(p.getBoolean(Config.keyApn(subId), false));
         } else {
-            apnArg = "";
+            apnArg = String.valueOf(sd.valApn);
         }
-        boolean volte = p.getBoolean(Config.keyVolte(subId), true);
-        boolean vonr = p.getBoolean(Config.keyVonr(subId), false);
-        boolean sa = p.getBoolean(Config.keySa(subId), false);
-        boolean vowifi = p.getBoolean(Config.keyVowifi(subId), false);
-        boolean wfcRoaming = p.getBoolean(Config.keyWfcRoaming(subId), true);
-        boolean baseVt = p.getBoolean(Config.keyBaseVt(subId), false);
-        boolean vt = p.getBoolean(Config.keyVt(subId), baseVt);
-        boolean ut = p.getBoolean(Config.keyUt(subId), true);
-        boolean crossSim = p.getBoolean(Config.keyCrossSim(subId), false);
-        boolean allowApn = p.getBoolean(Config.keyAllowApn(subId), true);
-        boolean ltePlus = p.getBoolean(Config.keyLtePlus(subId), true);
-        String s26Ua = p.contains(Config.keyS26Ua(subId))
-                ? String.valueOf(p.getBoolean(Config.keyS26Ua(subId), false)) : "";
-        String evs = p.contains(Config.keyEvs(subId))
-                ? String.valueOf(p.getBoolean(Config.keyEvs(subId), false)) : "";
-        String ussdIms = p.contains(Config.keyUssdIms(subId))
-                ? String.valueOf(p.getBoolean(Config.keyUssdIms(subId), false)) : "";
+        boolean volte = sd.valVolte;
+        boolean vonr = sd.valVonr;
+        boolean sa = sd.valSa;
+        boolean vowifi = sd.valVowifi;
+        boolean wfcRoaming = sd.effWfcRoaming;
+        boolean vt = sd.valVt;
+        boolean ut = sd.valUt;
+        boolean crossSim = sd.effCrossSim;
+        boolean allowApn = sd.valAllowApn;
+        boolean ltePlus = sd.valLtePlus;
+        String nrPlus = String.valueOf(sd.effNrPlus);
+        String show4g = String.valueOf(sd.valShow4g);
+        int wfcModePref = sd.effExtra.wfcMode;
+        String vanityRaw = sd.vanityName;
+        String vanityB64 = vanityRaw.isEmpty() ? "none"
+                : android.util.Base64.encodeToString(
+                        vanityRaw.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        android.util.Base64.NO_WRAP);
+        String s26Ua = String.valueOf(sd.valS26Ua);
+        String evs = String.valueOf(sd.valEvs);
+        String ussdIms = String.valueOf(sd.valUssdIms);
         boolean baseVolte = p.getBoolean(Config.keyBaseVolte(subId), false);
         boolean baseVowifi = p.getBoolean(Config.keyBaseVowifi(subId), false);
         boolean baseUssdIms = p.getBoolean(Config.keyBaseUssdIms(subId), false);
@@ -115,6 +130,14 @@ public final class Broker {
             .append(" -e cross_sim ").append(crossSim)
             .append(" -e allow_apn ").append(allowApn)
             .append(" -e lte_plus ").append(ltePlus);
+        if (!nrPlus.isEmpty()) {
+            args.append(" -e nr_plus ").append(nrPlus);
+        }
+        if (!show4g.isEmpty()) {
+            args.append(" -e show_4g ").append(show4g);
+        }
+        args.append(" -e wfc_mode_pref ").append(wfcModePref)
+            .append(" -e vanity_b64 ").append(vanityB64);
         if (!s26Ua.isEmpty()) {
             args.append(" -e s26_ua ").append(s26Ua);
         }
@@ -201,54 +224,32 @@ public final class Broker {
             }
 
             CarrierDb.Entry entry = CarrierDb.lookup(ctx, subId, plmn);
-            Config.ImsStack stack = Config.detectImsStack(ctx);
-            boolean aospIwlan = Config.hasAospIwlan(ctx);
-            boolean nr5g = Config.supports5gNr(ctx);
-            boolean googleCs = Config.hasGoogleCarrierSettings(ctx);
-            boolean inGoogle = Config.isGoogleCertifiedSim(ctx, entry, bl);
-            boolean aospCodec = stack.supportsAospCodecAndSipConfig();
+            Config.SimDefaults sd = Config.resolveSimDefaults(ctx, prefs, subId, entry, bl);
+            Config.ImsStack stack = sd.stack;
+            boolean aospIwlan = sd.aospIwlan;
+            boolean nr5g = sd.nr5g;
+            boolean googleCs = sd.googleCs;
+            boolean inGoogle = sd.inGoogle;
             boolean shannonIms = (stack == Config.ImsStack.SHANNON);
             boolean qtiLegacyIwlan = (stack == Config.ImsStack.QTI) && !aospIwlan;
 
             boolean canShellApn = Config.canShellWriteApnSettings(ctx);
             boolean apn = !inGoogle
-                    && (apnOverride != null ? apnOverride.booleanValue()
-                                            : prefs.getBoolean(Config.keyApn(subId), entry != null));
-            boolean volte = prefs.getBoolean(Config.keyVolte(subId), true);
-            boolean vonr = nr5g && prefs.getBoolean(Config.keyVonr(subId), false);
-            boolean sa = nr5g && prefs.getBoolean(Config.keySa(subId), false);
-            boolean vowifi = prefs.getBoolean(Config.keyVowifi(subId), false);
-            boolean wfcRoaming = prefs.getBoolean(Config.keyWfcRoaming(subId), true);
-            boolean vt = prefs.getBoolean(Config.keyVt(subId), bl.vt);
-            boolean ut = prefs.getBoolean(Config.keyUt(subId), true);
-            boolean crossSim = prefs.getBoolean(Config.keyCrossSim(subId), false);
-            boolean allowApn = prefs.getBoolean(Config.keyAllowApn(subId), true);
-            boolean ltePlus = prefs.getBoolean(Config.keyLtePlus(subId), true);
-
-            if (inGoogle) {
-                volte      = bl.volte      || volte;
-                vowifi     = bl.vowifi     || vowifi;
-                vonr       = bl.vonr       || vonr;
-                sa         = bl.sa         || sa;
-                vt         = bl.vt         || vt;
-                wfcRoaming = (bl.vowifi && bl.wfcRoaming) || wfcRoaming;
-                ut         = bl.ut         || ut;
-                ltePlus    = bl.ltePlus    || ltePlus;
-                allowApn   = bl.allowApn   || allowApn;
-            }
-
-            boolean defaultS26Ua = aospCodec && (entry != null) && entry.hasCustomUa;
-            boolean useS26Ua = aospCodec && !inGoogle
-                    && (prefs.contains(Config.keyS26Ua(subId))
-                        ? prefs.getBoolean(Config.keyS26Ua(subId), false) : defaultS26Ua);
-            boolean defaultEvs = aospCodec && ((entry != null) ? entry.evsEnabled : bl.evs);
-            boolean useEvs = aospCodec && (inGoogle ? bl.evs
-                    : (prefs.contains(Config.keyEvs(subId))
-                        ? prefs.getBoolean(Config.keyEvs(subId), false) : defaultEvs));
-            boolean defaultUssdIms = (entry != null) ? entry.ussi : baseUssdIms;
-            boolean useUssdIms = (inGoogle && bl.ussdIms)
-                    || (prefs.contains(Config.keyUssdIms(subId))
-                        ? prefs.getBoolean(Config.keyUssdIms(subId), false) : defaultUssdIms);
+                    && (apnOverride != null ? apnOverride.booleanValue() : sd.valApn);
+            boolean volte = sd.valVolte;
+            boolean vonr = sd.valVonr;
+            boolean sa = sd.valSa;
+            boolean vowifi = sd.valVowifi;
+            boolean wfcRoaming = sd.effWfcRoaming;
+            boolean vt = sd.valVt;
+            boolean ut = sd.valUt;
+            boolean crossSim = sd.effCrossSim;
+            boolean allowApn = sd.valAllowApn;
+            boolean ltePlus = sd.valLtePlus;
+            boolean nrPlus = sd.effNrPlus;
+            boolean useS26Ua = sd.valS26Ua;
+            boolean useEvs = sd.valEvs;
+            boolean useUssdIms = sd.valUssdIms;
             String imsUserAgent = (want && useS26Ua)
                     ? (entry != null ? entry.imsUserAgent : CarrierDb.SAMSUNG_S26_IMS_UA) : null;
 
@@ -259,15 +260,44 @@ public final class Broker {
                 scrub = Config.buildForeignSlotScrub(plmn);
             }
 
+            Config.ExtraOpts extra = sd.effExtra;
+            if (want && !extra.vanityName.isEmpty() && subId > 0
+                    && !prefs.contains(Config.keyOrigDisplayName(subId))) {
+                String origDisp = "";
+                try {
+                    android.telephony.SubscriptionManager sm =
+                            ctx.getSystemService(android.telephony.SubscriptionManager.class);
+                    SubscriptionInfo si = sm != null ? sm.getActiveSubscriptionInfo(subId) : null;
+                    if (si != null && si.getDisplayName() != null) {
+                        origDisp = Config.sanitizeVanityName(si.getDisplayName().toString());
+                    }
+                } catch (Throwable ignored) {}
+                if (origDisp.isEmpty()) origDisp = Config.resolveStockCarrierLabel(ctx, subId);
+                if (!origDisp.isEmpty() && !origDisp.equals(extra.vanityName)) {
+                    prefs.edit().putString(Config.keyOrigDisplayName(subId), origDisp).apply();
+                }
+            }
+            String restoreDispB64 = "none";
+            if ((!want || extra.vanityName.isEmpty()) && subId > 0) {
+                String targetDisp = prefs.getString(Config.keyOrigDisplayName(subId), "");
+                if (targetDisp.isEmpty()) targetDisp = Config.resolveStockCarrierLabel(ctx, subId);
+                if (!targetDisp.isEmpty()) {
+                    restoreDispB64 = android.util.Base64.encodeToString(
+                            targetDisp.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                            android.util.Base64.NO_WRAP);
+                }
+            }
+
             android.os.PersistableBundle values;
             if (!want) {
                 values = null;
             } else if (inGoogle) {
                 values = Config.buildGoogleCertified(volte, vonr, sa, vowifi, wfcRoaming, vt,
-                        ut, useUssdIms, crossSim, allowApn, ltePlus, bl, subId, stack, plmn);
+                        ut, useUssdIms, crossSim, allowApn, ltePlus, nrPlus, extra,
+                        bl, subId, stack, plmn);
             } else {
                 values = Config.build(volte, vonr, sa, vowifi, wfcRoaming, vt, ut, useUssdIms, crossSim,
-                        allowApn, ltePlus, imsUserAgent, useEvs,
+                        allowApn, ltePlus, nrPlus, extra, imsUserAgent, useEvs,
                         stack, aospIwlan, nr5g, googleCs, entry, plmn,
                         baseVolte, baseVowifi, subId);
                 if (values != null && !canShellApn) {
@@ -396,6 +426,9 @@ public final class Broker {
                .append(" qti_vt=").append(qtiVt)
                .append(" wfc_mode=").append(wfcMode)
                .append(" wfc_roam=").append(wfcRoaming)
+               .append(" wfc_mode_pref=").append(extra.wfcMode)
+               .append(" orig_wfc_mode=").append(prefs.getInt(Config.keyOrigWfcMode(subId), -1))
+               .append(" restore_disp_b64=").append(restoreDispB64)
                .append(" qti_cell_pref=").append(initQtiCell)
                .append(" force_wifi_pref=").append(forceWifiPref)
                .append(" cross_sim=").append(crossMode)
@@ -448,6 +481,13 @@ public final class Broker {
             if ("true".equals(pick(out.text, "QTI_CELL_PREF_SET:"))) {
                 ed.putBoolean(Config.keyQtiWfcCellPref(subId), true);
             }
+            String wfcModeOrig = pick(out.text, "WFC_MODE_ORIG:");
+            if (wfcModeOrig != null && !prefs.contains(Config.keyOrigWfcMode(subId))) {
+                try { ed.putInt(Config.keyOrigWfcMode(subId), Integer.parseInt(wfcModeOrig)); }
+                catch (Throwable ignored) {}
+            } else if ("true".equals(pick(out.text, "WFC_MODE_RESTORED:"))) {
+                ed.remove(Config.keyOrigWfcMode(subId));
+            }
             String autoSwOrig = pick(out.text, "AUTO_SW_ORIG:");
             if (autoSwOrig != null && !prefs.contains(Config.keyOrigAutoDataSw(subId))) {
                 try { ed.putInt(Config.keyOrigAutoDataSw(subId), Integer.parseInt(autoSwOrig)); }
@@ -496,6 +536,9 @@ public final class Broker {
                 ed.remove(Config.keyOrigGsmaImsApn(subId));
             }
 
+            if ("true".equals(pick(out.text, "DISP_RESTORED:"))) {
+                ed.remove(Config.keyOrigDisplayName(subId));
+            }
             if (want && subId > 0) {
                 ed.putBoolean(Config.keyOn(subId), activeOverride)
                   .putBoolean(Config.keyVolte(subId), volte)
@@ -505,12 +548,23 @@ public final class Broker {
                   .putBoolean(Config.keyS26Ua(subId), useS26Ua)
                   .putBoolean(Config.keyEvs(subId), useEvs)
                   .putBoolean(Config.keyVt(subId), vt)
-                  .putBoolean(Config.keyWfcRoaming(subId), wfcRoaming)
                   .putBoolean(Config.keyUt(subId), ut)
                   .putBoolean(Config.keyUssdIms(subId), useUssdIms)
-                  .putBoolean(Config.keyCrossSim(subId), crossSim)
                   .putBoolean(Config.keyLtePlus(subId), ltePlus)
+                  .putBoolean(Config.keyShow4g(subId), extra.show4g)
                   .putBoolean(Config.keyAllowApn(subId), allowApn);
+                if (vowifi) {
+                    ed.putBoolean(Config.keyWfcRoaming(subId), wfcRoaming)
+                      .putBoolean(Config.keyCrossSim(subId), crossSim);
+                } else {
+                    ed.remove(Config.keyWfcRoaming(subId))
+                      .remove(Config.keyCrossSim(subId));
+                }
+                if (sa || vonr) {
+                    ed.putBoolean(Config.keyNrPlus(subId), nrPlus);
+                } else {
+                    ed.remove(Config.keyNrPlus(subId));
+                }
                 if (inGoogle) {
                     ed.remove(Config.keyApn(subId));
                 } else if (!bootReapply) {
