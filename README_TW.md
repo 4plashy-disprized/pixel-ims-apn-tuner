@@ -26,7 +26,7 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 - **部分電信業者會檢查 SIP `User-Agent` 標頭並拒絕未認證的 Google Pixel**，儘管 Pixel 6–10（Samsung Shannon 數據機）與 Pixel 11（聯發科 M90 / AOSP `ImsStack`）完全符合 3GPP IMS 標準。
 
 **Pixel IMS & APN Tuner** 透過單一獨立應用程式（約 800 KB）解決上述限制：
-- **內建電信業者資料庫（`1,822` 個設定檔：`949` 家 MNO + `873` 家 MVNO；Pixel 上依 `SPN` / `GID1` / `IMSI` 比對 `848` 個未認證設定檔）：** 擷取自 **Samsung Galaxy S26** 韌體與 GSMA TS.32（`ts32profileupdate.json`）增量更新。自動寫入含防 3G 鎖定位元遮罩的永久 **Internet、IMS、MMS 與 XCAP APN**。
+- **內建電信業者資料庫（`1,902` 個設定檔：`964` 家 MNO + `938` 家 MVNO；Pixel 上依 `SPN` / `GID1` / `IMSI` 比對 `877` 個未認證設定檔）：** 擷取自 **Samsung Galaxy S26** 韌體與 GSMA TS.32（`ts32profileupdate.json`）增量更新。自動寫入含防 3G 鎖定位元遮罩的永久 **Internet、IMS、MMS 與 XCAP APN**。
 - **完整 IMS 信令參數：** 設定電信商 `XCAP` 與 `BSF`（GBA）伺服器與連接埠、`ISIM`/`USIM` 相容回退、三方 VoLTE 會議通話 URI、IMS 簡訊與 USSD、通話保留 `RTP`/`RTCP` 防斷線、`SIP`/`IPsec`/`GRUU`/`5G NR` 緊急通話/`single-SA ePDG`（針對 Pixel 11）以及 SIP `reg_expires` 計時器。
 - **啟用 IMS 與 5G 功能：** 開啟 VoLTE、VoWiFi、VoNR、5G NSA/SA、ViLTE 視訊通話與副卡數據備援通話（Cross-SIM），並支援套用 **Samsung S26 IMS User-Agent**（包含 CSL HK 等 `75` 家 MNO 與 `57` 家 MVNO 專屬格式）。
 - **維持系統完整性：** 完全於本機運作，免 Root、免解鎖 Bootloader、免電腦、免 Shizuku。網銀 App、Google 錢包（NFC 感應支付）與系統 OTA 更新皆正常運作。
@@ -62,7 +62,7 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 
 #### SIM 卡面板狀態指示
 
-- **`電信業者設定檔：<名稱>（<MCCMNC>）· <模式> / <旗標>`** —— 已比對內建 1,822 個設定檔資料庫（`949` 家 MNO + `873` 家 MVNO；Pixel 上為 `848` 個）：
+- **`電信業者設定檔：<名稱>（<MCCMNC>）· <模式> / <旗標>`** —— 已比對內建 1,902 個設定檔資料庫（`964` 家 MNO + `938` 家 MVNO；Pixel 上為 `877` 個）：
   - `LTE_WIFI`：支援 VoLTE 與 VoWiFi。
   - `LTE_ONLY`：僅支援 VoLTE。
   - `EVS`：支援 3GPP EVS（HD+ Voice）。
@@ -83,7 +83,7 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 | **VoWiFi（Wi-Fi 通話與圖示）** | 在行動訊號弱或無訊號區域透過 Wi-Fi 撥接電話與收發簡訊。預設為 **透過 Wi-Fi 通話** 並保留 SIM 設定中的手動選擇；對非 Google 認證網路套用源自 Samsung S26 `epdg_apns_conf.xml` 的 **`Iwlan` / `ePDG` IKEv2 參數**（`214` 組：專屬 ePDG FQDN/IP、`DEVICE_IDENTITY` IMEI、`MODP 3072/4096` DH 群組、Child SA PFS 與 IKE/ESP 重協商計時器）。 |
 | **VoNR（5G 通話）** | 通話時直接維持在 5G NR 網路，不降回 4G LTE。 |
 | **5G NSA/SA 與 NR 訊號格校準** | 啟用 **5G NSA 與 5G SA**（`[1, 2]`），開放 `USER` / `CARRIER` NR 網路位元遮罩與 `EN-DC`，防止未啟用 VoNR 時自動關閉 5G SA（`ims.sa_disable_policy_int = 0`），並將狀態列 **5G NR 訊號格（`SS-RSRP`）** 對齊至標準 4G LTE 刻度（`[-128, -118, -108, -98]` dBm）。 |
-| **電信業者 APN（Internet, IMS, MMS, XCAP · 1822 個）** | 寫入經驗證的 Samsung S26 APN（`Internet`、`MMS`、含 4G/5G/IWLAN 遮罩的 `IMS`、`XCAP`，以及 Android 13–17 同步 L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）。**重新開機後永久保留。** |
+| **電信業者 APN（Internet, IMS, MMS, XCAP · 1902 個）** | 寫入經驗證的 Samsung S26 APN（`Internet`、`MMS`、含 4G/5G/IWLAN 遮罩的 `IMS`、`XCAP`，以及 Android 13–17 同步 L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）。**重新開機後永久保留。** |
 | **標準 3GPP "ims" APN（IPv4v6, 4G/5G/Wi-Fi）** | 僅在 GSMA 設定檔下顯示。在不更動既有上網或 MMS APN 的前提下建立標準 `ims` APN。 |
 
 #### 進階功能選項（`進階 ▸`）
@@ -110,7 +110,7 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 - **「重設」** —— 清除該 SIM 卡的所有覆寫，還原原廠 APN 與系統預設設定檔。
 - **「SIM 設定」** —— 直接開啟該 SIM 卡的 Android 系統設定頁面。
 - **「套用到所有 SIM 卡」** *(雙卡啟用時顯示)* —— 依序為所有啟用的 SIM 卡套用設定。
-- **「啟動後自動套用」** *(位於 **選項** 中)* —— 建議於 Android 16 QPR2+ 與 Android 17+ 開啟。基礎 **VoLTE 與 APN 永久有效**；關機重設的 `CarrierConfig` 功能（**VoWiFi、5G / VoNR、S26 User-Agent、Cross-SIM**）會在重開機、應用程式更新或更換 SIM / eSIM 並連上受信 Wi-Fi 後自動啟動無線偵錯並在背景還原（換入其他 SIM 卡時自動清除舊卡槽覆寫）。
+- **「啟動後自動套用」** *(位於 **選項** 中)* —— 建議於 Android 16 QPR2+ 與 Android 17+ 開啟。**APN**（以及 **Pixel 6–10 上的基礎 VoLTE**）永久保存在 `telephony.db` 中，而 `CarrierConfig` 工作階段值（**Pixel 11+ 上的 VoLTE、VoWiFi、5G / VoNR、S26 User-Agent、Cross-SIM**）會在關機時重設。勾選後，應用程式會在開機、系統 OTA 或應用程式更新、更換 SIM / eSIM 或外部重設 `CarrierConfig`（例如退出 `*#*#4636#*#*`）後透過 Wi-Fi 自動還原設定。若無線偵錯已停止則自動啟動，並於插入其他 SIM 卡時清除舊卡槽覆寫。
 - **「閒置時自動停用無線偵錯」** *(位於 **選項** 中，預設停用)* —— 於離開應用程式、閒置 60 秒及背景套用完成後自動將 `adb_wifi_enabled` 設為 `0`，節省電量並關閉常駐通知。需勾選 **「一律允許透過這個網路進行偵錯」**。於 Android 12–17 點擊 **「套用」** 時會自動啟動（**「待機 — 無線偵錯已停止（點擊套用時自動啟動）」**）。於 Android 18+，Android 禁止自動啟動（`MANAGE_DEBUGGING`）。應用程式仍會在離開及背景套用後透過 ADB shell 停止無線偵錯。請於下次套用前或重新啟動後手動開啟無線偵錯。
 - **「網路連線檢測 (Captive Portal)」** *(可展開卡片)* —— 設定 `Settings.Global` 全域 `captive_portal_http_url` 與 `captive_portal_https_url`（`generate_204`）檢測伺服器，內建全球預設（**Google**、**Cloudflare**、**GrapheneOS**）與中國大陸 / OEM 預設（**Samsung** `connectivity.samsung.com.cn`、**小米**、**華為**、**vivo**、**OPPO / OnePlus**、**V2EX**），支援多次請求平均延遲測試 **「測試 (204)」** 及 `NetworkStack` 系統覆蓋項偵測，重新啟動後持續生效。
 - **右上角「語言」按鈕** —— 在 15 種介面語言之間切換。
@@ -133,9 +133,9 @@ Google Pixel 裝置出廠預設僅針對 Google 認證名單內的電信業者�
 <details>
 <summary><b>2. 在戶外沒有 Wi-Fi 的情況下重新開機，設定會消失嗎？</b></summary>
 
-- **基礎 VoLTE（4G 通話）與所有 APN（`Internet`、`IMS`、`MMS`、`XCAP`）在重新開機後不會消失**（即使在 Android 16 QPR2 / Android 17 且無 Wi-Fi 時亦永久保存在 `telephony.db` 中）。
+- **所有 APN（`Internet`、`IMS`、`MMS`、`XCAP`）與 Pixel 6–10（`ShannonImsService`）的基礎 VoLTE 在重新開機後不會消失**（無需 Wi-Fi，永久保存在 `telephony.db` 中）。
 - **在 Android 12–15 及 Android 16（QPR2 之前）上：** 所有設定皆永久保存（`[persistent]`）。
-- **在 Android 16 QPR2+ 與 Android 17 上：** 僅 `CarrierConfig` 工作階段功能（**VoWiFi、5G / VoNR、S26 User-Agent、Cross-SIM、ViLTE、LTE+ 圖示**）會在關機時重設；勾選 **「啟動後自動套用」** 後，連上信任的 Wi-Fi 數秒內即可自動恢復。
+- **在 Android 16 QPR2+ 與 Android 17+ 上：** `CarrierConfig` 工作階段功能（**Pixel 11+（`com.android.imsstack`）上的 VoLTE、VoWiFi、5G / VoNR、S26 User-Agent、Cross-SIM、ViLTE、LTE+ / 5G+ 圖示**）會在關機時重設；請保留本應用程式並勾選 **「啟動後自動套用」**，連上信任的 Wi-Fi 後即可自動還原。
 </details>
 
 <details>

@@ -515,9 +515,8 @@ public final class DiagnosticsCollector {
                         addFinding(findings, counts, "WARN",
                                 simTag + ": IMS PDN is connected without any P-CSCF address — VoLTE/VoWiFi SIP registration cannot proceed");
                     }
-                    if (pdn.contains("[WARN:IMS-PDN-fail=")) {
-                        addFinding(findings, counts, "WARN",
-                                simTag + ": IMS PDN reported data failure (" + pdn + ")");
+                    for (String failCause : extractImsPdnFailures(pdn)) {
+                        addFinding(findings, counts, "WARN", formatImsPdnFailureFinding(simTag, failCause));
                     }
                 }
                 String phys = priv.physBySlot.get(slot);
@@ -546,7 +545,9 @@ public final class DiagnosticsCollector {
                 String vops = safeVal(priv.vopsBySlot.get(slot));
                 if (uiVolte && "3".equals(vops)) {
                     addFinding(findings, counts, "WARN",
-                            simTag + ": Serving LTE cell reports VoPS NOT SUPPORTED (mVopsSupport=3) — carrier tower forbids VoLTE on this cell");
+                            simTag + ": LTE network reports VoPS NOT SUPPORTED (mVopsSupport=3) — "
+                            + "VoLTE is disabled on this subscriber line in carrier HSS/billing "
+                            + "(check carrier USSD/app activation or IMEI whitelist) or not supported on this cell");
                 }
 
                 // 5G NR gating checks when 5G is supported & requested
@@ -963,7 +964,7 @@ public final class DiagnosticsCollector {
                 + sanitizePipe(singleLine(joinList(parts, ", "))));
     }
 
-    private static String summarizePreciseDataStates(String s) {
+    static String summarizePreciseDataStates(String s) {
         String[] pairs = s.split("Pair\\{");
         List<String> items = new ArrayList<>();
         for (int i = 1; i < pairs.length; i++) {
@@ -999,12 +1000,89 @@ public final class DiagnosticsCollector {
             if (isIms && "CONNECTED".equalsIgnoreCase(state) && pcscfCount == 0) {
                 sb.append(" [WARN:empty-PCSCF]");
             }
-            if (isIms && !fail.isEmpty() && !fail.startsWith("NONE")) {
-                sb.append(" [WARN:IMS-PDN-fail=").append(fail).append(']');
+            if (isIms && !fail.isEmpty() && !fail.startsWith("NONE") && !"0".equals(fail)) {
+                sb.append(" [WARN:IMS-PDN-fail]");
             }
             items.add(sb.toString());
         }
         return joinList(items, " | ");
+    }
+
+    static List<String> extractImsPdnFailures(String pdnSummary) {
+        List<String> causes = new ArrayList<>();
+        if (pdnSummary == null || !pdnSummary.contains("[WARN:IMS-PDN-fail]")) {
+            return causes;
+        }
+        String[] segments = pdnSummary.split("\\s*\\|\\s*");
+        for (String seg : segments) {
+            if (!seg.contains("[WARN:IMS-PDN-fail]")) continue;
+            int failIdx = seg.indexOf(",fail=");
+            if (failIdx < 0) continue;
+            int start = failIdx + ",fail=".length();
+            int warnIdx = seg.indexOf(" [WARN:", start);
+            String cause = (warnIdx >= 0 ? seg.substring(start, warnIdx) : seg.substring(start)).trim();
+            if (!cause.isEmpty() && !causes.contains(cause)) {
+                causes.add(cause);
+            }
+        }
+        return causes;
+    }
+
+    static String formatImsPdnFailureFinding(String simTag, String failCause) {
+        String u = failCause.toUpperCase(Locale.US);
+        if (u.contains("IWLAN_IKEV2_AUTH_FAILURE") || u.contains("(0X4001)") || "16385".equals(u)) {
+            return simTag + ": Wi-Fi Calling (IWLAN) failed with " + failCause
+                    + " — carrier ePDG rejected IKEv2/EAP-AKA authentication; "
+                    + "VoWiFi is typically not activated on this subscriber line in carrier HSS/billing "
+                    + "(check carrier USSD/app activation) or restricted in roaming";
+        }
+        if (u.contains("IWLAN_NO_APN_SUBSCRIPTION") || u.contains("IWLAN_AUTHORIZATION_REJECTED")
+                || u.contains("IWLAN_NON_3GPP_ACCESS_TO_EPC_NOT_ALLOWED") || u.contains("IWLAN_USER_UNKNOWN")) {
+            return simTag + ": Wi-Fi Calling (IWLAN) failed with " + failCause
+                    + " — carrier HSS/AAA rejected VoWiFi subscription on this line "
+                    + "(check carrier USSD/app VoWiFi activation)";
+        }
+        if (u.contains("IWLAN_IMEI_NOT_ACCEPTED") || u.contains("IWLAN_ILLEGAL_ME")) {
+            return simTag + ": Wi-Fi Calling (IWLAN) failed with " + failCause
+                    + " — carrier ePDG rejected this device IMEI (carrier VoWiFi device whitelist)";
+        }
+        if (u.contains("IWLAN_DNS_RESOLUTION")) {
+            return simTag + ": Wi-Fi Calling (IWLAN) failed with " + failCause
+                    + " — carrier ePDG hostname failed DNS lookup "
+                    + "(carrier may not offer VoWiFi, or Private DNS / VPN / geo-DNS blocked ePDG)";
+        }
+        if (u.contains("IWLAN_IKEV2_MSG_TIMEOUT")) {
+            return simTag + ": Wi-Fi Calling (IWLAN) failed with " + failCause
+                    + " — carrier ePDG did not respond over UDP 500/4500 "
+                    + "(Wi-Fi firewall/ISP/VPN may block IPsec, or carrier geo-blocks foreign IPs)";
+        }
+        if (u.contains("IWLAN_PLMN_NOT_ALLOWED") || u.contains("IWLAN_RAT_TYPE_NOT_ALLOWED")) {
+            return simTag + ": Wi-Fi Calling (IWLAN) failed with " + failCause
+                    + " — carrier ePDG disallows VoWiFi in the current network/roaming state";
+        }
+        if (u.startsWith("IWLAN_")) {
+            return simTag + ": Wi-Fi Calling (IWLAN) PDN reported failure (" + failCause
+                    + ") — carrier ePDG rejected or dropped the VoWiFi tunnel";
+        }
+        if (u.contains("SERVICE_OPTION_NOT_SUBSCRIBED")) {
+            return simTag + ": IMS PDN failed with " + failCause
+                    + " — VoLTE/IMS is not provisioned on this subscriber line in carrier HSS/billing "
+                    + "(check carrier USSD/app activation)";
+        }
+        if (u.contains("MISSING_UNKNOWN_APN")) {
+            return simTag + ": IMS PDN failed with " + failCause
+                    + " — carrier network rejected the 'ims' APN";
+        }
+        if (u.contains("USER_AUTHENTICATION")) {
+            return simTag + ": IMS PDN failed with " + failCause
+                    + " — carrier network rejected IMS APN authentication";
+        }
+        if (u.contains("ONLY_IPV4_ALLOWED") || u.contains("ONLY_IPV6_ALLOWED")
+                || u.contains("PDN_IPV4_CALL_DISALLOWED") || u.contains("PDN_IPV6_CALL_DISALLOWED")) {
+            return simTag + ": IMS PDN failed with " + failCause
+                    + " — IMS APN IP protocol mismatch with carrier PDN requirements";
+        }
+        return simTag + ": IMS PDN reported data failure (" + failCause + ")";
     }
 
     private static String extractAfterColon(String text, String label) {

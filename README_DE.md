@@ -26,7 +26,7 @@ Google-Pixel-Geräte aktivieren VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur f
 - **Anbieterserver lehnen den SIP-`User-Agent`-Header** nicht zertifizierter Pixel-Modelle ab, obwohl die Modems von Pixel 6–10 (Samsung Shannon) und Pixel 11 (MediaTek M90 / AOSP `ImsStack`) den 3GPP-IMS-Standards entsprechen.
 
 **Pixel IMS & APN Tuner** behebt diese Einschränkungen in einer eigenständigen Anwendung (~800 KB):
-- **Integrierte Anbieterdatenbank (`1.822` Profile: `949` MNOs + `873` MVNOs; `848` nicht zertifizierte Profile auf Pixel per `SPN`, `GID1` oder `IMSI`):** Extrahiert aus der Firmware des **Samsung Galaxy S26** inklusive GSMA-TS.32-Updates (`ts32profileupdate.json`). Schreibt dauerhafte **Internet-, IMS-, MMS- und XCAP-APNs** mit Funk-Bitmasken gegen 3G-P-CSCF-Sperren.
+- **Integrierte Anbieterdatenbank (`1.902` Profile: `964` MNOs + `938` MVNOs; `877` nicht zertifizierte Profile auf Pixel per `SPN`, `GID1` oder `IMSI`):** Extrahiert aus der Firmware des **Samsung Galaxy S26** inklusive GSMA-TS.32-Updates (`ts32profileupdate.json`). Schreibt dauerhafte **Internet-, IMS-, MMS- und XCAP-APNs** mit Funk-Bitmasken gegen 3G-P-CSCF-Sperren.
 - **Vollständige IMS-Signalisierungsparameter:** Konfiguriert `XCAP`- und `BSF`-(GBA-)Server und Ports, `ISIM`/`USIM`-Fallback, VoLTE-Dreierkonferenz-URIs, SMS und USSD über IMS, `RTP`-/`RTCP`-Halteschutz, `SIP`/`IPsec`/`GRUU`/`5G-NR`-Notruf/`single-SA-ePDG` (Pixel 11) sowie SIP-`reg_expires`-Timer.
 - **Aktivierung von IMS- und 5G-Funktionen:** Schaltet VoLTE, VoWiFi, VoNR, 5G NSA/SA, ViLTE und Cross-SIM-Backup-Anrufe frei. Setzt optional den **Samsung S26 IMS-User-Agent** (inklusive `75` MNO- und `57` MVNO-Profilen).
 - **Unveränderte Systemintegrität:** Arbeitet lokal ohne Root, ohne Bootloader-Entsperrung, ohne PC und ohne Shizuku. Google Wallet, Banking-Apps und Android-OTA-Updates funktionieren uneingeschränkt.
@@ -62,7 +62,7 @@ Google-Pixel-Geräte aktivieren VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur f
 
 #### Statusanzeigen der SIM-Karte
 
-- **`Anbieterprofil: <Name> (<MCCMNC>) · <Modus> / <Flags>`** — Die SIM-Karte wurde in der Datenbank mit 1.822 Profilen erkannt (`949` MNOs + `873` MVNOs; `848` auf Pixel):
+- **`Anbieterprofil: <Name> (<MCCMNC>) · <Modus> / <Flags>`** — Die SIM-Karte wurde in der Datenbank mit 1.902 Profilen erkannt (`964` MNOs + `938` MVNOs; `877` auf Pixel):
   - `LTE_WIFI`: Unterstützt VoLTE und VoWiFi.
   - `LTE_ONLY`: Unterstützt nur VoLTE.
   - `EVS`: Unterstützt 3GPP EVS (HD+ Voice).
@@ -83,7 +83,7 @@ Google-Pixel-Geräte aktivieren VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur f
 | **VoWiFi (WLAN-Anrufe und Symbol)** | Ermöglicht Anrufe und SMS über WLAN ohne Mobilfunkempfang. Setzt standardmäßig **Über WLAN anrufen** unter Beibehaltung manueller SIM-Einstellungen und konfiguriert **`Iwlan`-/`ePDG`-IKEv2-Parameter** (`214` Profile aus Samsung S26 `epdg_apns_conf.xml`: dedizierte ePDG-FQDNs/IPs, `DEVICE_IDENTITY`-IMEI, `MODP 3072/4096`-DH-Gruppen, Child-SA-PFS und IKE/ESP-Rekey-Timer) für nicht von Google zertifizierte VoWiFi-Netze. |
 | **VoNR (5G-Anrufe)** | Führt Sprachanrufe direkt über 5G NR ohne Wechsel zu 4G LTE durch. |
 | **5G NSA/SA und NR-Signalbalken** | Aktiviert **5G NSA und 5G SA** (`[1, 2]`), öffnet die `USER`-/ `CARRIER`-NR-Bitmasken und `EN-DC`, verhindert das Abschalten von 5G SA ohne VoNR (`ims.sa_disable_policy_int = 0`) und passt die **5G-NR-Signalbalken (`SS-RSRP`)** an die 4G-LTE-Skala an (`[-128, -118, -108, -98]` dBm statt `[-110, -90, -80, -65]` dBm). |
-| **Anbieter-APNs (Internet, IMS, MMS, XCAP · 1822)** | Schreibt geprüfte Anbieter-APNs vom Samsung S26 (`Internet`, `MMS`, `IMS` mit 4G/5G/IWLAN-Masken sowie `XCAP`), inklusive synchronisierter L3-**`MTU` (`mtu`, `mtu_v4`, `mtu_v6`)** ab Android 13. **Dauerhaft über Neustarts hinweg gespeichert.** |
+| **Anbieter-APNs (Internet, IMS, MMS, XCAP · 1902)** | Schreibt geprüfte Anbieter-APNs vom Samsung S26 (`Internet`, `MMS`, `IMS` mit 4G/5G/IWLAN-Masken sowie `XCAP`), inklusive synchronisierter L3-**`MTU` (`mtu`, `mtu_v4`, `mtu_v6`)** ab Android 13. **Dauerhaft über Neustarts hinweg gespeichert.** |
 | **Standard-3GPP-APN „ims“ (IPv4v6, 4G/5G/WLAN)** | Nur für unbekannte Anbieter im GSMA-Profil sichtbar. Erstellt einen Standard-`ims`-APN ohne Änderung bestehender Internet-/MMS-APNs. |
 
 #### Erweiterte Optionen (`Erweitert ▸`)
@@ -110,7 +110,7 @@ Google-Pixel-Geräte aktivieren VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur f
 - **„Zurücksetzen“** — Löscht alle Überschreibungen der SIM-Karte und stellt Werks-APNs sowie das Systemprofil wieder her.
 - **„SIM-Menü“** — Öffnet direkt die Android-Systemeinstellungen der ausgewählten SIM-Karte.
 - **„Auf alle SIMs anwenden“** *(bei zwei aktiven SIMs)* — Konfiguriert alle aktiven SIM-Karten nacheinander.
-- **„Nach Neustart automatisch anwenden“** *(in **Optionen**)* — Empfohlen ab Android 16 QPR2 und Android 17+. Basis-**VoLTE und APNs** sind dauerhaft gespeichert; diese Option wartet nach Neustart, App-Update oder SIM-/eSIM-Wechsel auf WLAN, startet Kabelloses Debugging automatisch und stellt `CarrierConfig`-Funktionen (**VoWiFi**, **5G / VoNR**, **Samsung S26 User-Agent**, **Cross-SIM**) im Hintergrund wieder her (bzw. bereinigt das Slot-Override bei SIM-Wechsel).
+- **„Nach Systemstart automatisch anwenden“** *(in **Optionen**)* — Empfohlen ab Android 16 QPR2 und Android 17+. Anbieter-**APNs** (und Basis-**VoLTE auf Pixel 6–10**) bleiben in `telephony.db` dauerhaft gespeichert, während Sitzungswerte aus `CarrierConfig` (**VoLTE ab Pixel 11**, **VoWiFi**, **5G / VoNR**, **Samsung S26 User-Agent**, **Cross-SIM**) beim Ausschalten zurückgesetzt werden. Ist die Option aktiv, stellt die App die Konfiguration über WLAN nach Neustart, System-OTA- oder App-Update, SIM-/eSIM-Wechsel oder externem `CarrierConfig`-Reset (z. B. beim Schließen von `*#*#4636#*#*`) wieder her. Kabelloses Debugging startet bei Bedarf automatisch, und beim Einlegen einer anderen SIM wird das Slot-Override bereinigt.
 - **„Kabelloses Debugging bei Inaktivität beenden“** *(in **Optionen**, standardmäßig aus)* — Setzt `adb_wifi_enabled = 0` beim Verlassen der App, nach 60 s Inaktivität sowie nach der Hintergrund-Anwendung, um Akku zu sparen und die Systembenachrichtigung auszublenden. Erfordert **„In diesem Netzwerk immer zulassen“**. Unter Android 12–17 startet das Debugging automatisch, wenn Sie auf **„Anwenden“** tippen (**„Standby — Kabelloses Debugging gestoppt (startet bei Anwenden)“**). Ab Android 18+ verhindert Android den automatischen Start (`MANAGE_DEBUGGING`). Die App beendet das Debugging weiterhin über die ADB-Shell beim Verlassen und nach der Hintergrund-Anwendung. Aktivieren Sie das kabellose Debugging vor dem nächsten Anwenden oder nach einem Neustart manuell.
 - **„Internetprüfung (Captive Portal)“** *(aufklappbare Karte)* — Konfiguriert die globalen Prüfserver `captive_portal_http_url` und `captive_portal_https_url` (`generate_204`) in `Settings.Global` mit globalen Vorlagen (**Google**, **Cloudflare**, **GrapheneOS**), China-/OEM-Vorlagen (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), gemittelter Latenzprüfung **„Test (204)“** über mehrere Anfragen und `NetworkStack`-Overlay-Erkennung. Bleibt nach einem Neustart erhalten.
 - **„Diagnose“** *(Schaltfläche in der Karte **„Protokoll“**)* — Erstellt lokal einen Diagnosebericht mit automatischer Fehlerprüfung (konkurrierende IMS-Apps, deaktivierte Systempakete, Abgleich zwischen UI und aktivem `CarrierConfig`, `siminfo`-/MMTel-Schalter, 5G-NR-/EN-DC-Freigabe samt aktiven Bändern, aktive PDN-Sitzungen, APN-Liste und bereinigte IMS-/IWLAN-/Funkereignisse) zum Anzeigen, Kopieren, Teilen als `.txt` oder Öffnen des GitHub-Issue-Formulars im Browser (DSGVO-konform: kein automatischer Upload; Rufnummern, IMSI, ICCID, IMEI/EID, eigene Domains, IP und Funkzellen-IDs werden lokal unkenntlich gemacht).
@@ -132,9 +132,9 @@ Google-Pixel-Geräte aktivieren VoLTE, WLAN-Anrufe (VoWiFi) und 5G ab Werk nur f
 <details>
 <summary><b>2. Bleiben die Einstellungen nach einem Neustart ohne WLAN erhalten?</b></summary>
 
-- **Basis-VoLTE (4G-Anrufe) und alle APNs (`Internet`, `IMS`, `MMS`, `XCAP`) bleiben nach einem Neustart dauerhaft erhalten** — auch unter Android 16 QPR2 / Android 17 und ohne WLAN (`telephony.db`).
+- **Alle APNs (`Internet`, `IMS`, `MMS`, `XCAP`) sowie Basis-VoLTE auf Pixel 6–10 (`ShannonImsService`) bleiben nach einem Neustart erhalten** — auch ohne WLAN (`telephony.db`).
 - Unter **Android 12–15 und Android 16 (vor QPR2)** bleibt die gesamte Konfiguration dauerhaft gespeichert (`[persistent]`).
-- Unter **Android 16 QPR2+ und Android 17** werden beim Ausschalten nur Sitzungsfunktionen aus `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **Samsung S26 User-Agent**, **Cross-SIM**, **ViLTE**, **LTE+-Symbol**) zurückgesetzt und bei aktiviertem **„Nach Neustart automatisch anwenden“** automatisch wiederhergestellt, sobald ein bekanntes WLAN verbunden wird.
+- Unter **Android 16 QPR2+ und Android 17+** werden Sitzungsfunktionen aus `CarrierConfig` (**VoLTE ab Pixel 11 (`com.android.imsstack`)**, **VoWiFi**, **5G / VoNR**, **Samsung S26 User-Agent**, **Cross-SIM**, **ViLTE**, **LTE+- / 5G+-Symbole**) beim Ausschalten zurückgesetzt. Lassen Sie die App installiert und aktivieren Sie **„Nach Systemstart automatisch anwenden“**, damit sie über bekanntes WLAN wiederhergestellt werden.
 </details>
 
 <details>

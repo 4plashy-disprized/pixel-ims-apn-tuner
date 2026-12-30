@@ -26,7 +26,7 @@ Sa mga Google Pixel device, naka-enable lang bilang default ang VoLTE, Wi-Fi Cal
 - **Tinatanggihan ng ilang carrier ang SIP `User-Agent` header** ng hindi sertipikadong Google Pixel, kahit sumusunod sa 3GPP IMS standard ang modem ng Pixel 6–10 (Samsung Shannon) at Pixel 11 (MediaTek M90 / AOSP `ImsStack`).
 
 Inaayos ng **Pixel IMS & APN Tuner** ang mga limitasyong ito sa isang standalone na app (~800 KB):
-- **Built-in na database ng carrier (`1,822` profile: `949` MNO + `873` MVNO; `848` sa Pixel ayon sa `SPN`, `GID1`, o `IMSI`):** Kinuha mula sa firmware ng **Samsung Galaxy S26** at GSMA TS.32 (`ts32profileupdate.json`) updates. Nagsusulat ng permanenteng **Internet, IMS, MMS, at XCAP APN** na may radio bitmask laban sa 3G lockout.
+- **Built-in na database ng carrier (`1,902` profile: `964` MNO + `938` MVNO; `877` sa Pixel ayon sa `SPN`, `GID1`, o `IMSI`):** Kinuha mula sa firmware ng **Samsung Galaxy S26** at GSMA TS.32 (`ts32profileupdate.json`) updates. Nagsusulat ng permanenteng **Internet, IMS, MMS, at XCAP APN** na may radio bitmask laban sa 3G lockout.
 - **Kumpletong IMS signaling parameters:** Nagse-set ng carrier `XCAP` at `BSF` (GBA) servers at ports, `ISIM`/`USIM` fallback, 3-way VoLTE conference URIs, SMS at USSD sa IMS, `RTP`/`RTCP` call-hold protection, `SIP`/`IPsec`/`GRUU`/`5G NR` emergency/`single-SA ePDG` (Pixel 11), at SIP `reg_expires` timers.
 - **Pag-activate ng IMS at 5G features:** Binubuksan ang VoLTE, VoWiFi, VoNR, 5G NSA/SA, ViLTE, at Cross-SIM Backup Calling. Maaaring ilapat ang **Samsung S26 IMS User-Agent** (`75` MNO at `57` MVNO templates).
 - **Buong integridad ng system:** Gumagana nang lokal nang walang Root, walang bootloader unlock, walang PC, at walang Shizuku. Normal na gumagana ang GCash, Maya, banking apps, Google Wallet, at Android OTA updates.
@@ -62,7 +62,7 @@ Inaayos ng **Pixel IMS & APN Tuner** ang mga limitasyong ito sa isang standalone
 
 #### Mga Indicator sa SIM Card
 
-- **`Profile ng carrier: <Pangalan> (<MCCMNC>) · <Mode> / <Flags>`** — Tumugma ang SIM card sa database ng 1,822 profile (`949` MNO + `873` MVNO; `848` sa Pixel):
+- **`Profile ng carrier: <Pangalan> (<MCCMNC>) · <Mode> / <Flags>`** — Tumugma ang SIM card sa database ng 1,902 profile (`964` MNO + `938` MVNO; `877` sa Pixel):
   - `LTE_WIFI`: Suportado ang VoLTE at VoWiFi.
   - `LTE_ONLY`: VoLTE lang ang suportado.
   - `EVS`: Suportado ang 3GPP EVS (HD+ Voice).
@@ -83,7 +83,7 @@ Inaayos ng **Pixel IMS & APN Tuner** ang mga limitasyong ito sa isang standalone
 | **VoWiFi (tawag sa Wi-Fi at icon)** | Nagbibigay-daan sa tawag at SMS sa Wi-Fi kapag mahina o walang cellular signal. Nagtatakda ng **Call over Wi-Fi** bilang default habang pinananatili ang manu-manong pinili sa SIM settings, at naglalapat ng **`Iwlan` / `ePDG` IKEv2 parameters** (`214` profile mula sa `epdg_apns_conf.xml` ng Samsung S26: custom ePDG FQDN/IP, `DEVICE_IDENTITY` IMEI, `MODP 3072/4096` DH groups, Child SA PFS, at IKE/ESP rekey timers) kapag hindi sertipikado ng Google ang VoWiFi. |
 | **VoNR (5G na tawag)** | Pinananatili ang tawag direkta sa 5G NR nang hindi bumabalik sa 4G LTE. |
 | **5G NSA/SA at mga bar ng NR signal** | Nag-e-enable ng **5G NSA at 5G SA** (`[1, 2]`), nagbubukas ng NR network bitmasks (`USER` / `CARRIER`) at `EN-DC`, pumipigil sa IMS stack na patayin ang 5G SA kapag walang VoNR (`ims.sa_disable_policy_int = 0`), at nagtutugma ng **5G NR signal bars (`SS-RSRP`)** sa karaniwang 4G LTE scale (`[-128, -118, -108, -98]` dBm). |
-| **Mga APN ng carrier (Internet, IMS, MMS, XCAP · 1822)** | Nagsusulat ng beripikadong Samsung S26 APN (`Internet`, `MMS`, `IMS` na may 4G/5G/IWLAN masks, at `XCAP`), kasama ang naka-sync na L3 **`MTU` (`mtu`, `mtu_v4`, `mtu_v6`)** sa Android 13–17. **Permanenteng naka-save kahit mag-restart.** |
+| **Mga APN ng carrier (Internet, IMS, MMS, XCAP · 1902)** | Nagsusulat ng beripikadong Samsung S26 APN (`Internet`, `MMS`, `IMS` na may 4G/5G/IWLAN masks, at `XCAP`), kasama ang naka-sync na L3 **`MTU` (`mtu`, `mtu_v4`, `mtu_v6`)** sa Android 13–17. **Permanenteng naka-save kahit mag-restart.** |
 | **Karaniwang 3GPP "ims" APN (IPv4v6, 4G/5G/Wi-Fi)** | Lumalabas lang para sa hindi kilalang carrier sa GSMA profile. Gumagawa ng standard `ims` APN nang hindi ginagalaw ang Internet o MMS APN. |
 
 #### Mga Advanced na Opsyon (`Advanced ▸`)
@@ -110,7 +110,7 @@ Inaayos ng **Pixel IMS & APN Tuner** ang mga limitasyong ito sa isang standalone
 - **«I-reset»** — Binubura ang mga override ng SIM at ibinabalik ang factory APN at default profile.
 - **«Setting ng SIM»** — Direktang binubuksan ang Android settings screen ng SIM.
 - **«Ilapat sa lahat ng SIM»** *(kapag dalawang SIM ang aktibo)* — Sine-setup nang sunod-sunod ang lahat ng aktibong SIM.
-- **«Awtomatikong ilapat pagkabukas»** *(sa **Mga Opsyon**)* — Inirerekomenda sa Android 16 QPR2+ at Android 17+. Permanente ang **basic VoLTE at mga APN**; hinihintay ng opsyong ito ang Wi-Fi matapos mag-restart, mag-update ng app, o magpalit ng SIM / eSIM, kusang sinisimulan ang Wireless debugging, at ibinabalik sa background ang mga `CarrierConfig` feature (**VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**), habang nililinis ang lumang override kapag nagpalit ng SIM.
+- **«Awtomatikong ilapat pagkabukas»** *(sa **Mga Opsyon**)* — Inirerekomenda sa Android 16 QPR2+ at Android 17+. Nananatili sa `telephony.db` ang **mga APN** (at **basic VoLTE sa Pixel 6–10**), habang nare-reset pagka-off ang mga session value ng `CarrierConfig` (**VoLTE sa Pixel 11+**, **VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**). Kapag napili, ibinabalik ng app ang configuration sa Wi-Fi pagkatapos mag-restart, mag-update ng system OTA o app, magpalit ng SIM / eSIM, o kapag na-reset mula sa labas ang `CarrierConfig` (tulad ng paglabas sa `*#*#4636#*#*`). Kusang sinisimulan nito ang Wireless debugging kung nakahinto, at nililinis ang override ng slot kapag naglagay ng ibang SIM.
 - **«I-disable ang Wireless debugging kapag idle»** *(sa **Mga Opsyon**, naka-off bilang default)* — Nagtatakda ng `adb_wifi_enabled = 0` paglabas sa app, pagkalipas ng 60 s na idle, at pagkatapos ng background apply para makatipid ng baterya at maalis ang persistent na notification. Kailangan ang **«Always allow on this network»**. Sa Android 12–17, kusang nagsisimula ang debugging kapag na-tap mo ang **«Ilapat»** (**«Standby — Nakahinto ang Wireless debugging (kusang magsisimula sa Ilapat)»**). Sa Android 18+, pinipigilan ng Android ang kusang pagsisimula (`MANAGE_DEBUGGING`). Ihihinto pa rin ng app ang debugging sa pamamagitan ng ADB shell paglabas at pagkatapos ng background apply. Buksan nang mano-mano ang Wireless debugging bago ang susunod na Ilapat o pagkatapos mag-restart.
 - **«Pagsusuri ng Internet (Captive Portal)»** *(napapalawak na card)* — Nagko-configure ng mga global na `captive_portal_http_url` at `captive_portal_https_url` (`generate_204`) server sa `Settings.Global` na may Global preset (**Google**, **Cloudflare**, **GrapheneOS**), China / OEM preset (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), average na latency check sa maraming request na **«Subukan (204)»**, at pagtukoy ng `NetworkStack` overlay. Nananatili pagkatapos mag-restart.
 - **«Diagnostics»** *(button sa **«Log»** card)* — Gumagawa ng lokal na ulat sa pag-troubleshoot na may awtomatikong health check (mga salungat na IMS app, naka-disable na system package, paghahambing ng UI laban sa aktibong `CarrierConfig`, `siminfo` / MMTel switch, 5G NR / EN-DC gating at aktibong band, aktibong PDN link, listahan ng APN, at nalinis na IMS/IWLAN/radio event) para i-preview, kopyahin, ibahagi bilang `.txt`, o buksan ang form ng GitHub Issues sa browser (sumusunod sa GDPR: walang awtomatikong upload; lokal na itinatago ang numero ng telepono, IMSI, ICCID, IMEI/EID, pribadong domain, IP, at cell ID).
@@ -132,9 +132,9 @@ Inaayos ng **Pixel IMS & APN Tuner** ang mga limitasyong ito sa isang standalone
 <details>
 <summary><b>2. Nananatili ba ang settings pagka-restart ng telepono nang walang Wi-Fi?</b></summary>
 
-- **Nananatili ang basic VoLTE (4G na tawag) at lahat ng APN (`Internet`, `IMS`, `MMS`, `XCAP`) pagka-restart** kahit sa Android 16 QPR2 / Android 17 at kahit walang Wi-Fi (`telephony.db`).
+- **Nananatili ang lahat ng APN (`Internet`, `IMS`, `MMS`, `XCAP`) at basic VoLTE sa Pixel 6–10 (`ShannonImsService`) pagka-restart** kahit walang Wi-Fi (`telephony.db`).
 - **Sa Android 12–15 at Android 16 bago ang QPR2:** Permanente ang buong configuration (`[persistent]`).
-- **Sa Android 16 QPR2+ at Android 17:** Mga session feature lang ng `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**, **ViLTE**, **LTE+ icon**) ang nare-reset pagka-off at kusang bumabalik pagkakonekta sa pinagkakatiwalaang Wi-Fi kapag naka-check ang **«Awtomatikong ilapat pagkabukas»**.
+- **Sa Android 16 QPR2+ at Android 17+:** Nare-reset pagka-off ang mga session feature ng `CarrierConfig` (**VoLTE sa Pixel 11+ (`com.android.imsstack`)**, **VoWiFi**, **5G / VoNR**, **S26 User-Agent**, **Cross-SIM**, **ViLTE**, **LTE+ / 5G+ icon**). Panatilihing naka-install ang app at naka-check ang **«Awtomatikong ilapat pagkabukas»** para maibalik ang mga ito sa pinagkakatiwalaang Wi-Fi.
 </details>
 
 <details>

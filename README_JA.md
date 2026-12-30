@@ -26,7 +26,7 @@ Google Pixel 端末は、Google の認定リストに含まれる通信事業者
 - **一部の通信事業者は SIP `User-Agent` ヘッダーを検査し、未認定の Google Pixel を拒否します**（Pixel 6–10 の Samsung Shannon モデムおよび Pixel 11 の MediaTek M90 / AOSP `ImsStack` は 3GPP IMS 標準に準拠しています）。
 
 **Pixel IMS & APN Tuner** は、単体の軽量アプリケーション（約 800 KB）でこれらを解決します：
-- **内蔵キャリア データベース（`1,822` 件：`949` MNO + `873` MVNO；Pixel では `SPN` / `GID1` / `IMSI` 判定による未認定 `848` 件）：** **Samsung Galaxy S26** ファームウェアおよび GSMA TS.32（`ts32profileupdate.json`）差分より抽出。3G ロックを防止する無線ビットマスク付きの永続 APN（**Internet・IMS・MMS・XCAP**）を書き込みます。
+- **内蔵キャリア データベース（`1,902` 件：`964` MNO + `938` MVNO；Pixel では `SPN` / `GID1` / `IMSI` 判定による未認定 `877` 件）：** **Samsung Galaxy S26** ファームウェアおよび GSMA TS.32（`ts32profileupdate.json`）差分より抽出。3G ロックを防止する無線ビットマスク付きの永続 APN（**Internet・IMS・MMS・XCAP**）を書き込みます。
 - **完全な IMS シグナリング設定：** キャリア別 `XCAP` / `BSF`（GBA）サーバーとポート、`ISIM`/`USIM` フォールバック、VoLTE 三者通話 URI、IMS 経由の SMS/USSD、保留通話の `RTP`/`RTCP` 切断保護、`SIP`/`IPsec`/`GRUU`/`5G NR` 緊急通報/`single-SA ePDG`（Pixel 11 向け）、および SIP `reg_expires` タイマーを構成します。
 - **IMS および 5G 機能の有効化：** VoLTE・VoWiFi・VoNR・5G NSA/SA・ViLTE・Cross-SIM バックアップ通話を有効化し、必要に応じて **Samsung S26 IMS User-Agent**（`75` MNO / `57` MVNO の専用テンプレートを含む）を適用します。
 - **システム整合性の維持：** Root・ブートローダー解錠・PC・Shizuku なしで端末内部のみで動作します。Google ウォレット（タッチ決済）、銀行アプリ、Android OTA アップデートは通常どおり動作します。
@@ -62,7 +62,7 @@ Google Pixel 端末は、Google の認定リストに含まれる通信事業者
 
 #### SIM カードのステータス表示
 
-- **`通信事業者プロファイル：<名称>（<MCCMNC>）· <モード> / <フラグ>`** — 内蔵 1,822 件データベース（`949` MNO + `873` MVNO；Pixel では `848` 件）に一致したことを示します：
+- **`通信事業者プロファイル：<名称>（<MCCMNC>）· <モード> / <フラグ>`** — 内蔵 1,902 件データベース（`964` MNO + `938` MVNO；Pixel では `877` 件）に一致したことを示します：
   - `LTE_WIFI`：VoLTE・VoWiFi 両対応。
   - `LTE_ONLY`：VoLTE のみ対応。
   - `EVS`：3GPP EVS（HD+ Voice）対応。
@@ -83,7 +83,7 @@ Google Pixel 端末は、Google の認定リストに含まれる通信事業者
 | **VoWiFi（Wi-Fi 通話とアイコン）** | 携帯電波が弱い場所や圏外でも Wi-Fi 経由で通話・SMS を行います。SIM 設定の手動選択を維持しつつ標準で **Wi-Fi 経由で通話** を設定し、Google 未認定のキャリアに Samsung S26 `epdg_apns_conf.xml` 由来の **`Iwlan` / `ePDG` IKEv2 パラメータ**（`214` 件：専用 ePDG FQDN/IP、`DEVICE_IDENTITY` IMEI、`MODP 3072/4096` DH グループ、Child SA PFS、IKE/ESP 再鍵タイマー）を適用します。 |
 | **VoNR（5G 通話）** | 4G LTE へ戻らず 5G NR 上で直接音声通話を行います。 |
 | **5G NSA/SA と NR 電波表示補正** | **5G NSA と 5G SA**（`[1, 2]`）を有効化し、`USER` / `CARRIER` NR ビットマスクと `EN-DC` を開放し、VoNR 非利用時の 5G SA 自動無効化を防ぎ（`ims.sa_disable_policy_int = 0`）、**5G NR アンテナ表示（`SS-RSRP`）** を標準 4G LTE スケール（`[-128, -118, -108, -98]` dBm）に揃えます。 |
-| **通信事業者 APN（Internet, IMS, MMS, XCAP · 1822 件）** | Samsung S26 由来の検証済み APN（`Internet`、`MMS`、4G/5G/IWLAN マスク付き `IMS`、`XCAP`、および Android 13–17 向け同期 L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）を書き込みます。**再起動後も永続保持されます。** |
+| **通信事業者 APN（Internet, IMS, MMS, XCAP · 1902 件）** | Samsung S26 由来の検証済み APN（`Internet`、`MMS`、4G/5G/IWLAN マスク付き `IMS`、`XCAP`、および Android 13–17 向け同期 L3 `MTU`：`mtu` / `mtu_v4` / `mtu_v6`）を書き込みます。**再起動後も永続保持されます。** |
 | **標準 3GPP「ims」APN（IPv4v6, 4G/5G/Wi-Fi）** | GSMA プロファイル適用時のみ表示されます。既存の Internet/MMS APN を維持したまま標準 `ims` APN を作成します。 |
 
 #### 詳細設定項目（`詳細 ▸`）
@@ -110,7 +110,7 @@ Google Pixel 端末は、Google の認定リストに含まれる通信事業者
 - **「リセット」** — 上書き設定を解除し、標準 APN とシステム標準プロファイルを復元します。
 - **「SIM 設定」** — 対象 SIM の Android システム設定画面を開きます。
 - **「すべての SIM に適用」** *(2 枚有効時)* — 有効なすべての SIM に順番に設定を適用します。
-- **「起動後に自動適用」** *(**オプション** 内)* — Android 16 QPR2 以降・Android 17+ で推奨。基本の **VoLTE と APN は永続保存**されますが、電源オフでリセットされる `CarrierConfig` 機能（**VoWiFi・5G / VoNR・S26 User-Agent・Cross-SIM**）を、再起動・アプリ更新・SIM / eSIM 切り替え後に Wi-Fi 接続を検知してワイヤレス デバッグの自動起動とともにバックグラウンドで復元します（SIM 変更時は前のスロット上書きを自動消去）。
+- **「起動後に自動適用」** *(**オプション** 内)* — Android 16 QPR2 以降および Android 17+ で推奨します。**APN**（および **Pixel 6–10 の基本 VoLTE**）は `telephony.db` に永続保存されますが、`CarrierConfig` のセッション値（**Pixel 11+ の VoLTE・VoWiFi・5G / VoNR・S26 User-Agent・Cross-SIM**）は電源オフ時にリセットされます。選択すると、起動後、システム OTA・アプリ更新後、SIM / eSIM 切り替え後、または外部からの `CarrierConfig` リセット後（`*#*#4636#*#*` 終了時など）に Wi-Fi 経由で設定を自動復元します。停止中のワイヤレス デバッグを自動開始し、別の SIM を挿入した際は前のスロット上書きを消去します。
 - **「待機時にワイヤレス デバッグを自動停止」** *(**オプション** 内、標準オフ)* — アプリ終了時・60 秒無操作時・バックグラウンド適用完了後に `adb_wifi_enabled = 0` を設定し、省電力化と常駐通知の消去を行います。**「このネットワークで常に許可する」** が必要です。Android 12–17 では **「適用」** をタップすると自動で再開します（**「待機中 — ワイヤレス デバッグ停止中（適用時に自動開始）」**）。Android 18+ では Android が自動起動を防止します（`MANAGE_DEBUGGING`）。アプリは終了時およびバックグラウンド適用後に引き続き ADB シェルを通じてワイヤレス デバッグを停止します。次回の適用前または再起動後は手動でオンにしてください。
 - **「インターネット接続判定 (Captive Portal)」** *(折りたたみカード)* — `Settings.Global` の `captive_portal_http_url` と `captive_portal_https_url`（`generate_204`）を設定します。グローバルプリセット（**Google**、**Cloudflare**、**GrapheneOS**）、中国・OEM プリセット（**Samsung** `connectivity.samsung.com.cn`、**Xiaomi**、**Huawei**、**vivo**、**OPPO / OnePlus**、**V2EX**）、複数リクエストの平均応答計測 **「テスト (204)」**、および `NetworkStack` オーバーレイ検出に対応し、再起動後も維持されます。
 - **「診断」** *(**ログ** カード内のボタン)* — 競合する IMS ツール、無効化されたシステムパッケージ、UI と実効 `CarrierConfig` の差分、`siminfo` / MMTel 設定、5G NR / EN-DC の許可状況と接続バンド、有効な PDN セッション、APN 一覧、および IMS/IWLAN/無線イベントの自動点検を含む診断レポートを端末内で作成し、プレビュー・コピー・`.txt` 共有・ブラウザでの GitHub Issue フォーム起動に対応します（GDPR 準拠：自動送信なし、電話番号・IMSI・ICCID・IMEI/EID・個人ドメイン・IP・セルID を端末内で伏せ字化）。
@@ -132,9 +132,9 @@ Google Pixel 端末は、Google の認定リストに含まれる通信事業者
 <details>
 <summary><b>2. Wi-Fi のない場所で再起動しても設定は維持されますか？</b></summary>
 
-- **基本の VoLTE（4G 通話）とすべての APN（`Internet` / `IMS` / `MMS` / `XCAP`）は再起動後も維持されます**（Android 16 QPR2 / Android 17 でも Wi-Fi なしで `telephony.db` に永続保存されます）。
+- **すべての APN（`Internet` / `IMS` / `MMS` / `XCAP`）と Pixel 6–10（`ShannonImsService`）の基本 VoLTE は再起動後も維持されます**（Wi-Fi なしで `telephony.db` に永続保存）。
 - **Android 12–15 および Android 16（QPR2 未満）：** 全項目が永続保存されます（`[persistent]`）。
-- **Android 16 QPR2 以降・Android 17：** `CarrierConfig` セッション機能（**VoWiFi・5G / VoNR・S26 User-Agent・Cross-SIM・ViLTE・LTE+ アイコン**）のみ電源オフ時にリセットされ、**「起動後に自動適用」** を選択していれば許可済み Wi-Fi 接続後に数秒で自動復元されます。
+- **Android 16 QPR2 以降・Android 17+：** `CarrierConfig` セッション機能（**Pixel 11+（`com.android.imsstack`）の VoLTE・VoWiFi・5G / VoNR・S26 User-Agent・Cross-SIM・ViLTE・LTE+ / 5G+ アイコン**）は電源オフ時にリセットされます。アプリをアンインストールせず **「起動後に自動適用」** を選択しておくと、許可済み Wi-Fi 接続後に自動復元されます。
 </details>
 
 <details>

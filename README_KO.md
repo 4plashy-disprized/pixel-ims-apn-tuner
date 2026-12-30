@@ -26,7 +26,7 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 - **일부 통신사(SKT/KT/LG U+ 등)는 SIP `User-Agent` 헤더를 검사하여 미인증 Google Pixel의 등록을 거부합니다**(Pixel 6–10의 Samsung Shannon 모뎀과 Pixel 11의 MediaTek M90 / AOSP `ImsStack`은 3GPP IMS 표준과 호환됩니다).
 
 **Pixel IMS & APN Tuner**는 단독 애플리케이션(약 800KB)으로 이러한 제한을 해결합니다:
-- **내장 통신사 데이터베이스(`1,822`개 프로필: `949`개 MNO + `873`개 MVNO; Pixel은 `SPN` / `GID1` / `IMSI` 기준 미인증 `848`개):** **Samsung Galaxy S26** 펌웨어 및 GSMA TS.32(`ts32profileupdate.json`) 업데이트에서 추출했습니다. 3G 차단을 방지하는 무선 비트마스크가 적용된 영구 APN(**Internet, IMS, MMS, XCAP**)을 기록합니다.
+- **내장 통신사 데이터베이스(`1,902`개 프로필: `964`개 MNO + `938`개 MVNO; Pixel은 `SPN` / `GID1` / `IMSI` 기준 미인증 `877`개):** **Samsung Galaxy S26** 펌웨어 및 GSMA TS.32(`ts32profileupdate.json`) 업데이트에서 추출했습니다. 3G 차단을 방지하는 무선 비트마스크가 적용된 영구 APN(**Internet, IMS, MMS, XCAP**)을 기록합니다.
 - **전체 IMS 시그널링 매개변수:** 통신사별 `XCAP` 및 `BSF`(GBA) 서버와 포트, `ISIM`/`USIM` 폴백, 3자 VoLTE 회의 통화 URI, IMS 기반 SMS/USSD, 통화 보류 `RTP`/`RTCP` 끊김 방지, `SIP`/`IPsec`/`GRUU`/`5G NR` 긴급 통화/`single-SA ePDG`(Pixel 11), SIP `reg_expires` 타이머를 구성합니다.
 - **IMS 및 5G 기능 활성화:** VoLTE, VoWiFi, VoNR, 5G NSA/SA, ViLTE 및 Cross-SIM 백업 통화를 활성화하며, 선택 시 **Samsung S26 IMS User-Agent**(한국 3사 `TTA-VoLTE/3.0 SM-S942B/...` 포함 `75`개 MNO 및 `57`개 MVNO 규격)를 적용합니다.
 - **시스템 무결성 유지:** 루팅, 부트로더 언락, PC, Shizuku 없이 기기 내부에서만 동작합니다. 금융/은행 앱, Google 월렛(NFC 결제) 및 Android OTA 업데이트가 정상 작동합니다.
@@ -62,7 +62,7 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 
 #### SIM 카드 상태 표시
 
-- **`통신사 프로필: <이름> (<MCCMNC>) · <모드> / <플래그>`** — 내장 1,822개 프로필 데이터베이스(`949`개 MNO + `873`개 MVNO; Pixel은 `848`개)와 일치함을 나타냅니다:
+- **`통신사 프로필: <이름> (<MCCMNC>) · <모드> / <플래그>`** — 내장 1,902개 프로필 데이터베이스(`964`개 MNO + `938`개 MVNO; Pixel은 `877`개)와 일치함을 나타냅니다:
   - `LTE_WIFI`: VoLTE 및 VoWiFi 지원.
   - `LTE_ONLY`: VoLTE만 지원.
   - `EVS`: 3GPP EVS(HD+ Voice) 지원.
@@ -83,7 +83,7 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 | **VoWiFi (Wi-Fi 통화 및 아이콘)** | 셀룰러 신호가 약하거나 없는 곳에서 Wi-Fi로 통화 및 문자를 수발신합니다. SIM 설정의 수동 선택은 유지하면서 기본값을 **Wi-Fi로 통화**로 지정하며, Google 미인증 통신사에 갤럭시 S26 `epdg_apns_conf.xml` 기반 **`Iwlan` / `ePDG` IKEv2 매개변수**(`214`개 프로필: 전용 ePDG FQDN/IP, `DEVICE_IDENTITY` IMEI, `MODP 3072/4096` DH 그룹, Child SA PFS, IKE/ESP 키 갱신 타이머)를 적용합니다. |
 | **VoNR (5G 통화)** | 통화 시 4G LTE로 전환하지 않고 5G NR에서 직접 음성 통화를 유지합니다. |
 | **5G NSA/SA 및 NR 신호 표시 보정** | **5G NSA 및 5G SA**(`[1, 2]`)를 활성화하고, `USER` / `CARRIER` NR 비트마스크와 `EN-DC`를 개방하며, VoNR 비활성 시 5G SA 차단을 막고(`ims.sa_disable_policy_int = 0`), **5G NR 신호 막대(`SS-RSRP`)**를 표준 4G LTE 눈금(`[-128, -118, -108, -98]` dBm)에 맞춥니다. |
-| **통신사 APN (Internet, IMS, MMS, XCAP · 1822개)** | 검증된 Samsung S26 APN(`Internet`, `MMS`, 4G/5G/IWLAN 마스크가 적용된 `IMS`, `XCAP` 및 Android 13–17 동기화 L3 `MTU`: `mtu` / `mtu_v4` / `mtu_v6`)을 기록합니다. **재시작 후에도 영구 유지됩니다.** |
+| **통신사 APN (Internet, IMS, MMS, XCAP · 1902개)** | 검증된 Samsung S26 APN(`Internet`, `MMS`, 4G/5G/IWLAN 마스크가 적용된 `IMS`, `XCAP` 및 Android 13–17 동기화 L3 `MTU`: `mtu` / `mtu_v4` / `mtu_v6`)을 기록합니다. **재시작 후에도 영구 유지됩니다.** |
 | **표준 3GPP "ims" APN (IPv4v6, 4G/5G/Wi-Fi)** | GSMA 프로필이 적용된 미확인 통신사에서만 표시됩니다. 기존 인터넷/MMS APN을 유지한 채 표준 `ims` APN을 생성합니다. |
 
 #### 고급 옵션 (`고급 ▸`)
@@ -110,7 +110,7 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 - **「재설정」** — 모든 오버라이드를 삭제하고 기본 APN 및 시스템 프로필을 복원합니다.
 - **「SIM 설정」** — 해당 SIM의 Android 시스템 설정 화면을 엽니다.
 - **「모든 SIM에 적용」** *(SIM 2개 활성 시)* — 활성화된 모든 SIM 카드에 순차적으로 구성을 적용합니다.
-- **「시작 후 자동 적용」** *(**옵션** 내)* — Android 16 QPR2+ 및 Android 17+에서 권장합니다. 기본 **VoLTE와 APN은 영구 유지**되지만, 전원을 끄면 초기화되는 `CarrierConfig` 기능(**VoWiFi, 5G / VoNR, S26 User-Agent, Cross-SIM**)을 재시작, 앱 업데이트 또는 SIM / eSIM 전환 후 Wi-Fi 연결 시 무선 디버깅 자동 시작과 함께 백그라운드에서 복원합니다(다른 SIM 장착 시 이전 슬롯 오버라이드도 자동 정리).
+- **「시작 후 자동 적용」** *(**옵션** 내)* — Android 16 QPR2+ 및 Android 17+에서 권장합니다. **APN**(및 **Pixel 6–10의 기본 VoLTE**)은 `telephony.db`에 영구 유지되지만, `CarrierConfig` 세션 값(**Pixel 11+의 VoLTE, VoWiFi, 5G / VoNR, S26 User-Agent, Cross-SIM**)은 전원을 끄면 초기화됩니다. 선택하면 기기 시작, 시스템 OTA 또는 앱 업데이트, SIM / eSIM 전환, 또는 외부 `CarrierConfig` 초기화(`*#*#4636#*#*` 종료 등) 후 Wi-Fi 연결 시 구성을 자동으로 복원합니다. 중지된 무선 디버깅을 자동으로 시작하며, 다른 SIM을 장착하면 이전 슬롯 오버라이드를 정리합니다.
 - **「유휴 시 무선 디버깅 끄기」** *(**옵션** 내, 기본 꺼짐)* — 앱 종료 시, 60초 유휴 후, 백그라운드 적용 후 `adb_wifi_enabled = 0`으로 중지하여 배터리를 절약하고 상단 알림을 닫습니다. **「이 네트워크에서 항상 허용」**이 필요합니다. Android 12–17에서는 **「적용」**을 탭하면 자동으로 시작됩니다(**「대기 — 무선 디버깅 중지됨 (적용 시 자동 시작)」**). Android 18+에서는 Android가 자동 시작을 방지합니다(`MANAGE_DEBUGGING`). 앱은 종료 및 백그라운드 적용 후 계속해서 ADB 셸을 통해 무선 디버깅을 중지합니다. 다음 적용 전이나 재시작 후에는 무선 디버깅을 직접 켜세요.
 - **「인터넷 연결 확인 (Captive Portal)」** *(접이식 카드)* — `Settings.Global`의 전역 `captive_portal_http_url` 및 `captive_portal_https_url`(`generate_204`) 서버를 구성합니다. 글로벌 프리셋(**Google**, **Cloudflare**, **GrapheneOS**), 중국·OEM 프리셋(**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), 다중 요청 평균 지연 측정 **「테스트 (204)」** 및 `NetworkStack` 오버레이 감지를 지원하며 재시작 후에도 유지됩니다.
 - **「진단」** *(**로그** 카드 내 버튼)* — 충돌하는 IMS 앱, 비활성화된 시스템 패키지, UI와 실제 `CarrierConfig` 비교, `siminfo` / MMTel 스위치, 5G NR / EN-DC 허용 단계 및 활성 대역, 활성 PDN 세션, APN 목록, IMS/IWLAN/무선 이벤트 자동 점검을 포함한 기기 내 진단 보고서를 생성하며 미리보기·복사·`.txt` 공유·브라우저 내 GitHub Issue 양식 열기를 지원합니다(GDPR 준수: 자동 전송 없음, 전화번호·IMSI·ICCID·IMEI/EID·개인 도메인·IP·기지국 ID 기기 내 마스킹).
@@ -132,9 +132,9 @@ Google Pixel 기기는 Google 인증 목록에 포함된 국가 및 통신사에
 <details>
 <summary><b>2. Wi-Fi가 없는 곳에서 기기를 재시작하면 설정이 초기화되나요?</b></summary>
 
-- **기본 VoLTE(4G 통화)와 모든 APN(`Internet`, `IMS`, `MMS`, `XCAP`)은 재시작해도 유지됩니다**(Android 16 QPR2 / Android 17에서도 `telephony.db`에 영구 저장됨). 단, 한국 통신사처럼 **전용 `S26 User-Agent`(`CarrierConfig`)가 필수인 통신사**는 재시작 후 Wi-Fi에 연결해 자동 적용이 실행되어야 등록됩니다.
+- **모든 APN(`Internet`, `IMS`, `MMS`, `XCAP`)과 Pixel 6–10(`ShannonImsService`)의 기본 VoLTE는 재시작해도 유지됩니다**(`telephony.db`에 영구 저장됨). 단, **Pixel 11+(`com.android.imsstack`)** 또는 한국 통신사처럼 **전용 `S26 User-Agent`(`CarrierConfig`)가 필수인 통신사**는 재시작 후 Wi-Fi에 연결해 자동 적용이 실행되어야 등록됩니다.
 - **Android 12~15 및 Android 16(QPR2 이전):** 모든 항목이 영구 유지됩니다(`[persistent]`).
-- **Android 16 QPR2+ 및 Android 17:** **「시작 후 자동 적용」**을 선택하면 허용된 Wi-Fi(또는 핫스팟)에 연결되는 즉시 몇 초 안에 모든 `CarrierConfig` 기능이 자동 복원됩니다.
+- **Android 16 QPR2+ 및 Android 17+:** 앱을 삭제하지 않고 **「시작 후 자동 적용」**을 선택하면 허용된 Wi-Fi(또는 핫스팟)에 연결되는 즉시 모든 `CarrierConfig` 기능(**Pixel 11+ VoLTE, VoWiFi, 5G / VoNR, S26 User-Agent, Cross-SIM, ViLTE, LTE+ / 5G+ 아이콘**)이 자동 복원됩니다.
 </details>
 
 <details>

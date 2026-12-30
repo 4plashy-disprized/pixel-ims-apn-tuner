@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Loads the Samsung One UI 9.0 vs Google Pixel CarrierSettings problematic-operator
- * JSON database bundled in res/raw/carrier_db.json (461 PLMNs across 154 countries).
+ * Loads the Samsung One UI 9.5 vs Google Pixel CarrierSettings operator
+ * JSON database bundled in res/raw/carrier_db.json.
  */
 public final class CarrierDb {
 
@@ -37,8 +37,8 @@ public final class CarrierDb {
     public static final int IMS_WIFI_ONLY_NETMASK    = 131072; // IWLAN only
     public static final int IMS_WIFI_ONLY_BEARERMASK = 131072;
 
-    // Default VoLTE/VoWiFi SIP User-Agent from Samsung Galaxy S26 (SM-S948B, PDA S948BXXS7BZL3)
-    public static final String SAMSUNG_S26_IMS_UA = "SM-S948B-BZL3 Samsung IMS 6.0";
+    // Default VoLTE/VoWiFi SIP User-Agent from Samsung Galaxy S26 (SM-S948B, PDA S948BXXU7ZZLF)
+    public static final String SAMSUNG_S26_IMS_UA = "SM-S948B-ZZLF Samsung IMS 6.0";
 
     // Canonical SIP UDP->TCP switchover MTU (S26 `mss_size` & Pixel `others.pb`) and VoWiFi IPsec (1280 MTU) cap
     public static final int DEFAULT_SIP_MTU = 1300;

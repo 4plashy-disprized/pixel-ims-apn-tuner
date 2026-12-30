@@ -26,7 +26,7 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 - **Carrier servers reject the SIP `User-Agent` header** of uncertified Pixel devices, although Pixel 6–10 (Samsung Shannon) and Pixel 11 (MediaTek M90 / AOSP `ImsStack`) modems comply with 3GPP IMS standards.
 
 **Pixel IMS & APN Tuner** resolves these issues in one standalone application (~800 KB):
-- **Built-in carrier database (`1,822` profiles: `949` MNOs + `873` MVNOs; `848` uncertified Pixel subset matched by `SPN`, `GID1`, or `IMSI`):** Extracted from **Samsung Galaxy S26** firmware and GSMA TS.32 (`ts32profileupdate.json`) updates. Writes persistent **Internet, IMS, MMS, and XCAP APNs** with radio bitmasks that prevent 3G P-CSCF lockouts.
+- **Built-in carrier database (`1,902` profiles: `964` MNOs + `938` MVNOs; `877` uncertified Pixel subset matched by `SPN`, `GID1`, or `IMSI`):** Extracted from **Samsung Galaxy S26** firmware and GSMA TS.32 (`ts32profileupdate.json`) updates. Writes persistent **Internet, IMS, MMS, and XCAP APNs** with radio bitmasks that prevent 3G P-CSCF lockouts.
 - **Complete IMS signaling parameters:** Configures carrier `XCAP` and `BSF` (GBA) servers and ports, `ISIM`/`USIM` fallback, 3-way VoLTE conference URIs, SMS and USSD over IMS, `RTP`/`RTCP` call-hold protection, `SIP`/`IPsec`/`GRUU`/`5G NR` emergency/`single-SA ePDG` rules (for Pixel 11), and SIP `reg_expires` timers.
 - **IMS and 5G feature activation:** Enables VoLTE, VoWiFi, VoNR, 5G NSA/SA, ViLTE, and Cross-SIM Backup Calling. Optionally applies the **Samsung S26 IMS User-Agent** (including `75` MNO and `57` MVNO custom templates).
 - **Standard system integrity:** Operates locally without Root, bootloader unlock, PC connection, or Shizuku. Google Wallet, banking apps, and Android OTA updates operate normally.
@@ -62,7 +62,7 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 
 #### SIM Card Status Indicators
 
-- **`Carrier profile: <Name> (<MCCMNC>) · <RAT> / <Flags>`** — The SIM card matched the built-in 1,822-profile database (`949` MNOs + `873` MVNOs; `848` on Pixel). Flags indicate supported capabilities:
+- **`Carrier profile: <Name> (<MCCMNC>) · <RAT> / <Flags>`** — The SIM card matched the built-in 1,902-profile database (`964` MNOs + `938` MVNOs; `877` on Pixel). Flags indicate supported capabilities:
   - `LTE_WIFI`: Supports VoLTE and VoWiFi.
   - `LTE_ONLY`: Supports VoLTE only.
   - `EVS`: Supports 3GPP EVS (HD+ Voice).
@@ -83,7 +83,7 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 | **VoWiFi (Wi-Fi calls and icon)** | Enables voice calls and SMS over Wi-Fi networks when cellular signal is weak or absent. Sets **Call over Wi-Fi** by default while preserving manual SIM settings. Applies carrier **`Iwlan` / `ePDG` IKEv2 parameters** (`214` profiles from Samsung S26 `epdg_apns_conf.xml`: dedicated ePDG FQDNs/IPs, `DEVICE_IDENTITY` IMEI notify, `MODP 3072/4096` DH groups, Child SA PFS, and IKE/ESP rekey timers) when Google does not certify VoWiFi for that SIM. |
 | **VoNR (5G calls)** | Routes voice calls directly over 5G NR without switching to 4G LTE. |
 | **5G NSA/SA and NR signal bars** | Enables **5G NSA and 5G SA** (`carrier_nr_availabilities_int_array = [1, 2]`), opens `USER` and `CARRIER` NR network bitmasks plus `EN-DC`, and prevents the IMS stack from disabling 5G SA when VoNR is inactive (`ims.sa_disable_policy_int = 0`). Aligns **5G NR signal bars (`SS-RSRP`)** to standard 4G LTE thresholds (`[-128, -118, -108, -98]` dBm instead of `[-110, -90, -80, -65]` dBm). Does not modify modem firmware `cfg.db`. |
-| **Carrier APNs (Internet, IMS, MMS, XCAP · 1822)** | Writes verified Samsung S26 carrier APNs (`Internet`, `MMS`, `IMS` with 4G/5G/IWLAN bitmasks, and `XCAP`). Sets synchronized L3 **`MTU` values (`mtu`, `mtu_v4`, `mtu_v6`)** for IPv4/IPv6 PDNs on Android 13–17. **Persists across restarts.** |
+| **Carrier APNs (Internet, IMS, MMS, XCAP · 1902)** | Writes verified Samsung S26 carrier APNs (`Internet`, `MMS`, `IMS` with 4G/5G/IWLAN bitmasks, and `XCAP`). Sets synchronized L3 **`MTU` values (`mtu`, `mtu_v4`, `mtu_v6`)** for IPv4/IPv6 PDNs on Android 13–17. **Persists across restarts.** |
 | **Standard 3GPP "ims" APN (IPv4v6, 4G/5G/Wi-Fi)** | Shown only for unknown carriers on the GSMA fallback profile. Writes a standard 3GPP `ims` APN without modifying existing Internet or MMS APNs. |
 
 #### Advanced SIM Options (`Advanced ▸`)
@@ -110,7 +110,7 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 - **Reset** — Clears all custom overrides for the SIM card and restores factory APNs and the default system profile.
 - **SIM Settings** — Opens the Android system settings screen for the selected SIM card.
 - **Apply to All SIMs** *(visible when two SIMs are active)* — Applies configurations to all active SIM cards sequentially.
-- **Apply automatically after startup** *(in **Options**)* — Recommended on Android 16 QPR2+ and Android 17+. Basic **VoLTE and carrier APNs** persist in `telephony.db` across restarts, while session `CarrierConfig` values (**VoWiFi**, **5G / VoNR**, **Samsung S26 IMS User-Agent**, **Cross-SIM**) reset at power-off. When selected, the app waits for Wi-Fi after startup, app updates, or SIM swaps, starts Wireless debugging automatically if stopped, and reapplies the configuration in the background (or clears stale slot overrides when a different SIM is inserted).
+- **Apply automatically after startup** *(in **Options**)* — Recommended on Android 16 QPR2+ and Android 17+. Carrier **APNs** (and basic **VoLTE on Pixel 6–10**) persist in `telephony.db`, while session `CarrierConfig` values (**VoLTE on Pixel 11+**, **VoWiFi**, **5G / VoNR**, **Samsung S26 IMS User-Agent**, **Cross-SIM**) reset at power-off. When selected, the app restores configuration over Wi-Fi after startup, system OTA or app updates, SIM/eSIM swaps, or external `CarrierConfig` resets (such as exiting `*#*#4636#*#*`). It starts Wireless debugging automatically if stopped, and clears previous slot overrides when you insert another SIM.
 - **Disable Wireless debugging when idle** *(in **Options**, disabled by default)* — Sets `adb_wifi_enabled = 0` when you exit the app, after 60 seconds of inactivity, and after background auto-apply completes. Reduces battery usage and removes the persistent debugging notification. Requires **Always allow on this network** in Wireless debugging. On Android 12–17, Wireless debugging starts automatically when you tap **Apply** (`Standby — Wireless debugging stopped (starts automatically on Apply)`). On Android 18+, Android prevents automatic startup (`MANAGE_DEBUGGING`). The app still stops Wireless debugging through the ADB shell on exit and after background apply. Enable Wireless debugging manually before the next apply or after a restart.
 - **Internet Check (Captive Portal)** *(collapsible card)* — Configures global `captive_portal_http_url` and `captive_portal_https_url` (`generate_204`) endpoints in `Settings.Global` with Global presets (**Google**, **Cloudflare**, **GrapheneOS**), Mainland China / OEM presets (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), averaged multi-request **Test (204)** latency check, and `NetworkStack` overlay detection. Persists across restarts.
 - **Language** *(top-right button)* — Changes the application interface language among 15 supported locales.
@@ -134,9 +134,9 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 <details>
 <summary><b>2. Do settings persist after a device restart without Wi-Fi?</b></summary>
 
-- **Basic VoLTE (4G calls) and all carrier APNs (`Internet`, `IMS`, `MMS`, `XCAP`) persist across restarts** on all Android versions (including Android 16 QPR2 and Android 17) without Wi-Fi. The app stores these records permanently in `telephony.db`.
+- **All carrier APNs (`Internet`, `IMS`, `MMS`, `XCAP`) and basic VoLTE on Pixel 6–10 (`ShannonImsService`) persist across restarts** without Wi-Fi (`telephony.db`).
 - **On Android 12–15 and Android 16 (before QPR2):** All settings persist permanently (`[persistent]` in the log).
-- **On Android 16 QPR2+ and Android 17:** Session-only `CarrierConfig` features (**VoWiFi**, **5G / VoNR**, **Samsung S26 IMS User-Agent**, **Cross-SIM**, **ViLTE**, and **LTE+ icon**) reset at power-off. When **Apply automatically after startup** is selected, the app restores these features automatically within seconds after the device connects to a trusted Wi-Fi network.
+- **On Android 16 QPR2+ and Android 17+:** Session `CarrierConfig` features (**VoLTE on Pixel 11+ (`com.android.imsstack`)**, **VoWiFi**, **5G / VoNR**, **Samsung S26 IMS User-Agent**, **Cross-SIM**, **ViLTE**, and **LTE+ / 5G+ icons**) reset at power-off. Keep the app installed with **Apply automatically after startup** selected so it restores these features over trusted Wi-Fi.
 </details>
 
 <details>
@@ -159,7 +159,7 @@ Google Pixel devices enable VoLTE, VoWiFi, and 5G by default only for carriers o
 <details>
 <summary><b>5. Does this app affect Google Wallet, banking apps, or Android OTA updates?</b></summary>
 
-**No.** The app does not require Root or bootloader unlock, does not modify the `/system` partition, and makes zero background external network connections (ADB communication uses local loopback `127.0.0.1`; external requests run only when you tap **Test (204)** or **Check for updates**). Google Play Integrity, Google Wallet, banking apps, and OTA system updates operate normally. After a monthly OTA update, open the app on Wi-Fi and tap **Apply**.
+**No.** The app does not require Root or bootloader unlock, does not modify the `/system` partition, and makes zero background external network connections (ADB communication uses local loopback `127.0.0.1`; external requests run only when you tap **Test (204)** or **Check for updates**). Google Play Integrity, Google Wallet, banking apps, and OTA system updates operate normally. After a system OTA update, **Apply automatically after startup** restores settings over Wi-Fi automatically (or open the app and tap **Apply**).
 </details>
 
 <details>

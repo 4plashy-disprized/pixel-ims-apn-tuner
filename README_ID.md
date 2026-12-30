@@ -26,7 +26,7 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi-Fi (VoW
 - **Sebagian operator menolak header SIP `User-Agent`** pada Google Pixel yang belum tersertifikasi, meskipun modem Pixel 6–10 (Samsung Shannon) dan Pixel 11 (MediaTek M90 / AOSP `ImsStack`) memenuhi standar 3GPP IMS.
 
 **Pixel IMS & APN Tuner** mengatasi kendala tersebut dalam satu aplikasi mandiri (~800 KB):
-- **Basis data operator bawaan (`1.822` profil: `949` MNO + `873` MVNO; `848` pada Pixel berdasarkan `SPN`, `GID1`, atau `IMSI`):** Diekstrak dari firmware **Samsung Galaxy S26** beserta pembaruan GSMA TS.32 (`ts32profileupdate.json`). Menulis APN permanen **Internet, IMS, MMS, dan XCAP** dengan bitmask radio yang mencegah penguncian di 3G.
+- **Basis data operator bawaan (`1.902` profil: `964` MNO + `938` MVNO; `877` pada Pixel berdasarkan `SPN`, `GID1`, atau `IMSI`):** Diekstrak dari firmware **Samsung Galaxy S26** beserta pembaruan GSMA TS.32 (`ts32profileupdate.json`). Menulis APN permanen **Internet, IMS, MMS, dan XCAP** dengan bitmask radio yang mencegah penguncian di 3G.
 - **Parameter pensinyalan IMS lengkap:** Mengonfigurasi server dan port `XCAP` serta `BSF` (GBA), fallback `ISIM`/`USIM`, URI konferensi VoLTE 3-arah, SMS dan USSD melalui IMS, perlindungan panggilan ditahan `RTP`/`RTCP`, `SIP`/`IPsec`/`GRUU`/darurat `5G NR`/`single-SA ePDG` (Pixel 11), serta timer SIP `reg_expires`.
 - **Aktivasi fitur IMS dan 5G:** Mengaktifkan VoLTE, VoWiFi, VoNR, 5G NSA/SA, ViLTE, dan panggilan cadangan Cross-SIM. Mendukung penerapan **IMS User-Agent Samsung S26** (`75` templat MNO dan `57` MVNO khusus).
 - **Integritas sistem tetap terjaga:** Berjalan secara lokal tanpa Root, tanpa unlock bootloader, tanpa PC, dan tanpa Shizuku. Aplikasi perbankan, QRIS/Google Wallet, dan pembaruan OTA Android berfungsi normal.
@@ -62,7 +62,7 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi-Fi (VoW
 
 #### Indikator Kartu SIM
 
-- **`Profil operator: <Nama> (<MCCMNC>) · <Mode> / <Penanda>`** — Kartu SIM cocok dengan basis data 1.822 profil (`949` MNO + `873` MVNO; `848` di Pixel):
+- **`Profil operator: <Nama> (<MCCMNC>) · <Mode> / <Penanda>`** — Kartu SIM cocok dengan basis data 1.902 profil (`964` MNO + `938` MVNO; `877` di Pixel):
   - `LTE_WIFI`: Mendukung VoLTE dan VoWiFi.
   - `LTE_ONLY`: Mendukung VoLTE saja.
   - `EVS`: Mendukung codec 3GPP EVS (HD+ Voice).
@@ -83,7 +83,7 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi-Fi (VoW
 | **VoWiFi (panggilan Wi-Fi dan ikon)** | Memungkinkan panggilan dan SMS melalui jaringan Wi-Fi saat sinyal seluler lemah atau hilang. Menetapkan **Panggil melalui Wi-Fi** secara bawaan sambil mempertahankan pilihan manual di setelan SIM, serta menerapkan parameter **`Iwlan` / `ePDG` IKEv2** (`214` profil dari `epdg_apns_conf.xml` Samsung S26: FQDN/IP ePDG khusus, `DEVICE_IDENTITY` IMEI, grup DH `MODP 3072/4096`, Child SA PFS, dan timer rekey IKE/ESP) untuk jaringan di luar sertifikasi Google. |
 | **VoNR (panggilan 5G)** | Menjaga panggilan suara langsung di jaringan 5G NR tanpa beralih ke 4G LTE. |
 | **5G NSA/SA dan bar sinyal NR** | Mengaktifkan **5G NSA dan 5G SA** (`[1, 2]`), membuka bitmask NR (`USER` / `CARRIER`) serta `EN-DC`, mencegah stack IMS mematikan 5G SA tanpa VoNR (`ims.sa_disable_policy_int = 0`), dan menyelaraskan **bar sinyal 5G NR (`SS-RSRP`)** ke skala standar 4G LTE (`[-128, -118, -108, -98]` dBm). |
-| **APN operator (Internet, IMS, MMS, XCAP · 1822)** | Menulis APN terverifikasi dari Samsung S26 (`Internet`, `MMS`, `IMS` dengan mask 4G/5G/IWLAN, dan `XCAP`), termasuk L3 **`MTU` tersinkronisasi (`mtu`, `mtu_v4`, `mtu_v6`)** di Android 13–17. **Tersimpan permanen setelah mulai ulang.** |
+| **APN operator (Internet, IMS, MMS, XCAP · 1902)** | Menulis APN terverifikasi dari Samsung S26 (`Internet`, `MMS`, `IMS` dengan mask 4G/5G/IWLAN, dan `XCAP`), termasuk L3 **`MTU` tersinkronisasi (`mtu`, `mtu_v4`, `mtu_v6`)** di Android 13–17. **Tersimpan permanen setelah mulai ulang.** |
 | **APN 3GPP standar "ims" (IPv4v6, 4G/5G/Wi-Fi)** | Ditampilkan hanya untuk operator tak dikenal pada profil GSMA. Membuat APN `ims` standar tanpa mengubah APN Internet atau MMS yang ada. |
 
 #### Opsi Lanjutan (`Lanjutan ▸`)
@@ -110,7 +110,7 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi-Fi (VoW
 - **«Reset»** — Menghapus perubahan SIM dan memulihkan APN bawaan serta profil sistem.
 - **«Setelan SIM»** — Membuka halaman setelan sistem Android untuk SIM tersebut.
 - **«Terapkan ke semua SIM»** *(saat dua SIM aktif)* — Mengonfigurasi semua kartu SIM aktif secara berurutan.
-- **«Terapkan otomatis saat mulai»** *(di **Opsi**)* — Disarankan pada Android 16 QPR2+ dan Android 17+. **VoLTE dasar dan semua APN** bersifat permanen; opsi ini menunggu koneksi Wi-Fi setelah perangkat dimulai ulang, pembaruan aplikasi, atau ganti SIM / eSIM, memulai Proses debug nirkabel secara otomatis, dan memulihkan fitur `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**) di latar belakang (serta membersihkan sisa profil saat mengganti SIM).
+- **«Terapkan otomatis saat mulai»** *(di **Opsi**)* — Disarankan pada Android 16 QPR2+ dan Android 17+. Semua **APN** (dan **VoLTE dasar pada Pixel 6–10**) tersimpan permanen di `telephony.db`, sedangkan nilai sesi `CarrierConfig` (**VoLTE pada Pixel 11+**, **VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**) direset saat perangkat mati. Saat dipilih, aplikasi memulihkan konfigurasi melalui Wi-Fi setelah mulai ulang, pembaruan sistem OTA atau aplikasi, ganti SIM / eSIM, atau reset `CarrierConfig` eksternal (seperti keluar dari `*#*#4636#*#*`). Aplikasi memulai Proses debug nirkabel secara otomatis bila terhenti dan membersihkan profil slot saat SIM lain dimasukkan.
 - **«Nonaktifkan Proses debug nirkabel saat diam»** *(di **Opsi**, nonaktif secara bawaan)* — Menetapkan `adb_wifi_enabled = 0` saat keluar aplikasi, setelah 60 dtk diam, dan setelah penerapan latar belakang untuk menghemat baterai dan menutup notifikasi sistem. Memerlukan **«Selalu izinkan di jaringan ini»**. Pada Android 12–17, proses debug dimulai otomatis saat Anda mengetuk **«Terapkan»** (**«Siaga — Proses debug nirkabel dihentikan (mulai otomatis saat Terapkan)»**). Pada Android 18+, Android mencegah mulai otomatis (`MANAGE_DEBUGGING`). Aplikasi tetap menghentikan proses debug melalui shell ADB saat keluar dan setelah penerapan latar belakang. Aktifkan Proses debug nirkabel secara manual sebelum penerapan berikutnya atau setelah mulai ulang.
 - **«Pemeriksaan Internet (Captive Portal)»** *(kartu dapat diluaskan)* — Mengonfigurasi server pemeriksaan koneksi global `captive_portal_http_url` dan `captive_portal_https_url` (`generate_204`) di `Settings.Global` dengan preset Global (**Google**, **Cloudflare**, **GrapheneOS**), preset Tiongkok / OEM (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), uji latensi rata-rata multi-permintaan **«Uji (204)»**, serta deteksi overlay `NetworkStack`. Tetap tersimpan setelah mulai ulang.
 - **«Diagnostik»** *(tombol di kartu **«Log»**)* — Membuat laporan pemecahan masalah lokal dengan pemeriksaan otomatis (aplikasi IMS yang bentrok, paket sistem yang dinonaktifkan, perbandingan UI vs `CarrierConfig` aktif, sakelar `siminfo` / MMTel, jalur izin 5G NR / EN-DC beserta pita aktif, sesi PDN aktif, daftar APN, dan ringkasan log IMS/IWLAN/radio) untuk pratinjau, salin, bagikan sebagai `.txt`, atau membuka formulir GitHub Issues di peramban (sesuai GDPR: tanpa unggahan otomatis; nomor telepon, IMSI, ICCID, IMEI/EID, domain pribadi, IP, dan ID sel disensor secara lokal).
@@ -132,9 +132,9 @@ Ponsel Google Pixel secara bawaan hanya mengaktifkan VoLTE, Panggilan Wi-Fi (VoW
 <details>
 <summary><b>2. Apakah setelan tetap tersimpan setelah perangkat dimulai ulang tanpa Wi-Fi?</b></summary>
 
-- **VoLTE dasar (panggilan 4G) dan semua APN (`Internet`, `IMS`, `MMS`, `XCAP`) tetap tersimpan setelah mulai ulang** bahkan di Android 16 QPR2 / Android 17 tanpa Wi-Fi (`telephony.db`).
+- **Semua APN (`Internet`, `IMS`, `MMS`, `XCAP`) dan VoLTE dasar pada Pixel 6–10 (`ShannonImsService`) tetap tersimpan setelah mulai ulang** tanpa Wi-Fi (`telephony.db`).
 - **Di Android 12–15 dan Android 16 sebelum QPR2:** Seluruh konfigurasi tersimpan permanen (`[persistent]`).
-- **Di Android 16 QPR2+ dan Android 17:** Hanya fitur sesi `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**, **ViLTE**, **ikon LTE+**) yang direset saat perangkat mati dan otomatis pulih begitu terhubung ke Wi-Fi terpercaya bila **«Terapkan otomatis saat mulai»** dipilih.
+- **Di Android 16 QPR2+ dan Android 17+:** Fitur sesi `CarrierConfig` (**VoLTE pada Pixel 11+ (`com.android.imsstack`)**, **VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**, **ViLTE**, **ikon LTE+ / 5G+**) direset saat perangkat mati. Biarkan aplikasi tetap terpasang dengan **«Terapkan otomatis saat mulai»** dipilih agar dipulihkan melalui Wi-Fi terpercaya.
 </details>
 
 <details>

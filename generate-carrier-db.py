@@ -14,11 +14,12 @@ Required input files
    - `imsswitch.json`   (from `/system/priv-app/imsservice/imsservice.apk` -> `res/raw/imsswitch.json`)
    - `imsprofile.json`  (from `/system/priv-app/imsservice/imsservice.apk` -> `res/raw/imsprofile.json`)
    - `globalsettings.json` (optional, from `/system/priv-app/imsservice/imsservice.apk` -> `res/raw/globalsettings.json`)
+   - `ts32profileupdate.json` (optional, from `/system/priv-app/imsservice/imsservice.apk` -> `res/raw/ts32profileupdate.json`)
    - `epdg_apns_conf.xml` (optional, from `/system/etc/epdg_apns_conf.xml` — per-carrier VoWiFi ePDG / IKEv2 profiles)
    - `apns-conf.xml`    (from `/system/etc/apns-conf.xml`)
    - `build.prop`       (optional, from `/system/build.prop` — reads model, 4-char PDA build,
                          and Android release version for Samsung IMS User-Agent templates;
-                         defaults to `SM-S948B` / `BZL3` / `17` when absent)
+                         defaults to `SM-S948B` / `ZZLF` / `17` when absent)
 
 2. Google Pixel directory (`--pixel-dir`, default: `./firmware/pixel/CarrierSettings`):
    - `carrier_list.pb`  (from `/product/etc/CarrierSettings/carrier_list.pb`)
@@ -194,7 +195,7 @@ def load_samsung_json(path: str) -> dict:
 def load_samsung_build_meta(samsung_dir: str) -> tuple:
     """Read (model, 4-char build version, Android release) from Samsung build.prop if present."""
     model = "SM-S948B"
-    build_ver = "BZL3"
+    build_ver = "ZZLF"
     os_ver = "17"
     prop_path = os.path.join(samsung_dir, "build.prop")
     if os.path.isfile(prop_path):
@@ -205,11 +206,11 @@ def load_samsung_build_meta(samsung_dir: str) -> tuple:
                     val = line.split("=", 1)[1].strip()
                     if val:
                         model = val
-                elif line.startswith("ro.build.PDA="):
+                elif line.startswith(("ro.build.PDA=", "ro.system.build.version.incremental=")):
                     val = line.split("=", 1)[1].strip()
                     if len(val) >= 4:
                         build_ver = val[-4:]
-                elif line.startswith("ro.build.version.release="):
+                elif line.startswith(("ro.build.version.release=", "ro.system.build.version.release=")):
                     val = line.split("=", 1)[1].strip()
                     if val:
                         os_ver = val
@@ -495,7 +496,6 @@ def resolve_operator_ims_ua(
             not ua
             or "IM-client/OMA" in ua
             or "[IMEISV]" in ua
-            or "[IMS_PROFILE_VOICE]" in ua
             or "[RCS_PROFILE]" in ua
         ):
             continue
@@ -506,7 +506,8 @@ def resolve_operator_ims_ua(
                 prof_omc = m.split(":")[1].split("@")[0].strip()
                 break
         resolved = (
-            ua.replace("[PRODUCT_MODEL]", model)
+            ua.replace("[IMS_PROFILE_VOICE]", "PRD-IR92/15")
+            .replace("[PRODUCT_MODEL]", model)
             .replace("[BUILD_VERSION]", build_ver)
             .replace("[OS_VERSION]", os_ver)
             .replace("[PRODUCT_TYPE]", "Phone")
@@ -1358,9 +1359,11 @@ def apply_ts32_profile_updates(
     get_pixel_status,
 ) -> set:
     """
-    Apply Samsung S26 `ts32profileupdate.json` (GSMA TS.32 delta patches, 2026.03.10):
+    Apply Samsung S26 `ts32profileupdate.json` (GSMA TS.32 delta patches, supporting both
+    One UI <= 9.0 `globalsettings` + nested `update` arrays and One UI 9.5+ `globalsetting`
+    flat objects):
       1. Exclude IoT/data-only MVNOs explicitly marked `ims_enabled: False`
-      2. Overlay `profile` and `globalsettings` deltas onto existing MNO/MVNO entries
+      2. Overlay `profile` and `globalsetting(s)` deltas onto existing MNO/MVNO entries
       3. Register newly launched GSMA TS.32 MNOs & MVNOs (`TS32_DEFAULT` + delta) missing from `mnomap.json`
     Returns a set of `(mccmnc, mvno_type, norm_match_data)` disabled MVNOs to skip.
     """
@@ -1401,7 +1404,8 @@ def apply_ts32_profile_updates(
             if k not in ("mvno", "mvno_name", "gid1", "gid2", "imsi", "spn"):
                 rec["prof"][k] = v
 
-    for row in ts32.get("globalsettings", []):
+    gs_rows = ts32.get("globalsetting") if "globalsetting" in ts32 else ts32.get("globalsettings", [])
+    for row in gs_rows:
         plmn = norm_plmn(row.get("mvno", ""))
         if not plmn.isdigit():
             continue
@@ -1411,9 +1415,14 @@ def apply_ts32_profile_updates(
         rec = merged_entries.setdefault(key, {"plmn": plmn, "gid1": gid1, "gnorm": gnorm, "name": "", "prof": {}, "gs": {}})
         if row.get("mvno_name", "").strip() and not rec["name"]:
             rec["name"] = row["mvno_name"].strip()
-        for upd in row.get("update", []):
-            if isinstance(upd, dict):
-                rec["gs"].update(upd)
+        if isinstance(row.get("update"), list):
+            for upd in row["update"]:
+                if isinstance(upd, dict):
+                    rec["gs"].update(upd)
+        else:
+            for k, v in row.items():
+                if k not in ("mvno", "mvno_name", "gid1", "gid2", "imsi", "spn"):
+                    rec["gs"][k] = v
 
     host_mno_by_plmn = {}
     mcc_to_cc = {}

@@ -26,7 +26,7 @@ Telefon Google Pixel mendayakan VoLTE, Panggilan Wi-Fi (VoWiFi), dan 5G secara l
 - **Sesetengah pengendali menolak pengepala SIP `User-Agent`** pada peranti Pixel yang tidak diperakui, walaupun modem Pixel 6–10 (Samsung Shannon) dan Pixel 11 (MediaTek M90 / AOSP `ImsStack`) mematuhi piawaian 3GPP IMS.
 
 **Pixel IMS & APN Tuner** menyelesaikan kekangan ini dalam satu aplikasi kendiri (~800 KB):
-- **Pangkalan data pengendali terbina dalam (`1,822` profil: `949` MNO + `873` MVNO; `848` pada Pixel mengikut `SPN`, `GID1`, atau `IMSI`):** Diekstrak daripada perisian tegar **Samsung Galaxy S26** berserta kemas kini GSMA TS.32 (`ts32profileupdate.json`). Menulis APN kekal **Internet, IMS, MMS, dan XCAP** dengan bitmask radio yang mencegah sekatan 3G.
+- **Pangkalan data pengendali terbina dalam (`1,902` profil: `964` MNO + `938` MVNO; `877` pada Pixel mengikut `SPN`, `GID1`, atau `IMSI`):** Diekstrak daripada perisian tegar **Samsung Galaxy S26** berserta kemas kini GSMA TS.32 (`ts32profileupdate.json`). Menulis APN kekal **Internet, IMS, MMS, dan XCAP** dengan bitmask radio yang mencegah sekatan 3G.
 - **Parameter pengisyaratan IMS lengkap:** Mengkonfigurasi pelayan dan port `XCAP` serta `BSF` (GBA), sandaran `ISIM`/`USIM`, URI persidangan VoLTE 3-hala, SMS dan USSD melalui IMS, perlindungan panggilan ditahan `RTP`/`RTCP`, `SIP`/`IPsec`/`GRUU`/kecemasan `5G NR`/`single-SA ePDG` (Pixel 11), dan pemasa SIP `reg_expires`.
 - **Pengaktifan ciri IMS dan 5G:** Mendayakan VoLTE, VoWiFi, VoNR, 5G NSA/SA, ViLTE, dan panggilan sandaran Cross-SIM. Menyokong penggunaan **IMS User-Agent Samsung S26** (`75` MNO dan `57` MVNO khusus).
 - **Integriti sistem dikekalkan:** Beroperasi secara tempatan tanpa Root, tanpa nyahkunci bootloader, tanpa PC, dan tanpa Shizuku. Google Wallet, aplikasi perbankan, dan kemas kini OTA Android berfungsi seperti biasa.
@@ -62,7 +62,7 @@ Telefon Google Pixel mendayakan VoLTE, Panggilan Wi-Fi (VoWiFi), dan 5G secara l
 
 #### Penunjuk Kad SIM
 
-- **`Profil pengendali: <Nama> (<MCCMNC>) · <Mod> / <Penanda>`** — Kad SIM sepadan dengan pangkalan data 1,822 profil (`949` MNO + `873` MVNO; `848` pada Pixel):
+- **`Profil pengendali: <Nama> (<MCCMNC>) · <Mod> / <Penanda>`** — Kad SIM sepadan dengan pangkalan data 1,902 profil (`964` MNO + `938` MVNO; `877` pada Pixel):
   - `LTE_WIFI`: Menyokong VoLTE dan VoWiFi.
   - `LTE_ONLY`: Menyokong VoLTE sahaja.
   - `EVS`: Menyokong kodek 3GPP EVS (HD+ Voice).
@@ -83,7 +83,7 @@ Telefon Google Pixel mendayakan VoLTE, Panggilan Wi-Fi (VoWiFi), dan 5G secara l
 | **VoWiFi (panggilan Wi-Fi dan ikon)** | Membolehkan panggilan dan SMS melalui rangkaian Wi-Fi apabila liputan selular lemah atau tiada. Menetapkan **Buat panggilan melalui Wi-Fi** secara lalai sambil mengekalkan pilihan manual dalam tetapan SIM, serta menggunakan parameter **`Iwlan` / `ePDG` IKEv2** (`214` profil daripada `epdg_apns_conf.xml` Samsung S26: FQDN/IP ePDG khusus, `DEVICE_IDENTITY` IMEI, kumpulan DH `MODP 3072/4096`, Child SA PFS, dan pemasa rekey IKE/ESP) bagi rangkaian di luar perakuan Google. |
 | **VoNR (panggilan 5G)** | Mengekalkan panggilan suara terus pada rangkaian 5G NR tanpa kembali ke 4G LTE. |
 | **5G NSA/SA dan bar isyarat NR** | Mendayakan **5G NSA dan 5G SA** (`[1, 2]`), membuka bitmask NR (`USER` / `CARRIER`) serta `EN-DC`, menghalang tindanan IMS daripada mematikan 5G SA tanpa VoNR (`ims.sa_disable_policy_int = 0`), dan menjajarkan **bar isyarat 5G NR (`SS-RSRP`)** mengikut skala piawai 4G LTE (`[-128, -118, -108, -98]` dBm). |
-| **APN pengendali (Internet, IMS, MMS, XCAP · 1822)** | Menulis APN Samsung S26 yang disahkan (`Internet`, `MMS`, `IMS` dengan mask 4G/5G/IWLAN, dan `XCAP`), termasuk L3 **`MTU` disegerakkan (`mtu`, `mtu_v4`, `mtu_v6`)** pada Android 13–17. **Kekal disimpan selepas mula semula.** |
+| **APN pengendali (Internet, IMS, MMS, XCAP · 1902)** | Menulis APN Samsung S26 yang disahkan (`Internet`, `MMS`, `IMS` dengan mask 4G/5G/IWLAN, dan `XCAP`), termasuk L3 **`MTU` disegerakkan (`mtu`, `mtu_v4`, `mtu_v6`)** pada Android 13–17. **Kekal disimpan selepas mula semula.** |
 | **APN 3GPP piawai "ims" (IPv4v6, 4G/5G/Wi-Fi)** | Dipaparkan hanya untuk pengendali tidak dikenali pada profil GSMA. Mencipta APN `ims` piawai tanpa mengubah APN Internet atau MMS sedia ada. |
 
 #### Pilihan Lanjutan (`Lanjutan ▸`)
@@ -110,7 +110,7 @@ Telefon Google Pixel mendayakan VoLTE, Panggilan Wi-Fi (VoWiFi), dan 5G secara l
 - **«Tetapkan semula»** — Memadam perubahan SIM dan memulihkan APN asal serta profil sistem.
 - **«Tetapan SIM»** — Membuka skrin tetapan sistem Android bagi SIM tersebut.
 - **«Gunakan pada semua SIM»** *(apabila dua SIM aktif)* — Mengkonfigurasi semua kad SIM aktif secara berurutan.
-- **«Gunakan secara automatik semasa mula»** *(dalam **Pilihan**)* — Disyorkan pada Android 16 QPR2+ dan Android 17+. **VoLTE asas dan semua APN** adalah kekal; pilihan ini menunggu sambungan Wi-Fi selepas mula semula, kemas kini aplikasi, atau pertukaran SIM / eSIM, memulakan Penyahpepijatan wayarles secara automatik, dan memulihkan ciri `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**) di latar belakang (serta membersihkan sisa tetapan apabila menukar SIM).
+- **«Gunakan secara automatik semasa mula»** *(dalam **Pilihan**)* — Disyorkan pada Android 16 QPR2+ dan Android 17+. Semua **APN** (dan **VoLTE asas pada Pixel 6–10**) kekal dalam `telephony.db`, manakala nilai sesi `CarrierConfig` (**VoLTE pada Pixel 11+**, **VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**) ditetapkan semula semasa peranti dimatikan. Apabila dipilih, aplikasi memulihkan konfigurasi melalui Wi-Fi selepas mula semula, kemas kini sistem OTA atau aplikasi, pertukaran SIM / eSIM, atau penetapan semula `CarrierConfig` luaran (seperti keluar daripada `*#*#4636#*#*`). Aplikasi memulakan Penyahpepijatan wayarles secara automatik jika terhenti dan membersihkan tetapan slot apabila SIM lain dimasukkan.
 - **«Lumpuhkan Penyahpepijatan wayarles apabila melahu»** *(dalam **Pilihan**, dilumpuhkan secara lalai)* — Menetapkan `adb_wifi_enabled = 0` semasa keluar aplikasi, selepas 60 s melahu, dan selepas penggunaan latar belakang untuk menjimatkan bateri dan menutup pemberitahuan sistem. Memerlukan **«Sentiasa benarkan pada rangkaian ini»**. Pada Android 12–17, penyahpepijatan bermula secara automatik apabila anda mengetik **«Gunakan»** (**«Tunggu sedia — Penyahpepijatan wayarles dihentikan (bermula automatik semasa Gunakan)»**). Pada Android 18+, Android menghalang permulaan automatik (`MANAGE_DEBUGGING`). Aplikasi masih menghentikan penyahpepijatan melalui shell ADB semasa keluar dan selepas penggunaan latar belakang. Aktifkan Penyahpepijatan wayarles secara manual sebelum penggunaan seterusnya atau selepas mula semula.
 - **«Semakan Internet (Captive Portal)»** *(kad boleh kembang)* — Mengkonfigurasi pelayan semakan sambungan global `captive_portal_http_url` dan `captive_portal_https_url` (`generate_204`) dalam `Settings.Global` dengan pratetap Global (**Google**, **Cloudflare**, **GrapheneOS**), pratetap China / OEM (**Samsung** `connectivity.samsung.com.cn`, **Xiaomi**, **Huawei**, **vivo**, **OPPO / OnePlus**, **V2EX**), ujian purata kependaman berbilang permintaan **«Uji (204)»**, serta pengesanan tindanan `NetworkStack`. Kekal selepas mula semula.
 - **«Diagnostik»** *(butang dalam kad **«Log»**)* — Menjana laporan penyelesaian masalah tempatan dengan semakan kesihatan automatik (alat IMS yang bercanggah, pakej sistem yang dilumpuhkan, perbandingan UI lwn `CarrierConfig` berkesan, suis `siminfo` / MMTel, laluan kebenaran 5G NR / EN-DC serta jalur aktif, sesi PDN aktif, senarai APN, dan peristiwa IMS/IWLAN/radio yang ditapis) untuk pratonton, salin, kongsi sebagai `.txt`, atau membuka borang GitHub Issues dalam pelayar (patuh GDPR: tiada muat naik automatik; nombor telefon, IMSI, ICCID, IMEI/EID, domain peribadi, IP, dan ID sel disembunyikan secara tempatan).
@@ -132,9 +132,9 @@ Telefon Google Pixel mendayakan VoLTE, Panggilan Wi-Fi (VoWiFi), dan 5G secara l
 <details>
 <summary><b>2. Adakah tetapan kekal selepas peranti dimulakan semula tanpa Wi-Fi?</b></summary>
 
-- **VoLTE asas (panggilan 4G) dan semua APN (`Internet`, `IMS`, `MMS`, `XCAP`) kekal selepas mula semula** malah pada Android 16 QPR2 / Android 17 tanpa Wi-Fi (`telephony.db`).
+- **Semua APN (`Internet`, `IMS`, `MMS`, `XCAP`) dan VoLTE asas pada Pixel 6–10 (`ShannonImsService`) kekal selepas mula semula** tanpa Wi-Fi (`telephony.db`).
 - **Pada Android 12–15 dan Android 16 sebelum QPR2:** Keseluruhan konfigurasi kekal sepenuhnya (`[persistent]`).
-- **Pada Android 16 QPR2+ dan Android 17:** Hanya ciri sesi `CarrierConfig` (**VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**, **ViLTE**, **ikon LTE+**) ditetapkan semula semasa peranti dimatikan dan dipulihkan secara automatik sebaik bersambung ke Wi-Fi dipercayai apabila **«Gunakan secara automatik semasa mula»** dipilih.
+- **Pada Android 16 QPR2+ dan Android 17+:** Ciri sesi `CarrierConfig` (**VoLTE pada Pixel 11+ (`com.android.imsstack`)**, **VoWiFi**, **5G / VoNR**, **User-Agent S26**, **Cross-SIM**, **ViLTE**, **ikon LTE+ / 5G+**) ditetapkan semula semasa peranti dimatikan. Kekalkan aplikasi dipasang dengan **«Gunakan secara automatik semasa mula»** dipilih supaya ia dipulihkan melalui Wi-Fi dipercayai.
 </details>
 
 <details>
