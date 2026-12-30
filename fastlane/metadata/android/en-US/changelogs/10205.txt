@@ -1,0 +1,2 @@
+• Update the built-in carrier database from Samsung One UI 9.5 (S948BXXU7ZZLF) and GSMA TS.32 to 1,902 profiles (964 MNOs + 938 MVNOs; 877 on Pixel).
+• Improve Diagnostics Health Check with root-cause hints for IWLAN IKEv2 / cellular IMS PDN rejections and carrier HSS / IMEI whitelist checks.

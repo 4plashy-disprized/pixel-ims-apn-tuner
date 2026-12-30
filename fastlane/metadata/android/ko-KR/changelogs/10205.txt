@@ -1,0 +1,2 @@
+• 내장 통신사 데이터베이스를 Samsung One UI 9.5(S948BXXU7ZZLF) 및 GSMA TS.32 기준 1,902개 프로필(964개 MNO + 938개 MVNO; Pixel 미인증 877개)로 업데이트.
+• IWLAN IKEv2 / 모바일 IMS PDN 거부 및 통신사 HSS / IMEI 제한에 대한 자동 진단 안내 강화.

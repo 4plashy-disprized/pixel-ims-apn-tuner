@@ -1,0 +1,2 @@
+• База аператараў абноўлена па Samsung One UI 9.5 (S948BXXU7ZZLF) і GSMA TS.32 да 1 902 профіляў (964 MNO + 938 MVNO; 877 на Pixel).
+• Палепшана дыягностыка адмоў IMS PDN / IWLAN IKEv2 і блакіровак VoLTE на баку HSS / IMEI аператара.

@@ -1,0 +1,2 @@
+• 基于 Samsung One UI 9.5（S948BXXU7ZZLF）与 GSMA TS.32 将内置运营商数据库更新至 1,902 个配置（964 家 MNO + 938 家 MVNO；Pixel 未认证 877 个）。
+• 增强诊断自检对 IWLAN IKEv2 / 蜂窝 IMS PDN 拒绝及运营商 HSS / IMEI 白名单限制的根因提示。

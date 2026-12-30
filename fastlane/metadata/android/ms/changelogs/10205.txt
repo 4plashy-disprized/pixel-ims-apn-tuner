@@ -1,0 +1,2 @@
+• Pangkalan data pengendali dikemas kini daripada Samsung One UI 9.5 (S948BXXU7ZZLF) dan GSMA TS.32 kepada 1,902 profil (964 MNO + 938 MVNO; 877 pada Pixel).
+• Diagnostik ditambah baik untuk penolakan IMS PDN / IWLAN IKEv2 serta sekatan HSS atau senarai putih IMEI pengendali.

@@ -1,0 +1,2 @@
+• Anbieterdatenbank mit Samsung One UI 9.5 (S948BXXU7ZZLF) und GSMA TS.32 auf 1.902 Profile aktualisiert (964 MNOs + 938 MVNOs; 877 auf Pixel).
+• Diagnosehinweise für IWLAN-IKEv2- / Mobilfunk-IMS-PDN-Fehler sowie HSS- und IMEI-Freischaltungen erweitert.

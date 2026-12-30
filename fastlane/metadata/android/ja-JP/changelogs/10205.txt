@@ -1,0 +1,2 @@
+• 内蔵キャリア データベースを Samsung One UI 9.5（S948BXXU7ZZLF）および GSMA TS.32 に基づき 1,902 件（964 MNO + 938 MVNO；Pixel 未認定 877 件）へ更新。
+• IWLAN IKEv2／モバイル IMS PDN 拒否および通信事業者 HSS／IMEI 制限の診断ヒントを強化。

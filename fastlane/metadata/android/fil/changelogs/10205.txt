@@ -1,0 +1,2 @@
+• Na-update ang database ng carrier mula sa Samsung One UI 9.5 (S948BXXU7ZZLF) at GSMA TS.32 sa 1,902 profile (964 MNO + 938 MVNO; 877 sa Pixel).
+• Pinahusay ang Diagnostics para sa mga error sa IMS PDN / IWLAN IKEv2 at mga limitasyon sa HSS o IMEI whitelist ng carrier.
